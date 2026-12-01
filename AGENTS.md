@@ -38,6 +38,7 @@ Helpers that many tools share.
 - `crates/bertbox/src/input.rs` input from stdin, args, or clipboard
 - `crates/bertbox/src/install_target.rs` install targets (system, arch, package manager) & the host's own
 - `crates/bertbox/src/mime.rs` MIME type detection
+- `crates/bertbox/src/paths.rs` paths correct by construction (relative paths that cannot escape their root)
 - `crates/bertbox/src/picker.rs` terminal picker
 - `crates/bertbox/src/pool.rs` worker thread pool
 - `crates/bertbox/src/source.rs` stdin or file input

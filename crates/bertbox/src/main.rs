@@ -11,6 +11,7 @@ mod input;
 mod install_target;
 mod mime;
 mod mkvmerge;
+mod paths;
 mod picker;
 mod pool;
 mod source;
@@ -221,6 +222,7 @@ tool_groups! {
         "tmux-attach" => tmux::Attach,
         "tmux-attach-ssh" => tmux::AttachSsh,
         "tmux-chooser" => tmux::Chooser,
+        "tmux-note" => tmux::Note,
         "tmux-pane-title" => tmux::PaneTitle,
         "tmux-ssh" => tmux::Ssh,
     }

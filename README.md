@@ -158,6 +158,7 @@ Create and unpack archives
 - `tmux-attach`: Attach to the first tmux session, detaching other clients, or start one
 - `tmux-attach-ssh`: SSH to a host and attach to its tmux session, in a new tmux window when in tmux
 - `tmux-chooser`: Pick a tmux window or labeled pane and switch to it
+- `tmux-note`: Print the path of this tmux pane's notes, <tab>/<pane>/NOTES.md, or open the active pane's in nvim
 - `tmux-pane-title`: Set or clear the label of a tmux pane
 - `tmux-ssh`: Pick an SSH host and attach to its tmux session in this window
 
