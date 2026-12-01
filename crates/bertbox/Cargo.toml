@@ -11,7 +11,7 @@ ast-grep-config = "0.51"
 ast-grep-core = "0.51"
 ast-grep-language = { version = "0.51", default-features = false, features = ["tree-sitter-rust"] }
 base64 = { workspace = true }
-bat = { version = "0.26", default-features = false, features = ["regex-fancy"] }
+bat = { version = "0.27", default-features = false, features = ["regex-fancy"] }
 bertbox-forgejo = { workspace = true }
 bertbox-github = { workspace = true }
 bertbox-http = { workspace = true }
