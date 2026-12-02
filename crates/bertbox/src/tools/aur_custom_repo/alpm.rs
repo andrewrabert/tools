@@ -1,5 +1,5 @@
 //! Reading pacman repository databases and package files with the ALPM project's parsers.
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::io::{BufRead, BufReader, Cursor, Read};
 use std::path::{Path, PathBuf};
@@ -92,8 +92,8 @@ pub struct Db {
     packages: BTreeMap<String, Package>,
     /// Every package name and everything the packages provide.
     provided: HashSet<String>,
-    /// Names of the packages whose entries don't parse.
-    unreadable: BTreeSet<String>,
+    /// The entries that don't parse, by package name.
+    unreadable: BTreeMap<String, EntryName>,
 }
 
 impl Db {
@@ -114,8 +114,8 @@ impl Db {
         })
     }
 
-    /// Names of the packages whose entries don't parse.
-    pub fn unreadable(&self) -> &BTreeSet<String> {
+    /// The entries that don't parse, by package name.
+    pub fn unreadable(&self) -> &BTreeMap<String, EntryName> {
         &self.unreadable
     }
 
@@ -165,10 +165,10 @@ impl Db {
 
 /// Parses the `desc` entry of every package directory in a database; also returns the names
 /// of the packages whose entries don't parse.
-fn read_packages(path: &Path) -> Result<(BTreeMap<String, Package>, BTreeSet<String>)> {
+fn read_packages(path: &Path) -> Result<(BTreeMap<String, Package>, BTreeMap<String, EntryName>)> {
     let mut archive = tar::Archive::new(decompressed(path)?);
     let mut packages = BTreeMap::new();
-    let mut unreadable = BTreeSet::new();
+    let mut unreadable = BTreeMap::new();
     for entry in archive.entries()? {
         let mut entry = entry?;
         let entry_path = entry.path()?.into_owned();
@@ -190,7 +190,7 @@ fn read_packages(path: &Path) -> Result<(BTreeMap<String, Package>, BTreeSet<Str
                 // The directory is named after the package and its version.
                 match dir.to_str().map(EntryName::from_str) {
                     Some(Ok(entry_name)) => {
-                        unreadable.insert(entry_name.name.to_string());
+                        unreadable.insert(entry_name.name.to_string(), entry_name);
                     }
                     _ => warning!("Cannot tell which package {} is", dir.display()),
                 }
@@ -337,7 +337,7 @@ cmake>=3.21
 
         let db = Db::read("test", &path).unwrap();
         assert!(db.contains("86box"));
-        assert_eq!(db.unreadable().iter().collect::<Vec<_>>(), ["munt-qt"]);
+        assert_eq!(db.unreadable().keys().collect::<Vec<_>>(), ["munt-qt"]);
     }
 
     #[test]

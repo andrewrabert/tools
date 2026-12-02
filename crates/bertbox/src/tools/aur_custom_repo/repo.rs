@@ -11,6 +11,8 @@ use anyhow::{Context, Result, bail};
 use nix::errno::Errno;
 use nix::fcntl::{Flock, FlockArg};
 
+use alpm_types::{EntryName, PackageFileName};
+
 use crate::dirs;
 use crate::tools::aur_custom_repo::alpm::Db;
 use crate::tools::aur_custom_repo::cli::MakepkgFlags;
@@ -212,6 +214,19 @@ impl Repo {
                 .arg(&self.db_file)
                 .args(packages),
         )
+    }
+
+    /// The package files in the directory built as `entry`'s package and version.
+    pub fn files_of(&self, entry: &EntryName) -> Result<Vec<PathBuf>> {
+        Ok(self
+            .package_files()?
+            .into_iter()
+            .filter(|path| {
+                PackageFileName::try_from(path.as_path()).is_ok_and(|file_name| {
+                    file_name.name() == entry.name() && file_name.version() == entry.version()
+                })
+            })
+            .collect())
     }
 
     /// Deletes a package file and its signature from the directory.

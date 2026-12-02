@@ -531,7 +531,7 @@ pub fn rebuild(repo: &Repo, targets: &RebuildTargets, makepkg: MakepkgFlags) -> 
             // fetching a split package's name fails and is reported.
             pkgbases.extend(
                 db.unreadable()
-                    .iter()
+                    .keys()
                     .filter(|name| !repo.state.manual().contains(*name))
                     .cloned(),
             );

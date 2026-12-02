@@ -1,12 +1,12 @@
 //! Adding, removing, pruning and signing packages.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result};
 
-use crate::tools::aur_custom_repo::alpm::package_file_base;
+use crate::tools::aur_custom_repo::alpm::{Db, package_file_base};
 use crate::tools::aur_custom_repo::cli::AddArgs;
 use crate::tools::aur_custom_repo::log::{debug, error, info, warning};
 use crate::tools::aur_custom_repo::repo::{self, Repo, remove_tree, signature_path};
@@ -146,12 +146,33 @@ fn run_sudo_cp(path: &Path, directory: &Path) -> Result<()> {
     )
 }
 
+/// The package files of the given repository packages, readable or not.
+fn files_to_delete<'a>(
+    repo: &Repo,
+    db: &Db,
+    packages: impl IntoIterator<Item = &'a String>,
+) -> Result<Vec<String>> {
+    let mut filenames = Vec::new();
+    for package in packages {
+        if let Some(found) = db.get(package) {
+            filenames.push(found.filename.clone());
+        } else if let Some(entry) = db.unreadable().get(package) {
+            for path in repo.files_of(entry)? {
+                if let Some(name) = path.file_name().and_then(|name| name.to_str()) {
+                    filenames.push(name.to_owned());
+                }
+            }
+        }
+    }
+    Ok(filenames)
+}
+
 /// Removes packages from the database, the directory, the config and the aurutils cache.
 pub fn remove(repo: &mut Repo, packages: &[String]) -> Result<()> {
     let db = repo.db()?;
     let to_remove: BTreeSet<&String> = packages
         .iter()
-        .filter(|package| db.contains(package))
+        .filter(|package| db.contains(package) || db.unreadable().contains_key(*package))
         .collect();
     if !to_remove.is_empty() {
         info!("Removing {} package(s):", to_remove.len());
@@ -162,50 +183,65 @@ pub fn remove(repo: &mut Repo, packages: &[String]) -> Result<()> {
             repo.state.remove_aur(package)?;
             repo.state.remove_manual(package)?;
         }
+        let filenames = files_to_delete(repo, &db, to_remove.iter().copied())?;
         if !repo.repo_remove(to_remove.iter().copied())? {
             warning!("repo-remove failed, continuing with cleanup");
         }
+        for filename in &filenames {
+            repo.delete_package_file(filename)?;
+        }
         for package in &to_remove {
-            if let Some(found) = db.get(package) {
-                repo.delete_package_file(&found.filename)?;
-            }
             repo.delete_clone(package)?;
         }
     }
     repo.finish()
 }
 
-/// Removes orphaned packages, stray package files and unneeded aurutils clones.
+/// Removes orphaned and unreadable packages, stray package files and unneeded aurutils clones.
 pub fn prune(repo: &Repo, dry_run: bool) -> Result<()> {
     let db = repo.db()?;
+    let verb = if dry_run { "Would remove" } else { "Removing" };
     let orphans = repo.orphans(&db);
-    if orphans.is_empty() {
-        info!("No packages to prune");
-    } else {
-        let verb = if dry_run { "Would remove" } else { "Removing" };
+    if !orphans.is_empty() {
         info!("{verb} {} packages not in config:", orphans.len());
         for package in &orphans {
             info!("  - {package}");
         }
-        if !dry_run {
-            let filenames: BTreeMap<&String, &str> = orphans
-                .iter()
-                .filter_map(|name| {
-                    db.get(name)
-                        .map(|package| (name, package.filename.as_str()))
-                })
-                .collect();
-            repo.repo_remove(&orphans)?;
-            for (package, filename) in filenames {
-                repo.delete_package_file(filename)?;
-                repo.delete_clone(package)?;
-            }
+    }
+    // Manual packages are never pruned, even when the repository can't read them.
+    let (kept, unreadable): (BTreeSet<&String>, BTreeSet<&String>) = db
+        .unreadable()
+        .keys()
+        .partition(|name| repo.state.manual().contains(*name));
+    if !unreadable.is_empty() {
+        info!("{verb} {} unreadable packages:", unreadable.len());
+        for package in &unreadable {
+            info!("  - {package}");
+        }
+    }
+    for package in &kept {
+        warning!("Keeping unreadable manual package {package}; remove it to drop it");
+    }
+    let to_remove: BTreeSet<&String> = orphans.iter().chain(unreadable).collect();
+    if to_remove.is_empty() {
+        info!("No packages to prune");
+    } else if !dry_run {
+        let filenames = files_to_delete(repo, &db, to_remove.iter().copied())?;
+        repo.repo_remove(to_remove.iter().copied())?;
+        for filename in &filenames {
+            repo.delete_package_file(filename)?;
+        }
+        for package in &to_remove {
+            repo.delete_clone(package)?;
         }
     }
 
+    // Files of unreadable packages are dealt with above, not as unknown files.
+    let unreadable_files = files_to_delete(repo, &db, db.unreadable().keys())?;
     let known: BTreeSet<&str> = db
         .packages()
         .map(|package| package.filename.as_str())
+        .chain(unreadable_files.iter().map(String::as_str))
         .collect();
     let unknown: Vec<_> = repo
         .package_files()?
