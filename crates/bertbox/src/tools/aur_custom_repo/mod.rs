@@ -17,7 +17,7 @@ use crate::tools::Tool;
 pub use crate::tools::aur_custom_repo::cli::AurCustomRepo;
 use crate::tools::aur_custom_repo::cli::{Command, IgnoreCommand};
 use crate::tools::aur_custom_repo::repo::{Repo, Settings};
-use crate::tools::aur_custom_repo::state::IgnoredVersion;
+use crate::tools::aur_custom_repo::state::Ignore;
 use crate::tools::aur_custom_repo::update::RebuildTargets;
 
 impl Tool for AurCustomRepo {
@@ -86,8 +86,11 @@ fn ignore(repo: &mut Repo, action: IgnoreCommand) -> Result<()> {
             reason,
         } => {
             writeln!(out, "{package}: ignoring {version} ({reason})")?;
-            repo.state
-                .add_ignored(&package, IgnoredVersion { reason, version })?;
+            repo.state.add_ignored(Ignore {
+                package,
+                version,
+                reason,
+            })?;
         }
         IgnoreCommand::Remove { package, version } => {
             let removed = repo.state.remove_ignored(&package, version.as_deref())?;
@@ -100,13 +103,14 @@ fn ignore(repo: &mut Repo, action: IgnoreCommand) -> Result<()> {
             writeln!(out, "{package}: removed {removed} ignored version(s)")?;
         }
         IgnoreCommand::List { package } => {
-            for (name, options) in repo.state.package_options() {
-                if package.as_ref().is_some_and(|package| package != name) {
+            for entry in repo.state.ignores() {
+                if package
+                    .as_ref()
+                    .is_some_and(|package| *package != entry.package)
+                {
                     continue;
                 }
-                for entry in &options.ignore_versions {
-                    writeln!(out, "{name} {}: {}", entry.version, entry.reason)?;
-                }
+                writeln!(out, "{} {}: {}", entry.package, entry.version, entry.reason)?;
             }
         }
     }

@@ -5,7 +5,7 @@ use clap::{ArgGroup, Args, Subcommand};
 #[derive(Args)]
 #[command(about = "Maintain a custom pacman repository of AUR packages built with aurutils")]
 pub struct AurCustomRepo {
-    /// JSON file listing the repository's packages; add, remove and ignore rewrite it
+    /// TOML file listing the repository's packages; add, remove and ignore rewrite it
     #[arg(long, value_name = "PATH")]
     pub config: PathBuf,
     /// Repository name, as its section in pacman.conf
