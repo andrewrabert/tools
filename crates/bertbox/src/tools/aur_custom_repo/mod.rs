@@ -18,6 +18,7 @@ pub use crate::tools::aur_custom_repo::cli::AurCustomRepo;
 use crate::tools::aur_custom_repo::cli::{Command, IgnoreCommand};
 use crate::tools::aur_custom_repo::repo::{Repo, Settings};
 use crate::tools::aur_custom_repo::state::IgnoredVersion;
+use crate::tools::aur_custom_repo::update::RebuildTargets;
 
 impl Tool for AurCustomRepo {
     fn run(self) -> ExitCode {
@@ -54,9 +55,19 @@ fn run(args: AurCustomRepo) -> Result<ExitCode> {
         Command::Update { packages, makepkg } => update::update(&mut repo, &packages, makepkg)?,
         Command::Rebuild {
             packages,
+            all,
             depends_on,
             makepkg,
-        } => update::rebuild(&repo, &packages, &depends_on, makepkg)?,
+        } => {
+            let targets = if all {
+                RebuildTargets::All
+            } else if depends_on.is_empty() {
+                RebuildTargets::Packages(packages)
+            } else {
+                RebuildTargets::DependentsOf(depends_on)
+            };
+            update::rebuild(&repo, &targets, makepkg)?;
+        }
         Command::Ignore { action } => ignore(&mut repo, action)?,
     }
     Ok(if satisfied && !repo.failed() {

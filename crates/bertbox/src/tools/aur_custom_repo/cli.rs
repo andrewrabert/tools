@@ -80,11 +80,14 @@ pub enum Command {
         action: IgnoreCommand,
     },
     /// Rebuild packages even when they are up to date
-    #[command(group(ArgGroup::new("targets").required(true).args(["packages", "depends_on"])))]
+    #[command(group(ArgGroup::new("targets").required(true).args(["packages", "depends_on", "all"])))]
     Rebuild {
         /// Packages or pkgbases to rebuild
         #[arg(value_name = "PACKAGE")]
         packages: Vec<String>,
+        /// Rebuild every package but manual ones, including those the database can't read
+        #[arg(long)]
+        all: bool,
         /// Rebuild the packages that depend on PKG
         #[arg(long = "dependson", value_name = "PKG")]
         depends_on: Vec<String>,

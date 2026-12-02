@@ -1,5 +1,5 @@
 //! Reading pacman repository databases and package files with the ALPM project's parsers.
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs::File;
 use std::io::{BufRead, BufReader, Cursor, Read};
 use std::path::{Path, PathBuf};
@@ -7,7 +7,7 @@ use std::str::FromStr;
 
 use alpm_pkginfo::PackageInfo;
 use alpm_repo_db::desc::{RepoDescFile, RepoDescFileV2};
-use alpm_types::{FullVersion, RelationOrSoname, SonameV1};
+use alpm_types::{EntryName, FullVersion, RelationOrSoname, SonameV1};
 use anyhow::{Context, Result, anyhow};
 
 use crate::tools::aur_custom_repo::log::warning;
@@ -92,12 +92,14 @@ pub struct Db {
     packages: BTreeMap<String, Package>,
     /// Every package name and everything the packages provide.
     provided: HashSet<String>,
+    /// Names of the packages whose entries don't parse.
+    unreadable: BTreeSet<String>,
 }
 
 impl Db {
     /// Reads a database; entries that don't parse are reported and left out.
     pub fn read(name: &str, path: &Path) -> Result<Self> {
-        let packages =
+        let (packages, unreadable) =
             read_packages(path).with_context(|| format!("reading {}", path.display()))?;
         let provided = packages
             .values()
@@ -108,7 +110,13 @@ impl Db {
             name: name.to_owned(),
             packages,
             provided,
+            unreadable,
         })
+    }
+
+    /// Names of the packages whose entries don't parse.
+    pub fn unreadable(&self) -> &BTreeSet<String> {
+        &self.unreadable
     }
 
     /// The official repositories pacman has synced.
@@ -155,10 +163,12 @@ impl Db {
     }
 }
 
-/// Parses the `desc` entry of every package directory in a database.
-fn read_packages(path: &Path) -> Result<BTreeMap<String, Package>> {
+/// Parses the `desc` entry of every package directory in a database; also returns the names
+/// of the packages whose entries don't parse.
+fn read_packages(path: &Path) -> Result<(BTreeMap<String, Package>, BTreeSet<String>)> {
     let mut archive = tar::Archive::new(decompressed(path)?);
     let mut packages = BTreeMap::new();
+    let mut unreadable = BTreeSet::new();
     for entry in archive.entries()? {
         let mut entry = entry?;
         let entry_path = entry.path()?.into_owned();
@@ -174,14 +184,20 @@ fn read_packages(path: &Path) -> Result<BTreeMap<String, Package>> {
                 let package = Package::from(desc);
                 packages.insert(package.name.clone(), package);
             }
-            Err(error) => warning!(
-                "Skipping {} in {}: {error}",
-                entry_path.parent().unwrap_or(&entry_path).display(),
-                path.display()
-            ),
+            Err(error) => {
+                let dir = entry_path.parent().unwrap_or(&entry_path);
+                warning!("Skipping {} in {}: {error}", dir.display(), path.display());
+                // The directory is named after the package and its version.
+                match dir.to_str().map(EntryName::from_str) {
+                    Some(Ok(entry_name)) => {
+                        unreadable.insert(entry_name.name.to_string());
+                    }
+                    _ => warning!("Cannot tell which package {} is", dir.display()),
+                }
+            }
         }
     }
-    Ok(packages)
+    Ok((packages, unreadable))
 }
 
 /// The pkgbase of a package file, from its `.PKGINFO`.
@@ -233,7 +249,7 @@ mod tests {
 
     use alpm_repo_db::desc::RepoDescFile;
 
-    use super::Package;
+    use super::{Db, Package};
 
     const DESC: &str = "%FILENAME%
 86box-6.0-1-x86_64.pkg.tar.zst
@@ -296,6 +312,32 @@ cmake>=3.21
         assert_eq!(package.optdepends, ["86box-roms"]);
         assert_eq!(package.makedepends, ["cmake"]);
         assert_eq!(package.provides, ["86box-bin", "libfoo.so"]);
+    }
+
+    #[test]
+    fn reports_unreadable_entries_by_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("test.db.tar");
+        let mut builder = tar::Builder::new(std::fs::File::create(&path).unwrap());
+        let unreadable = DESC.replace("Someone <someone@example.com>", "Unknown Packager");
+        for (entry, text) in [
+            ("86box-6.0-1/desc", DESC),
+            ("munt-qt-2.8.2-1/desc", unreadable.as_str()),
+        ] {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(text.len() as u64);
+            header.set_mode(0o644);
+            header.set_cksum();
+            builder
+                .append_data(&mut header, entry, text.as_bytes())
+                .unwrap();
+        }
+        builder.finish().unwrap();
+        drop(builder);
+
+        let db = Db::read("test", &path).unwrap();
+        assert!(db.contains("86box"));
+        assert_eq!(db.unreadable().iter().collect::<Vec<_>>(), ["munt-qt"]);
     }
 
     #[test]

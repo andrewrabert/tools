@@ -507,36 +507,54 @@ pub fn dependents(db: &Db, targets: &[String]) -> BTreeSet<String> {
         .collect()
 }
 
+/// Which packages `rebuild` builds.
+pub enum RebuildTargets {
+    /// Every package but manual ones, including those the database can't read.
+    All,
+    /// These package names or pkgbases.
+    Packages(Vec<String>),
+    /// The pkgbases that depend on these packages.
+    DependentsOf(Vec<String>),
+}
+
 /// Rebuilds packages from fresh clones, whether or not they are out of date.
-pub fn rebuild(
-    repo: &Repo,
-    packages: &[String],
-    depends_on: &[String],
-    makepkg: MakepkgFlags,
-) -> Result<()> {
+pub fn rebuild(repo: &Repo, targets: &RebuildTargets, makepkg: MakepkgFlags) -> Result<()> {
     repo.sign_database()?;
     repo.pacsync()?;
     repo.create_aur_cache()?;
     let db = repo.db()?;
 
-    let pkgbases = if depends_on.is_empty() {
-        resolve_pkgbases(repo, &db, packages, Unknown::Keep)
-    } else {
-        let pkgbases = dependents(&db, depends_on);
-        if pkgbases.is_empty() {
+    let pkgbases = match targets {
+        RebuildTargets::All => {
+            let mut pkgbases = resolve_pkgbases(repo, &db, &[], Unknown::Skip);
+            // An unreadable entry gives only its package name, which may not be its pkgbase;
+            // fetching a split package's name fails and is reported.
+            pkgbases.extend(
+                db.unreadable()
+                    .iter()
+                    .filter(|name| !repo.state.manual().contains(*name))
+                    .cloned(),
+            );
+            pkgbases
+        }
+        RebuildTargets::Packages(packages) => resolve_pkgbases(repo, &db, packages, Unknown::Keep),
+        RebuildTargets::DependentsOf(depends_on) => {
+            let pkgbases = dependents(&db, depends_on);
+            if pkgbases.is_empty() {
+                info!(
+                    "No packages in {} depend on: {}",
+                    repo.name,
+                    depends_on.join(", ")
+                );
+                return Ok(());
+            }
             info!(
-                "No packages in {} depend on: {}",
-                repo.name,
+                "Found {} package(s) depending on: {}",
+                pkgbases.len(),
                 depends_on.join(", ")
             );
-            return Ok(());
+            pkgbases
         }
-        info!(
-            "Found {} package(s) depending on: {}",
-            pkgbases.len(),
-            depends_on.join(", ")
-        );
-        pkgbases
     };
     if pkgbases.is_empty() {
         info!("No packages to rebuild");
