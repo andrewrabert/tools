@@ -137,6 +137,7 @@ Create and unpack archives
 
 ### System
 
+- `aur-custom-repo`: Maintain a custom pacman repository of AUR packages built with aurutils
 - `base16-shell-preview`: Preview Base16 Shell themes in the terminal and enable one
 - `bwrapped`: Run a program inside a sandbox with filesystem isolation
 - `cdemu-tool`: Load disc images into CDEmu daemons run as systemd user units

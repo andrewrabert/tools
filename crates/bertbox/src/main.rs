@@ -200,6 +200,7 @@ tool_groups! {
         "pi-config" => pi_config::PiConfig,
     }
     "System" {
+        "aur-custom-repo" => aur_custom_repo::AurCustomRepo,
         "base16-shell-preview" => base16_shell_preview::Base16ShellPreview,
         "bwrapped" => bwrapped::Bwrapped,
         "cdemu-tool" => cdemu_tool::CdemuTool,

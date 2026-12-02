@@ -5,6 +5,10 @@ edition.workspace = true
 
 [dependencies]
 aes = "0.9"
+alpm-pkginfo = "0.7"
+alpm-repo-db = "0.2"
+alpm-srcinfo = "0.7"
+alpm-types = "0.13"
 anstream = "1"
 anyhow = "1"
 ast-grep-config = "0.51"
@@ -65,6 +69,7 @@ ruff_python_parser = "=0.0.23"
 ruff_source_file = "=0.0.23"
 ruff_text_size = "=0.0.23"
 rusqlite = { version = "0.43", features = ["bundled", "fallible_uint"] }
+ruzstd = "0.9.1"
 serde = { workspace = true }
 serde-saphyr = "2"
 serde_json = { workspace = true }
