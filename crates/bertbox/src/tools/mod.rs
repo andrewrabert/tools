@@ -12,7 +12,7 @@ pub mod cdemu_tool;
 pub mod claude_config;
 pub mod claude_statusline;
 pub mod code_nuke;
-#[cfg(any(target_os = "linux", target_os = "android", target_os = "macos"))]
+#[cfg(target_os = "linux")]
 pub mod cpustress;
 pub mod cue_tool;
 pub mod dl;

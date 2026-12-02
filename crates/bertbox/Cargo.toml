@@ -92,7 +92,8 @@ zbus = "6"
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 zopfli = { version = "0.8", default-features = false, features = ["std"] }
 libdeflater = "1"
-rustix = { version = "1", features = ["process"] }
+rustix = { version = "1", features = ["process", "thread"] }
+gemm = { version = "0.19", default-features = false, features = ["std", "x86-v4"] }
 
 [dev-dependencies]
 snapbox = "1"
