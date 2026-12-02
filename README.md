@@ -141,6 +141,7 @@ Create and unpack archives
 - `base16-shell-preview`: Preview Base16 Shell themes in the terminal and enable one
 - `bwrapped`: Run a program inside a sandbox with filesystem isolation
 - `cdemu-tool`: Load disc images into CDEmu daemons run as systemd user units
+- `cpustress`: Stress test the CPU with stress-ng, using mprime-style presets
 - `evhz`: Measure the polling rate of mice and other evdev devices
 - `exit-code`: Run a command, then print its exit status and the time
 - `fanpipe`: Fan messages out to subscribers over named pipes

@@ -508,6 +508,7 @@ dependencies = [
  "ruff_source_file",
  "ruff_text_size",
  "rusqlite",
+ "rustix",
  "ruzstd",
  "serde",
  "serde-saphyr",

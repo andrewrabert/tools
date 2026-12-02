@@ -204,6 +204,8 @@ tool_groups! {
         "base16-shell-preview" => base16_shell_preview::Base16ShellPreview,
         "bwrapped" => bwrapped::Bwrapped,
         "cdemu-tool" => cdemu_tool::CdemuTool,
+        #[cfg(any(target_os = "linux", target_os = "android", target_os = "macos"))]
+        "cpustress" => cpustress::Cpustress,
         #[cfg(target_os = "linux")]
         "evhz" => evhz::Evhz,
         "exit-code" => exit_code::ExitCodeTool,
