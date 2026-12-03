@@ -29,6 +29,7 @@ clap = { version = "4", features = ["derive", "env", "string"] }
 clap_complete = "4"
 crc32fast = "1"
 crossterm = "0.29"
+encoding_rs = "0.8"
 ctr = "0.10"
 digest-io = "0.1"
 dns-lookup = "4"

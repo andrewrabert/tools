@@ -2,11 +2,17 @@ use std::borrow::Cow;
 use std::fmt;
 
 use chardetng::{EncodingDetector, Iso2022JpDetection, Utf8Detection};
+use encoding_rs::Encoding;
 
-pub fn to_utf8(data: &[u8]) -> Result<Cow<'_, str>, MalformedError> {
+/// The encoding `data` is most likely in.
+pub fn guess(data: &[u8]) -> &'static Encoding {
     let mut detector = EncodingDetector::new(Iso2022JpDetection::Allow);
     detector.feed(data, true);
-    let encoding = detector.guess(None, Utf8Detection::Allow);
+    detector.guess(None, Utf8Detection::Allow)
+}
+
+pub fn to_utf8(data: &[u8]) -> Result<Cow<'_, str>, MalformedError> {
+    let encoding = guess(data);
     let (text, _, malformed) = encoding.decode(data);
     if malformed {
         return Err(MalformedError {

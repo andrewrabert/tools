@@ -471,6 +471,7 @@ dependencies = [
  "digest-io",
  "dns-lookup",
  "dotenvy",
+ "encoding_rs",
  "etcetera",
  "flate2",
  "gemm",

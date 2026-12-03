@@ -45,13 +45,12 @@ Create and unpack archives
 
 - `3ds-rom-tool`: Decrypt, encrypt, or convert 3DS (NCSD/CCI) ROMs
 - `broken-links`: List broken symlinks: the paths given, or those directly inside them
-- `case-collisions`: List paths under a directory that would collide on a case-insensitive filesystem
 - `code-nuke`: Delete Rust code in bulk: statements around a pattern, tests, or comments
 - `empty-tree`: List the tops of empty directory trees
-- `escape-files-windows`: Strip characters that are invalid on Windows from file paths
 - `file-hash-recorder`: Record file hashes in a file_info.db and query them
 - `find-dupes`: Find duplicate files by content
 - `find-file-exts`: List the file extensions found under paths or named on stdin
+- `fix-path`: Fix paths that break on other systems
 - `mime`: Print the MIME type of files by their content
 - `mime-ext`: Group files by detected MIME type and check or fix their extensions
 - `mkv-preview`: Summarize the tracks of a Matroska file
