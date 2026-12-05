@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
@@ -16,6 +17,13 @@ pub fn with_flag(command: Command) -> Command {
             .global(true)
             .help("Dotenv file that updates the environment; repeatable, applied in order"),
     )
+}
+
+/// Whether `args`, the program name first, may hold the flag, so that loading can be skipped.
+pub fn mentioned(args: &[OsString]) -> bool {
+    args.iter()
+        .skip(1)
+        .any(|arg| arg == "--env-file" || arg.as_encoded_bytes().starts_with(b"--env-file="))
 }
 
 pub fn load(command: &Command) -> Result<()> {

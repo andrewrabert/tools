@@ -15,27 +15,34 @@ pub const DEFAULT_MODEL: &str = "rife-v4.25-heavy";
 const ATTEMPTS: u32 = 5;
 
 #[derive(ClapArgs)]
-#[command(
-    about = "Interpolate a directory of PNG frames with rife-ncnn-vulkan",
-    after_help = models_help()
-)]
+#[command(about = "Interpolate a directory of PNG frames with rife-ncnn-vulkan")]
 pub struct Rife {
+    /// Print the installed model names and exit
+    #[arg(long, exclusive = true)]
+    list_models: bool,
     #[arg(short, long, value_name = "MODEL", default_value = DEFAULT_MODEL)]
     model: String,
     /// How many times the frame count doubles
     #[arg(short, long, value_name = "NUM", default_value_t = 1)]
     num_passes: u32,
     /// A directory of PNG frames in name order
-    #[arg(value_name = "INPUT")]
-    input: PathBuf,
+    #[arg(value_name = "INPUT", required_unless_present = "list_models")]
+    input: Option<PathBuf>,
     /// The directory to write the frames to, created if missing
-    #[arg(value_name = "OUTPUT")]
-    output: PathBuf,
+    #[arg(value_name = "OUTPUT", required_unless_present = "list_models")]
+    output: Option<PathBuf>,
 }
 
 impl Tool for Rife {
     fn run(self) -> ExitCode {
-        match interpolate(&self.input, &self.output, &self.model, self.num_passes) {
+        let result = match (self.list_models, self.input, self.output) {
+            (true, _, _) => list_models(),
+            (false, Some(input), Some(output)) => {
+                interpolate(&input, &output, &self.model, self.num_passes)
+            }
+            (false, _, _) => unreachable!("clap requires INPUT and OUTPUT without --list-models"),
+        };
+        match result {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -46,32 +53,29 @@ impl Tool for Rife {
 }
 
 /// The installed model names, in order.
-fn models() -> Vec<String> {
-    let Ok(entries) = fs::read_dir(INSTALL_DIR) else {
-        return Vec::new();
-    };
-    let mut models: Vec<String> = entries
-        .filter_map(Result::ok)
-        .filter(|entry| entry.path().is_dir())
-        .filter_map(|entry| entry.file_name().into_string().ok())
-        .filter(|name| name.starts_with("rife-"))
-        .collect();
+fn models() -> Result<Vec<String>> {
+    let entries = fs::read_dir(INSTALL_DIR).with_context(|| format!("reading {INSTALL_DIR}"))?;
+    let mut models = Vec::new();
+    for entry in entries {
+        let entry = entry.with_context(|| format!("reading {INSTALL_DIR}"))?;
+        if let Ok(name) = entry.file_name().into_string()
+            && name.starts_with("rife-")
+            && entry.path().is_dir()
+        {
+            models.push(name);
+        }
+    }
     models.sort();
-    models
+    Ok(models)
 }
 
-fn models_help() -> String {
-    let models = models();
-    if models.is_empty() {
-        return format!("No models found in {INSTALL_DIR}");
+fn list_models() -> Result<()> {
+    let mut stdout = io::stdout().lock();
+    for model in models()? {
+        writeln!(stdout, "{model}")?;
     }
-    let mut help = String::from("Models:\n");
-    for model in models {
-        help.push_str("  ");
-        help.push_str(&model);
-        help.push('\n');
-    }
-    help
+    stdout.flush()?;
+    Ok(())
 }
 
 /// Writes the PNG frames of `input`, with `passes` rounds of interpolated frames between
@@ -79,7 +83,7 @@ fn models_help() -> String {
 pub fn interpolate(input: &Path, output: &Path, model: &str, passes: u32) -> Result<()> {
     ensure!(
         Path::new(INSTALL_DIR).join(model).is_dir(),
-        "no model {model:?} in {INSTALL_DIR}"
+        "no model {model:?} in {INSTALL_DIR}; see --list-models"
     );
     let inputs = frames(input)?;
     ensure!(

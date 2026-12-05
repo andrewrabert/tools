@@ -26,11 +26,13 @@ mod yaml;
 mod zip_recompress;
 
 use std::env;
+use std::ffi::OsString;
+use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Result, bail};
 use clap::builder::Styles;
-use clap::{Command, CommandFactory, FromArgMatches, Parser, Subcommand};
+use clap::{ArgMatches, Command, CommandFactory, FromArgMatches, Parser, Subcommand};
 
 use crate::tools::Tool;
 
@@ -73,8 +75,39 @@ macro_rules! tool_groups {
                     $($($(#[$attr])* $tools::$tool(tool) => tool.run(),)*)*
                 }
             }
+
+            /// The tool answering to `name`, its own or an alias, built without the others.
+            fn alone(name: &str) -> Option<Alone> {
+                $($(
+                    $(#[$attr])*
+                    if name == $name || $aliases($name).iter().any(|alias| alias == name) {
+                        return Some(Alone::of::<tools::$module::$tool>($name, $aliases($name)));
+                    }
+                )*)*
+                None
+            }
         }
     };
+}
+
+/// Parses a tool's matches and runs it.
+type RunMatches = fn(&mut ArgMatches) -> Result<ExitCode, clap::Error>;
+
+/// A single tool's command, and the function that runs the tool from that command's matches.
+struct Alone {
+    name: &'static str,
+    command: Command,
+    run: RunMatches,
+}
+
+impl Alone {
+    fn of<T: Tool>(name: &'static str, aliases: Vec<String>) -> Self {
+        Alone {
+            name,
+            command: T::augment_args(Command::new(name)).aliases(aliases),
+            run: |matches| T::from_arg_matches_mut(matches).map(Tool::run),
+        }
+    }
 }
 
 fn standalone_aliases(name: &str) -> Vec<String> {
@@ -279,10 +312,19 @@ impl AnyTool {
             AnyTool::Internal(tool) => tool.run(),
         }
     }
+
+    fn alone(name: &str) -> Option<Alone> {
+        Tools::alone(name).or_else(|| InternalTools::alone(name))
+    }
 }
 
-fn help_template() -> String {
-    let tools = AnyTool::augment_subcommands(Command::new(APP_NAME));
+/// Lists the tools of `bertbox`, the command holding them all, by group.
+fn with_help_template(bertbox: Command) -> Command {
+    let template = help_template(&bertbox);
+    bertbox.help_template(template)
+}
+
+fn help_template(tools: &Command) -> String {
     let styles = Styles::default();
     let header = styles.get_header();
     let literal = styles.get_literal();
@@ -325,8 +367,7 @@ enum Cli {
         name = APP_NAME,
         version = APP_VERSION,
         disable_help_subcommand = true,
-        subcommand_value_name = "TOOL",
-        help_template = help_template()
+        subcommand_value_name = "TOOL"
     )]
     Bertbox(Bertbox),
     #[command(flatten)]
@@ -335,7 +376,16 @@ enum Cli {
 
 impl Cli {
     fn command_with_flags() -> Command {
-        Cli::command().mut_subcommands(env_file::with_flag)
+        Cli::command()
+            // mut_subcommand would move `bertbox` last.
+            .mut_subcommands(|command| {
+                if command.get_name() == APP_NAME {
+                    with_help_template(command)
+                } else {
+                    command
+                }
+            })
+            .mut_subcommands(env_file::with_flag)
     }
 }
 
@@ -345,8 +395,7 @@ impl Cli {
     version = APP_VERSION,
     propagate_version = true,
     disable_help_subcommand = true,
-    subcommand_value_name = "TOOL",
-    help_template = help_template()
+    subcommand_value_name = "TOOL"
 )]
 struct Bertbox {
     #[command(subcommand)]
@@ -370,9 +419,6 @@ pub fn take_as_bertbox() -> Result<bool> {
 }
 
 fn main() -> ExitCode {
-    tracing_subscriber::fmt()
-        .with_writer(std::io::stderr)
-        .init();
     let as_bertbox = match take_as_bertbox() {
         Ok(as_bertbox) => as_bertbox,
         Err(error) => {
@@ -380,29 +426,155 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    let args: Vec<OsString> = env::args_os().collect();
+    match Invocation::of(as_bertbox, &args) {
+        Some(invocation) => invocation.run(&args),
+        None => run_any(as_bertbox, &args),
+    }
+}
+
+/// Logging for the libraries a tool uses, set up only once a tool is about to run.
+fn init_logging() {
+    tracing_subscriber::fmt()
+        .with_writer(std::io::stderr)
+        .init();
+}
+
+/// Loads the `--env-file` files named in `args`, if any, before the command is built for good.
+fn load_env_files(args: &[OsString], build: impl Fn() -> Command) -> Result<()> {
+    if env_file::mentioned(args) {
+        env_file::load(&build())?;
+    }
+    Ok(())
+}
+
+/// Runs with the command of every tool, for invocations that name none or name one unknown.
+fn run_any(as_bertbox: bool, args: &[OsString]) -> ExitCode {
     let build = || {
         if as_bertbox {
-            env_file::with_flag(Bertbox::command())
+            env_file::with_flag(with_help_template(Bertbox::command()))
         } else {
             Cli::command_with_flags()
         }
     };
-    if let Err(error) = env_file::load(&build()) {
+    if let Err(error) = load_env_files(args, build) {
         eprintln!("Error: {error:?}");
         return ExitCode::FAILURE;
     }
     // clap snapshots `Arg::env` values when the command is built.
     let command = build();
-    if as_bertbox {
-        return parse::<Bertbox>(command).tool.run();
+    let tool = if as_bertbox {
+        parse::<Bertbox>(command, args).tool
+    } else {
+        match parse::<Cli>(command, args) {
+            Cli::Bertbox(Bertbox { tool }) => tool,
+            Cli::Tool(tool) => AnyTool::Tool(tool),
+        }
+    };
+    init_logging();
+    tool.run()
+}
+
+/// How the binary was invoked when it names a known tool, which is then the only one built.
+enum Invocation {
+    /// Under the tool's own name, or `bertbox-<tool>`.
+    Standalone(&'static str),
+    /// As `bertbox <tool>`.
+    Bertbox(&'static str),
+    /// As `bertbox <tool>` with `BERTBOX_AS_BERTBOX` set.
+    AsBertbox(&'static str),
+}
+
+impl Invocation {
+    fn of(as_bertbox: bool, args: &[OsString]) -> Option<Self> {
+        let tool_name = || AnyTool::alone(args.get(1)?.to_str()?).map(|alone| alone.name);
+        if as_bertbox {
+            return tool_name().map(Invocation::AsBertbox);
+        }
+        let program = Path::new(args.first()?).file_name()?.to_str()?;
+        if program == APP_NAME {
+            return tool_name().map(Invocation::Bertbox);
+        }
+        Tools::alone(program).map(|alone| Invocation::Standalone(alone.name))
     }
-    match parse::<Cli>(command) {
-        Cli::Bertbox(Bertbox { tool }) => tool.run(),
-        Cli::Tool(tool) => tool.run(),
+
+    /// The command and runner of the tool this invocation names.
+    fn tool(&self) -> Alone {
+        let name = match self {
+            Invocation::Standalone(name)
+            | Invocation::Bertbox(name)
+            | Invocation::AsBertbox(name) => name,
+        };
+        AnyTool::alone(name).expect("an invocation names a known tool")
+    }
+
+    fn build(&self) -> (Command, RunMatches) {
+        let Alone {
+            command: tool, run, ..
+        } = self.tool();
+        let command = match self {
+            Invocation::Standalone(_) => multicall_root()
+                .subcommand(tool)
+                .mut_subcommands(env_file::with_flag),
+            Invocation::Bertbox(_) => {
+                multicall_root().subcommand(env_file::with_flag(bertbox_root().subcommand(tool)))
+            }
+            Invocation::AsBertbox(_) => env_file::with_flag(bertbox_root().subcommand(tool)),
+        };
+        (command, run)
+    }
+
+    fn run(self, args: &[OsString]) -> ExitCode {
+        if let Err(error) = load_env_files(args, || self.build().0) {
+            eprintln!("Error: {error:?}");
+            return ExitCode::FAILURE;
+        }
+        // clap snapshots `Arg::env` values when the command is built.
+        let (mut command, run) = self.build();
+        let mut matches = command
+            .try_get_matches_from_mut(args)
+            .unwrap_or_else(|error| error.exit());
+        let depth = match self {
+            Invocation::Standalone(_) | Invocation::AsBertbox(_) => 1,
+            Invocation::Bertbox(_) => 2,
+        };
+        for _ in 0..depth {
+            matches = matches
+                .remove_subcommand()
+                .expect("the root and `bertbox` require a subcommand")
+                .1;
+        }
+        init_logging();
+        run(&mut matches).unwrap_or_else(|error| error.format(&mut command).exit())
     }
 }
 
-fn parse<T: FromArgMatches>(mut command: Command) -> T {
-    let mut matches = command.get_matches_mut();
+/// The root `Cli` derives, without its subcommands.
+fn multicall_root() -> Command {
+    Command::new(APP_NAME)
+        .multicall(true)
+        .version(APP_VERSION)
+        .propagate_version(true)
+        .disable_help_subcommand(true)
+        .display_name(APP_NAME)
+}
+
+/// The command `Bertbox` derives, without its tools.
+fn bertbox_root() -> Command {
+    Command::new(APP_NAME)
+        .version(APP_VERSION)
+        .propagate_version(true)
+        .disable_help_subcommand(true)
+        .subcommand_value_name("TOOL")
+        .next_display_order(None)
+        .subcommand_required(true)
+        .arg_required_else_help(true)
+        .display_name(APP_NAME)
+}
+
+fn parse<T: FromArgMatches>(mut command: Command, args: &[OsString]) -> T {
+    let mut matches = command
+        .try_get_matches_from_mut(args)
+        .unwrap_or_else(|error| error.exit());
     T::from_arg_matches_mut(&mut matches).unwrap_or_else(|error| error.format(&mut command).exit())
 }
