@@ -68,6 +68,7 @@ Create and unpack archives
 
 - `lnkedit`: Show or retarget a Windows shortcut (.lnk)
 - `proton`: Run programs through Proton or Wine in a managed prefix
+- `redump-verifier`: Verify disc dumps against redump.org and name them after their match
 
 ### Git
 

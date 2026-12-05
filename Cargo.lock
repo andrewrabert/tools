@@ -462,6 +462,7 @@ dependencies = [
  "bertbox-ipapi",
  "bertbox-jdownloader",
  "bertbox-nightlylink",
+ "bertbox-redump",
  "chardetng",
  "clap",
  "clap_complete",
@@ -620,6 +621,18 @@ dependencies = [
  "reqwest",
  "thiserror 2.0.21",
  "url",
+]
+
+[[package]]
+name = "bertbox-redump"
+version = "0.1.0-dev"
+dependencies = [
+ "bertbox-http",
+ "flate2",
+ "quick-xml",
+ "reqwest",
+ "thiserror 2.0.21",
+ "zip",
 ]
 
 [[package]]

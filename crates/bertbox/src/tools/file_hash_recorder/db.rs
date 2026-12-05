@@ -56,18 +56,28 @@ pub struct FileInfoDb {
 
 impl FileInfoDb {
     pub fn with<R>(path: &Path, body: impl FnOnce(&mut FileInfoDb) -> Result<R>) -> Result<R> {
-        let mut db = Self::open(path)?;
+        let mut db = Self::open(path, Mode::ReadWrite)?;
         let result = body(&mut db);
         finish(result, db.close())
     }
 
-    fn open(path: &Path) -> Result<Self> {
+    /// Runs `body` on the database opened read-only, so it is never created or changed.
+    pub fn read<R>(path: &Path, body: impl FnOnce(&FileInfoDb) -> Result<R>) -> Result<R> {
+        let db = Self::open(path, Mode::ReadOnly)?;
+        let result = body(&db);
+        finish(result, db.close())
+    }
+
+    fn open(path: &Path, mode: Mode) -> Result<Self> {
         let path = path::absolute(path).with_context(|| format!("resolving {}", path.display()))?;
-        let db = Db::open(&path, Mode::ReadWrite)?;
-        db.connection
-            .execute_batch("PRAGMA foreign_keys = ON")
-            .and_then(|()| db.connection.execute_batch(SCHEMA))
-            .with_context(|| format!("opening {}", path.display()))?;
+        let writable = matches!(mode, Mode::ReadWrite);
+        let db = Db::open(&path, mode)?;
+        if writable {
+            db.connection
+                .execute_batch("PRAGMA foreign_keys = ON")
+                .and_then(|()| db.connection.execute_batch(SCHEMA))
+                .with_context(|| format!("opening {}", path.display()))?;
+        }
         Ok(FileInfoDb {
             path,
             db,

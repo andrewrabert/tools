@@ -1,0 +1,13 @@
+[package]
+name = "bertbox-redump"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bertbox-http = { workspace = true }
+# Selects flate2's default backend, which zip's deflate support needs.
+flate2 = "1"
+quick-xml = "0.42"
+reqwest = { workspace = true }
+thiserror = { workspace = true }
+zip = { workspace = true }

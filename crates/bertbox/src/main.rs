@@ -138,6 +138,7 @@ tool_groups! {
     "Games" {
         "lnkedit" => lnkedit::Lnkedit,
         "proton" => proton::Proton,
+        "redump-verifier" => redump_verifier::RedumpVerifier,
     }
     "Git" {
         "git-auto-update" => git::AutoUpdate,

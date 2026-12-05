@@ -74,6 +74,7 @@ pub mod proton;
 pub mod publicip;
 pub mod qr;
 pub mod radix;
+pub mod redump_verifier;
 pub mod reencode_lossless;
 pub mod rerename;
 pub mod rife;

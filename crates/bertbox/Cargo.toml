@@ -24,6 +24,7 @@ bertbox-immich = { workspace = true }
 bertbox-ipapi = { workspace = true }
 bertbox-jdownloader = { workspace = true }
 bertbox-nightlylink = { workspace = true }
+bertbox-redump = { workspace = true }
 chardetng = "1"
 clap = { version = "4", features = ["derive", "env", "string"] }
 clap_complete = "4"
@@ -90,7 +91,7 @@ url = { workspace = true }
 walkdir = "2"
 winnow = "1"
 zbus = "6"
-zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+zip = { workspace = true }
 zopfli = { version = "0.8", default-features = false, features = ["std"] }
 libdeflater = "1"
 rustix = { version = "1", features = ["process", "thread"] }

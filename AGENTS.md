@@ -21,6 +21,7 @@ Library crates for external services, free of CLI concerns (no clap, terminal ou
 - `crates/forgejo/` Forgejo API client
 - `crates/immich/` Immich API client
 - `crates/jdownloader/` JDownloader API client
+- `crates/redump/` redump.org datfile client
 
 Starts the binary and dispatches to a tool.
 - `crates/bertbox/src/main.rs` entry point & tool registry

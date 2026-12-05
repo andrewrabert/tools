@@ -38,3 +38,11 @@ pub fn database_for(root: &Path, missing: Missing) -> Result<PathBuf> {
         Missing::Create => Ok(start.join(DATABASE_NAME)),
     }
 }
+/// The database in `path`'s directory or the nearest above it, never reading `path` itself.
+pub fn enclosing(path: &Path) -> Result<Option<PathBuf>> {
+    let path = path::absolute(path).with_context(|| format!("resolving {}", path.display()))?;
+    Ok(path
+        .ancestors()
+        .map(|dir| dir.join(DATABASE_NAME))
+        .find(|candidate| candidate.is_file()))
+}
