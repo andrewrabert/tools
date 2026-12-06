@@ -48,6 +48,21 @@ pub struct AudioTag {
     )]
     pub delete: Vec<String>,
     #[arg(
+        short = 'g',
+        long,
+        value_name = "PATTERN",
+        conflicts_with_all = ["input", "output", "merge", "structured", "set", "delete", "tui"],
+        help = "print the values of tags matching PATTERN, one per line; PATTERN is a glob (can be specified multiple times)"
+    )]
+    pub get: Vec<String>,
+    #[arg(
+        short = 'l',
+        long,
+        conflicts_with_all = ["input", "output", "merge", "structured", "set", "delete", "tui"],
+        help = "print tag names, one per line per file; all of them, or those matching --get"
+    )]
+    pub list: bool,
+    #[arg(
         short = 'T',
         long,
         help = "launch interactive TUI for browsing and editing tags"
@@ -55,7 +70,7 @@ pub struct AudioTag {
     pub tui: bool,
     #[arg(
         value_name = "PATH",
-        help = "music file(s) or directory for dump/set mode"
+        help = "music file(s) or directory for dump/get/list/set mode"
     )]
     pub paths: Vec<PathBuf>,
 }

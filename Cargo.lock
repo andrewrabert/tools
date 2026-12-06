@@ -476,6 +476,7 @@ dependencies = [
  "etcetera",
  "flate2",
  "gemm",
+ "globset",
  "hex",
  "ignore",
  "imagesize",
