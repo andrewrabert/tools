@@ -1,6 +1,6 @@
 use ratatui::Frame;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use ratatui::layout::Rect;
+use ratatui::layout::{Position, Rect};
 use ratatui::style::{Color, Style};
 use ratatui::text::Line;
 use ratatui::widgets::{Block, Paragraph};
@@ -47,30 +47,38 @@ impl Field {
                 self.cursor += c.len_utf8();
             }
             KeyCode::Backspace => {
-                if let Some(start) = self.previous() {
+                if let Some((start, _)) = self.text[..self.cursor].char_indices().next_back() {
                     self.text.drain(start..self.cursor);
                     self.cursor = start;
                 }
             }
             KeyCode::Delete => {
-                if let Some(end) = self.next() {
-                    self.text.drain(self.cursor..end);
+                if let Some(c) = self.text[self.cursor..].chars().next() {
+                    self.text.drain(self.cursor..self.cursor + c.len_utf8());
                 }
             }
-            KeyCode::Left => self.cursor = self.previous().unwrap_or(self.cursor),
-            KeyCode::Right => self.cursor = self.next().unwrap_or(self.cursor),
+            KeyCode::Left => {
+                if let Some((start, _)) = self.text[..self.cursor].char_indices().next_back() {
+                    self.cursor = start;
+                }
+            }
+            KeyCode::Right => {
+                if let Some(c) = self.text[self.cursor..].chars().next() {
+                    self.cursor += c.len_utf8();
+                }
+            }
             KeyCode::Home => self.cursor = 0,
             KeyCode::End => self.cursor = self.text.len(),
             _ => {}
         }
     }
 
-    /// Draw in a bordered box, placing the terminal cursor when active.
-    pub fn render(&self, frame: &mut Frame, area: Rect, title: &str, active: bool) {
-        let color = if active { Color::Cyan } else { Color::DarkGray };
+    /// Draw in a box bordered in `border`. Returns where the terminal cursor belongs
+    /// while this is the field being typed in.
+    pub fn render(&self, frame: &mut Frame, area: Rect, title: &str, border: Color) -> Position {
         let block = Block::bordered()
             .title(format!(" {title} "))
-            .border_style(Style::new().fg(color));
+            .border_style(Style::new().fg(border));
         let inner = block.inner(area);
         let before =
             u16::try_from(Line::raw(&self.text[..self.cursor]).width()).unwrap_or(u16::MAX);
@@ -81,22 +89,6 @@ impl Field {
                 .block(block),
             area,
         );
-        if active {
-            frame.set_cursor_position((inner.x + before - scroll, inner.y));
-        }
-    }
-
-    fn previous(&self) -> Option<usize> {
-        self.text[..self.cursor]
-            .char_indices()
-            .next_back()
-            .map(|(index, _)| index)
-    }
-
-    fn next(&self) -> Option<usize> {
-        self.text[self.cursor..]
-            .chars()
-            .next()
-            .map(|c| self.cursor + c.len_utf8())
+        Position::new(inner.x + (before - scroll), inner.y)
     }
 }
