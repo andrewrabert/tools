@@ -375,7 +375,12 @@ impl Data {
         match node {
             Node::Package(i, _) => {
                 let p = &self.packages[i];
-                format!("{} {} {}", p.name, p.status, p.save_to)
+                format!(
+                    "{} {} {}",
+                    p.name,
+                    p.status.as_deref().unwrap_or_default(),
+                    p.save_to
+                )
             }
             Node::Link(i) => {
                 let l = &self.links[i];
@@ -449,7 +454,7 @@ impl Data {
                     p.speed.map(speed).unwrap_or_default(),
                     eta(p.eta),
                     p.priority.clone().unwrap_or_default(),
-                    p.status.clone(),
+                    p.status.clone().unwrap_or_default(),
                     format!("{} {} ({})", arrow(fold), p.name, p.child_count),
                     p.save_to.clone(),
                 ]
@@ -703,7 +708,7 @@ mod tests {
     fn package(uuid: i64, name: &str) -> FilePackage {
         serde_json::from_value(json!({
             "uuid": uuid, "name": name, "bytesLoaded": 0, "bytesTotal": 0, "childCount": 0,
-            "enabled": true, "hosts": [], "saveTo": "/downloads", "status": "",
+            "enabled": true, "hosts": [], "saveTo": "/downloads",
         }))
         .unwrap()
     }

@@ -353,7 +353,7 @@ pub struct FilePackage {
     pub running: Option<bool>,
     pub save_to: String,
     pub speed: Option<i64>,
-    pub status: String,
+    pub status: Option<String>,
 }
 
 impl FilePackage {

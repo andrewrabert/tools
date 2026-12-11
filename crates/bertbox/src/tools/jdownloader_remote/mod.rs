@@ -177,7 +177,7 @@ fn downloads(api: &Api, format: Format, command: Downloads, out: &mut impl Write
                         Cell::int(p.uuid),
                         Cell::from(p.name.as_str()),
                         Cell::from(format!("{:>3}%", p.percent())),
-                        Cell::from(p.status.as_str()),
+                        Cell::from(p.status.as_deref()),
                         Cell::from(p.save_to.as_str()),
                     ]
                 })
