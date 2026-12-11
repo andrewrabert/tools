@@ -8,7 +8,7 @@ aes = "0.9"
 alpm-pkginfo = "0.7"
 alpm-repo-db = "0.2"
 alpm-srcinfo = "0.7"
-alpm-types = "0.13"
+alpm-types = "0.14"
 anstream = "1"
 anyhow = "1"
 ast-grep-config = "0.51"
@@ -48,7 +48,7 @@ jiff = { version = "1", features = ["serde"] }
 libc = "0.2"
 linkify = "0.12"
 lzma-rs = "0.3"
-lofty = "0.25"
+lofty = "0.26"
 mailparse = "0.19"
 md-5 = "0.11"
 minijinja = { version = "3", features = ["json", "loop_controls", "preserve_order", "serde", "unicode", "urlencode"] }
@@ -74,7 +74,7 @@ ruff_text_size = "=0.0.23"
 rusqlite = { version = "0.43", features = ["bundled", "fallible_uint"] }
 ruzstd = "0.9.1"
 serde = { workspace = true }
-serde-saphyr = "2"
+serde-saphyr = "3"
 serde_json = { workspace = true }
 sha1 = "0.11"
 sha2 = "0.11"
@@ -89,7 +89,7 @@ tracing = "0.1"
 tracing-subscriber = "0.3"
 unicode-normalization = "0.1"
 url = { workspace = true }
-walkdir = "2"
+walkdir = "3"
 winnow = "1"
 zbus = "6"
 zip = { workspace = true }
