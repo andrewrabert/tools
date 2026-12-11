@@ -48,7 +48,7 @@ jiff = { version = "1", features = ["serde"] }
 libc = "0.2"
 linkify = "0.12"
 lzma-rs = "0.3"
-lofty = "0.25"
+lofty = "0.26"
 mailparse = "0.19"
 md-5 = "0.11"
 minijinja = { version = "3", features = ["json", "loop_controls", "preserve_order", "serde", "unicode", "urlencode"] }
@@ -66,15 +66,15 @@ ratatui = { version = "0.30", default-features = false, features = ["crossterm"]
 regex = { workspace = true }
 reqwest = { workspace = true }
 rpassword = "7"
-ruff_python_ast = "=0.0.23"
-ruff_python_formatter = "=0.0.23"
-ruff_python_parser = "=0.0.23"
-ruff_source_file = "=0.0.23"
-ruff_text_size = "=0.0.23"
-rusqlite = { version = "0.43", features = ["bundled", "fallible_uint"] }
+ruff_python_ast = "=0.0.24"
+ruff_python_formatter = "=0.0.24"
+ruff_python_parser = "=0.0.24"
+ruff_source_file = "=0.0.24"
+ruff_text_size = "=0.0.24"
+rusqlite = { version = "0.44", features = ["bundled", "fallible_uint"] }
 ruzstd = "0.9.1"
 serde = { workspace = true }
-serde-saphyr = "2"
+serde-saphyr = "3"
 serde_json = { workspace = true }
 sha1 = "0.11"
 sha2 = "0.11"
@@ -89,7 +89,7 @@ tracing = "0.1"
 tracing-subscriber = "0.3"
 unicode-normalization = "0.1"
 url = { workspace = true }
-walkdir = "2"
+walkdir = "3"
 winnow = "1"
 zbus = "6"
 zip = { workspace = true }
