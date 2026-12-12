@@ -1,5 +1,8 @@
 use std::collections::BTreeMap;
 use std::fmt::{self, Display, Formatter};
+use std::path::Path;
+
+use anyhow::Result;
 
 use crate::tools::epubmeta::opf::{
     Date, DateEvent, ElementId, PackageDocument, PackageVersion, Term,
@@ -23,6 +26,12 @@ pub struct Report {
     relations: Vec<String>,
     rights: Vec<String>,
     subjects: Vec<String>,
+}
+
+impl Report {
+    pub fn read(epub: &Path) -> Result<Self> {
+        Ok(Report::from(PackageDocument::read(epub)?))
+    }
 }
 
 impl From<PackageDocument> for Report {

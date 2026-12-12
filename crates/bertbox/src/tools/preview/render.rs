@@ -8,6 +8,7 @@ use bat::PrettyPrinter;
 use bat::line_range::{LineRange, LineRanges};
 
 use crate::tools::archive::{Names, extract_member, list};
+use crate::tools::epubmeta;
 use crate::tools::hexd;
 use crate::tools::mkv_preview;
 use crate::tools::preview::config::Color;
@@ -91,7 +92,7 @@ pub fn file(file: &Path, color: &Color) -> Result<Vec<u8>, Failure> {
                 }
                 Ok(())
             }
-            Previewer::Epub => push(run(Command::new("epubmeta").arg("--").arg(file))),
+            Previewer::Epub => push(Ok(epubmeta::Report::read(file)?.to_string().into_bytes())),
             Previewer::Executable => {
                 if let Ok(output) = exiftool(file)
                     .stdin(Stdio::inherit())
