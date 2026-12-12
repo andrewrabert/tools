@@ -51,7 +51,7 @@ fn aria2c(target: &Target, name: Option<&Path>, tls: &Tls) -> Command {
         "--split=20",
         "--follow-torrent=false",
     ]);
-    if let Tls::Unverified = tls {
+    if matches!(tls, Tls::Unverified) {
         command.arg("--check-certificate=false");
     }
     if let Some(name) = name {
@@ -63,7 +63,7 @@ fn aria2c(target: &Target, name: Option<&Path>, tls: &Tls) -> Command {
 
 fn curl(target: &Target, name: Option<&Path>, tls: &Tls) -> Command {
     let mut command = Command::new("curl");
-    if let Tls::Unverified = tls {
+    if matches!(tls, Tls::Unverified) {
         command.arg("--insecure");
     }
     command.arg("-L");

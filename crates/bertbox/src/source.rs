@@ -14,9 +14,9 @@ pub enum Source {
 impl From<OsString> for Source {
     fn from(value: OsString) -> Self {
         if value == "-" {
-            Source::Stdin
+            Self::Stdin
         } else {
-            Source::File(PathBuf::from(value))
+            Self::File(PathBuf::from(value))
         }
     }
 }
@@ -24,8 +24,8 @@ impl From<OsString> for Source {
 impl Source {
     pub fn open(&self) -> Result<Box<dyn Read>> {
         match self {
-            Source::Stdin => Ok(Box::new(io::stdin().lock())),
-            Source::File(path) => {
+            Self::Stdin => Ok(Box::new(io::stdin().lock())),
+            Self::File(path) => {
                 let file =
                     File::open(path).with_context(|| format!("opening {}", path.display()))?;
                 Ok(Box::new(file))

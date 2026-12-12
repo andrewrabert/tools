@@ -141,11 +141,11 @@ impl<'a> Picker<'a> {
         }
     }
 
-    fn select_previous(&mut self) {
+    const fn select_previous(&mut self) {
         self.selected = self.selected.saturating_sub(1);
     }
 
-    fn select_next(&mut self) {
+    const fn select_next(&mut self) {
         if self.selected + 1 < self.matches.len() {
             self.selected += 1;
         }

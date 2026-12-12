@@ -162,7 +162,7 @@ impl Stream {
             "{} does not record its sample rate and length",
             flac.display()
         );
-        Ok(Stream {
+        Ok(Self {
             sample_rate,
             samples,
         })

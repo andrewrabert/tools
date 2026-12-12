@@ -44,7 +44,7 @@ impl From<Preview> for Config {
         } else {
             Caching::Pathcacher
         };
-        Config {
+        Self {
             files: args.files,
             color,
             headers,

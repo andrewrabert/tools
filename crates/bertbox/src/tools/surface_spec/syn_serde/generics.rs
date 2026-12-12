@@ -25,16 +25,16 @@ ast_struct! {
 }
 
 impl Generics {
-    pub(crate) fn is_none(&self) -> bool {
+    pub(crate) const fn is_none(&self) -> bool {
         self.params.is_empty() && self.where_clause.is_none() // && !self.lt_token && !self.gt_token
     }
 }
 
 impl TraitBoundModifier {
-    pub(crate) fn is_none(&self) -> bool {
+    pub(crate) const fn is_none(&self) -> bool {
         match self {
-            TraitBoundModifier::None => true,
-            TraitBoundModifier::Maybe => false,
+            Self::None => true,
+            Self::Maybe => false,
         }
     }
 }

@@ -13,7 +13,7 @@ pub struct SizeReport {
 }
 
 impl SizeReport {
-    pub fn new(expected: usize) -> Self {
+    pub const fn new(expected: usize) -> Self {
         Self {
             before_total: 0,
             after_total: 0,
@@ -26,10 +26,8 @@ impl SizeReport {
         self.printed += 1;
         self.before_total += before;
         self.after_total += after;
-        let change = match saved_percent(before, after) {
-            Some(percent) => format!("{percent:>6}%"),
-            None => NO_CHANGE.to_owned(),
-        };
+        let change = saved_percent(before, after)
+            .map_or_else(|| NO_CHANGE.to_owned(), |percent| format!("{percent:>6}%"));
         let width = self.expected.to_string().len();
         println!(
             "({:>width$}/{})\t{change}\t{}",

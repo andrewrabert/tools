@@ -58,10 +58,10 @@ fn run(args: Preview) -> Result<()> {
 
 fn cached(file: &Path, config: &Config) -> Result<()> {
     let mut name = String::from(TOOL);
-    if let Color::Always = config.color {
+    if matches!(config.color, Color::Always) {
         name.push_str("-color");
     }
-    if let Headers::Full = config.headers {
+    if matches!(config.headers, Headers::Full) {
         name.push_str("-full");
     }
     let program = dispatch::program()?;

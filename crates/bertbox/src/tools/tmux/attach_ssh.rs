@@ -56,7 +56,7 @@ pub struct Shell(OsString);
 impl Shell {
     pub fn resolve(flag: Option<OsString>) -> Result<Self> {
         if let Some(shell) = flag {
-            return Ok(Shell(shell));
+            return Ok(Self(shell));
         }
         let local = env::var_os("SHELL")
             .filter(|shell| !shell.is_empty())
@@ -64,7 +64,7 @@ impl Shell {
         let name = Path::new(&local)
             .file_name()
             .with_context(|| format!("SHELL has no file name: {}", local.display()))?;
-        Ok(Shell(name.to_owned()))
+        Ok(Self(name.to_owned()))
     }
 }
 

@@ -91,7 +91,7 @@ fn zip(members: &Members, dest: &Path, speed: Speed) -> Result<()> {
             .current_dir(&members.cwd),
         &members.joined(b'\n'),
     )?;
-    if let Speed::Best = speed {
+    if matches!(speed, Speed::Best) {
         zip_recompress::recompress(dest, pool::jobs(0)?)?;
     }
     Ok(())
@@ -169,7 +169,7 @@ fn xz(source: &Path, dest: &Path, speed: Speed) -> Result<()> {
     process::run(command.arg(source).stdout(output))
 }
 
-fn zstd_level(speed: Speed) -> &'static str {
+const fn zstd_level(speed: Speed) -> &'static str {
     match speed {
         Speed::Fast => "-1",
         Speed::Best => "-22",
@@ -204,7 +204,7 @@ fn iso(source: &Path, dest: &Path) -> Result<()> {
     )
 }
 
-fn scratch_level(speed: Speed) -> &'static str {
+const fn scratch_level(speed: Speed) -> &'static str {
     match speed {
         Speed::Fast => "1",
         Speed::Best => "22",
@@ -261,7 +261,7 @@ fn tar_listing(members: &Members, archive: &Path, holes: TarHoles) -> Command {
         .arg("-C")
         .arg(&members.cwd)
         .arg("--no-recursion");
-    if let TarHoles::Sparse = holes {
+    if matches!(holes, TarHoles::Sparse) {
         command.arg("--sparse");
     }
     command

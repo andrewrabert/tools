@@ -51,10 +51,9 @@ enum Removal {
 
 impl From<usize> for Removal {
     fn from(max_dupes: usize) -> Self {
-        match NonZeroUsize::new(max_dupes) {
-            Some(max_dupes) => Removal::IdenticalPast(max_dupes),
-            None => Removal::NearDuplicates,
-        }
+        NonZeroUsize::new(max_dupes).map_or(Self::NearDuplicates, |max_dupes| {
+            Self::IdenticalPast(max_dupes)
+        })
     }
 }
 

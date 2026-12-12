@@ -79,7 +79,7 @@ mod value {
 
     /// Get the byte at offset idx, or a default of `b'\0'` if we're looking
     /// past the end of the input buffer.
-    pub(crate) fn byte<S: ?Sized + AsRef<[u8]>>(s: &S, idx: usize) -> u8 {
+    pub fn byte<S: ?Sized + AsRef<[u8]>>(s: &S, idx: usize) -> u8 {
         let s = s.as_ref();
         if idx < s.len() { s[idx] } else { 0 }
     }
@@ -89,7 +89,7 @@ mod value {
     }
 
     // Returns (content, suffix).
-    pub(crate) fn parse_lit_str(s: &str) -> (Box<str>, Box<str>) {
+    pub fn parse_lit_str(s: &str) -> (Box<str>, Box<str>) {
         match byte(s, 0) {
             b'"' => parse_lit_str_cooked(s),
             b'r' => parse_lit_str_raw(s),
@@ -179,7 +179,7 @@ mod value {
         (content, suffix)
     }
 
-    pub(crate) fn parse_lit_byte_str(s: &str) -> Vec<u8> {
+    pub fn parse_lit_byte_str(s: &str) -> Vec<u8> {
         assert_eq!(byte(s, 0), b'b');
         match byte(s, 1) {
             b'"' => parse_lit_byte_str_cooked(s),
@@ -250,7 +250,7 @@ mod value {
         String::from(parse_lit_str_raw(&s[1..]).0).into_bytes()
     }
 
-    pub(crate) fn parse_lit_byte(s: &str) -> u8 {
+    pub fn parse_lit_byte(s: &str) -> u8 {
         assert_eq!(byte(s, 0), b'b');
         assert_eq!(byte(s, 1), b'\'');
 
@@ -287,7 +287,7 @@ mod value {
         b
     }
 
-    pub(crate) fn parse_lit_char(mut s: &str) -> char {
+    pub fn parse_lit_char(mut s: &str) -> char {
         assert_eq!(byte(s, 0), b'\'');
         s = &s[1..];
 
@@ -377,14 +377,15 @@ mod value {
         assert_eq!(byte(s, 0), b'}');
         s = &s[1..];
 
-        if let Some(ch) = char::from_u32(ch) {
-            (ch, s)
-        } else {
-            panic!("character code {ch:x} is not a valid unicode character");
-        }
+        char::from_u32(ch).map_or_else(
+            || {
+                panic!("character code {ch:x} is not a valid unicode character");
+            },
+            |ch| (ch, s),
+        )
     }
 
-    pub(crate) fn to_literal(s: &str) -> Literal {
+    pub fn to_literal(s: &str) -> Literal {
         let stream = s.parse::<TokenStream>().unwrap();
         match stream.into_iter().next().unwrap() {
             TokenTree::Literal(l) => l.ref_into(),
@@ -434,12 +435,11 @@ mod convert {
             }
         }
     }
-    impl From<&LitCStr> for syn::LitCStr {
-        fn from(other: &LitCStr) -> Self {
-            match syn::Lit::new((&other.token).into()) {
-                syn::Lit::CStr(lit) => lit,
-                _ => panic!("expected a C string literal, found {}", other.token.text),
-            }
+    impl TryFrom<&LitCStr> for syn::LitCStr {
+        type Error = syn::Error;
+
+        fn try_from(other: &LitCStr) -> Result<Self, Self::Error> {
+            syn::parse_str(&other.token.text)
         }
     }
 

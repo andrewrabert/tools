@@ -43,7 +43,7 @@ pub struct Stamp {
 impl Stamp {
     pub fn of(path: &Path) -> Result<Self> {
         let metadata = fs::metadata(path).with_context(|| format!("stat {}", path.display()))?;
-        Ok(Stamp {
+        Ok(Self {
             size: metadata.len(),
             mtime: jiff::Timestamp::try_from(metadata.modified()?)?
                 .as_duration()
@@ -60,14 +60,14 @@ pub struct Level {
 }
 
 impl Level {
-    const THOROUGH: Level = Level {
+    const THOROUGH: Self = Self {
         fast: false,
         strip: true,
     };
 
     /// Whether work done at this level makes work at `wanted` unnecessary.
-    pub fn covers(self, wanted: Level) -> bool {
-        self == Level::THOROUGH || self == wanted
+    pub fn covers(self, wanted: Self) -> bool {
+        self == Self::THOROUGH || self == wanted
     }
 }
 
@@ -86,7 +86,7 @@ impl ImageRecord {
 
     /// Reads `sha256, type, fast, strip, inserted_at` starting at column `base`.
     fn from_row(row: &Row, base: usize) -> rusqlite::Result<Self> {
-        Ok(ImageRecord {
+        Ok(Self {
             sha256: row.get(base)?,
             mime: row.get(base + 1)?,
             level: Level {
@@ -120,7 +120,7 @@ impl Cache {
         db.connection
             .execute_batch(SCHEMA)
             .with_context(|| format!("opening {}", path.display()))?;
-        Ok(Cache {
+        Ok(Self {
             path,
             relative_paths,
             db,
@@ -131,7 +131,7 @@ impl Cache {
     pub fn open_read_only(path: &Path) -> Result<Self> {
         let path = path::absolute(path).with_context(|| format!("resolving {}", path.display()))?;
         let db = Db::open(&path, Mode::ReadOnly)?;
-        Ok(Cache {
+        Ok(Self {
             path,
             relative_paths: false,
             db,
@@ -368,9 +368,9 @@ impl Broker {
         primary: Cache,
         secondary: Option<Cache>,
         hash_dbs: Vec<Cache>,
-        body: impl FnOnce(&mut Broker) -> Result<R>,
+        body: impl FnOnce(&mut Self) -> Result<R>,
     ) -> Result<R> {
-        let mut broker = Broker::new(primary, secondary, hash_dbs)?;
+        let mut broker = Self::new(primary, secondary, hash_dbs)?;
         let result = body(&mut broker);
         finish(result, broker.close())
     }
@@ -379,7 +379,7 @@ impl Broker {
         if let Some(secondary) = &mut secondary {
             secondary.prune()?;
         }
-        Ok(Broker {
+        Ok(Self {
             primary,
             secondary,
             hash_dbs,
@@ -423,14 +423,13 @@ impl Broker {
     }
 
     fn evict_secondary(&mut self, path: &Path) -> Result<()> {
-        match &mut self.secondary {
-            Some(secondary) => secondary.delete_path(path),
-            None => Ok(()),
-        }
+        self.secondary
+            .as_mut()
+            .map_or_else(|| Ok(()), |secondary| secondary.delete_path(path))
     }
 
     /// Skips the vacuum and global-cache cleanup on close, as after an interrupt.
-    pub fn skip_cleanup(&mut self) {
+    pub const fn skip_cleanup(&mut self) {
         self.cleanup = false;
     }
 

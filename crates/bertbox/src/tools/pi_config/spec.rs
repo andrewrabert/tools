@@ -80,7 +80,7 @@ struct Spec {
 }
 
 impl Spec {
-    fn merge(&mut self, provider: Spec) {
+    fn merge(&mut self, provider: Self) {
         merge_objects(&mut self.settings, provider.settings);
         if let Some(models) = provider.models {
             merge_objects(self.models.get_or_insert_default(), models);
@@ -259,13 +259,15 @@ fn package_entry(
     if enabled.is_none() && unique.is_empty() {
         return Ok(Value::String(package.source));
     }
-    let mut extensions = match enabled {
-        Some(enabled) => enabled
-            .iter()
-            .map(|name| format!("extensions/{name}/**"))
-            .collect(),
-        None => vec!["extensions/**".to_owned()],
-    };
+    let mut extensions = enabled.map_or_else(
+        || vec!["extensions/**".to_owned()],
+        |enabled| {
+            enabled
+                .iter()
+                .map(|name| format!("extensions/{name}/**"))
+                .collect()
+        },
+    );
     extensions.extend(unique.iter().map(|name| format!("!extensions/{name}/**")));
     Ok(json!({"source": package.source, "extensions": extensions}))
 }
@@ -316,8 +318,7 @@ impl Config {
     pub fn load(config_dir: &Path, host: &HostName) -> Result<Self> {
         let mut spec: Spec = read(&config_dir.join(SPEC_FILENAME))?;
         let host_path = config_dir.join(HOSTS_DIRNAME).join(format!("{host}.yaml"));
-        let mut host_packages = BTreeMap::new();
-        if host_path.is_file() {
+        let host_packages = if host_path.is_file() {
             let host: HostSpec = read(&host_path)?;
             let Some(first) = host.providers.first() else {
                 bail!("{}: providers must name a provider", host_path.display());
@@ -333,8 +334,10 @@ impl Config {
             if let Some(defaults) = defaults {
                 defaults.set_in(&mut spec.settings);
             }
-            host_packages = host.packages;
-        }
+            host.packages
+        } else {
+            BTreeMap::new()
+        };
         if !spec.packages.is_empty() {
             let packages = resolve_packages(config_dir, &spec.packages, &host_packages)?;
             spec.settings

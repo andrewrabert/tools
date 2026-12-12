@@ -47,11 +47,11 @@ impl FromStr for Lines {
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         Ok(match value.split_once('-') {
-            Some((start, end)) => Lines {
+            Some((start, end)) => Self {
                 start: start.parse()?,
                 end: Some(end.parse()?),
             },
-            None => Lines {
+            None => Self {
                 start: value.parse()?,
                 end: None,
             },
@@ -70,12 +70,12 @@ impl FromStr for RemoteUrl {
     fn from_str(url: &str) -> Result<Self> {
         let lower = url.to_lowercase();
         if lower.starts_with("http://") || lower.starts_with("https://") {
-            return Ok(RemoteUrl::Web(url.to_owned()));
+            return Ok(Self::Web(url.to_owned()));
         }
         let Some((host, path)) = url.split_once(':') else {
             bail!("unsupported remote url: {url}");
         };
-        Ok(RemoteUrl::Scp {
+        Ok(Self::Scp {
             host: host.to_owned(),
             path: path.to_owned(),
         })
@@ -85,13 +85,13 @@ impl FromStr for RemoteUrl {
 impl RemoteUrl {
     fn web(self, ssh_hostnames: &HashMap<String, String>) -> String {
         let (host, path) = match self {
-            RemoteUrl::Web(url) => return url,
-            RemoteUrl::Scp { host, path } => (host, path),
+            Self::Web(url) => return url,
+            Self::Scp { host, path } => (host, path),
         };
-        let hostname = match ssh_hostnames.get(&host) {
-            Some(hostname) => hostname.as_str(),
-            None => host.split_once('@').map_or(host.as_str(), |(_, host)| host),
-        };
+        let hostname = ssh_hostnames.get(&host).map_or_else(
+            || host.split_once('@').map_or(host.as_str(), |(_, host)| host),
+            |hostname| hostname.as_str(),
+        );
         if hostname == "aur.archlinux.org" {
             format!("https://aur.archlinux.org/packages/{path}")
         } else {

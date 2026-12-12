@@ -41,7 +41,6 @@ fn run(args: PaneTitle) -> Result<()> {
             "top",
         ])
         .map_err(anyhow::Error::msg)?;
-        Ok(())
     } else {
         tmux::run(["set-option", "-up", "-t", pane, "@pane_label"]).map_err(anyhow::Error::msg)?;
         let labels = String::from_utf8(
@@ -59,6 +58,6 @@ fn run(args: PaneTitle) -> Result<()> {
             ])
             .map_err(anyhow::Error::msg)?;
         }
-        Ok(())
     }
+    Ok(())
 }

@@ -1,8 +1,8 @@
-pub(crate) mod create;
+pub mod create;
 mod extract;
 mod password;
 mod process;
-pub(crate) mod temp;
+pub mod temp;
 mod tree;
 
 pub use crate::tools::archive::create::Archive;

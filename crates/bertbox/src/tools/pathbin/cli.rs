@@ -34,7 +34,7 @@ impl From<Pathbin> for Config {
             } => Grouping::ByDirectory,
             GroupingArgs { .. } => Grouping::Flat,
         };
-        Config {
+        Self {
             dirs: args.paths,
             grouping,
         }

@@ -35,11 +35,11 @@ pub use crate::tools::bertbox::packages::version::Version;
 pub struct PackageName(&'static str);
 
 impl PackageName {
-    pub const fn new(name: &'static str) -> PackageName {
-        PackageName(name)
+    pub const fn new(name: &'static str) -> Self {
+        Self(name)
     }
 
-    pub fn as_str(self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         self.0
     }
 }

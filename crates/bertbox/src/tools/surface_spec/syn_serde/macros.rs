@@ -32,7 +32,7 @@ macro_rules! syn_trait_impl {
                 Self::Adapter::from(self)
             }
             fn from_adapter(adapter: &Self::Adapter) -> Self {
-                Self::from(adapter)
+                crate::tools::surface_spec::syn_serde::RefInto::ref_into(adapter)
             }
         }
     };

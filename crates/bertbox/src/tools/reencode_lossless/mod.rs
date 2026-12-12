@@ -165,8 +165,8 @@ enum Wav {
 impl Read for Wav {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         match self {
-            Wav::File(file) => file.read(buf),
-            Wav::Pipe(pipe) => pipe.read(buf),
+            Self::File(file) => file.read(buf),
+            Self::Pipe(pipe) => pipe.read(buf),
         }
     }
 }
@@ -174,14 +174,14 @@ impl Read for Wav {
 impl From<Wav> for Stdio {
     fn from(wav: Wav) -> Self {
         match wav {
-            Wav::File(file) => Stdio::from(file),
-            Wav::Pipe(pipe) => Stdio::from(pipe),
+            Wav::File(file) => Self::from(file),
+            Wav::Pipe(pipe) => Self::from(pipe),
         }
     }
 }
 
 fn copy_tags(from: &Path, source: Source, to: &Path, target: Target) -> Result<()> {
-    if let (Source::Flac, Target::Flac) = (source, target) {
+    if matches!((source, target), (Source::Flac, Target::Flac)) {
         let mut file = File::open(from)?;
         let flac = FlacFile::read_from(&mut file, ParseOptions::default())?;
         if let Some(comments) = flac.vorbis_comments() {

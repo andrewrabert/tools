@@ -16,7 +16,7 @@ impl TryFrom<&Metadata> for Stamp {
     type Error = anyhow::Error;
 
     fn try_from(metadata: &Metadata) -> Result<Self> {
-        Ok(Stamp {
+        Ok(Self {
             mtime: jiff::Timestamp::try_from(metadata.modified()?)?
                 .as_duration()
                 .as_secs_f64(),

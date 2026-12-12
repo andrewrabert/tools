@@ -9,10 +9,10 @@ pub use crate::tools::surface_spec::syn_serde::{
 };
 
 impl PathArguments {
-    pub(crate) fn is_none(&self) -> bool {
+    pub(crate) const fn is_none(&self) -> bool {
         match self {
-            PathArguments::None => true,
-            PathArguments::AngleBracketed(_) | PathArguments::Parenthesized(_) => false,
+            Self::None => true,
+            Self::AngleBracketed(_) | Self::Parenthesized(_) => false,
         }
     }
 }

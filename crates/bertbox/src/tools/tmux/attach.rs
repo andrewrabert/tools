@@ -45,9 +45,9 @@ impl FirstSession {
         let listing =
             output.map_or_default(|output| String::from_utf8_lossy(&output.stdout).into_owned());
         match listing.lines().next() {
-            None | Some("") => FirstSession::Missing,
-            Some(line) if line.ends_with("(attached)") => FirstSession::Attached,
-            Some(_) => FirstSession::Detached,
+            None | Some("") => Self::Missing,
+            Some(line) if line.ends_with("(attached)") => Self::Attached,
+            Some(_) => Self::Detached,
         }
     }
 }
@@ -57,7 +57,7 @@ fn run(args: &Attach) -> Result<ExitCode> {
     env::set_current_dir(&home).with_context(|| format!("entering {}", home.display()))?;
 
     let session = FirstSession::query();
-    if let FirstSession::Attached = session {
+    if matches!(session, FirstSession::Attached) {
         if args.no_detach {
             return Ok(ExitCode::FAILURE);
         }

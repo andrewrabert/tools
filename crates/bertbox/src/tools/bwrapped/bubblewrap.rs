@@ -29,7 +29,7 @@ impl Sandbox for Bubblewrap {
     const REQUIRES_EXISTING_SOURCES: bool = true;
 
     fn new(host: &Host) -> Result<Self> {
-        let mut sandbox = Bubblewrap {
+        let mut sandbox = Self {
             args: Vec::new(),
             symlinks: Vec::new(),
             chdir: None,

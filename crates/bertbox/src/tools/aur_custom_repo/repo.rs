@@ -83,7 +83,7 @@ impl Repo {
         })
     }
 
-    pub fn failed(&self) -> bool {
+    pub const fn failed(&self) -> bool {
         self.failed.get()
     }
 

@@ -45,6 +45,6 @@ impl TryFrom<FindDupes> for Config {
             ActionArgs { mv: Some(dir), .. } => Action::Move(dir),
             ActionArgs { .. } => Action::Report,
         };
-        Ok(Config { roots, action })
+        Ok(Self { roots, action })
     }
 }

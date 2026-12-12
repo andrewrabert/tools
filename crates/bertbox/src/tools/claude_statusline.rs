@@ -55,7 +55,7 @@ impl TryFrom<Hook> for Session {
 
     fn try_from(hook: Hook) -> Result<Self> {
         let home = dirs::home()?;
-        Ok(Session {
+        Ok(Self {
             id: hook.session_id,
             transcript: absolute(&hook.transcript_path)?,
             cwd: absolute(&hook.cwd)?,

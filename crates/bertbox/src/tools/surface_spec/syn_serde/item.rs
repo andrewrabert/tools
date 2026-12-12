@@ -89,7 +89,7 @@ ast_struct! {
 }
 
 impl StaticMutability {
-    pub(crate) fn is_none(&self) -> bool {
+    pub(crate) const fn is_none(&self) -> bool {
         matches!(self, Self::None)
     }
 }

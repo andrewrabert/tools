@@ -50,8 +50,8 @@ pub fn installed() -> Result<Vec<Package>> {
 }
 
 impl Package {
-    pub fn new(name: &str) -> Result<Package> {
-        Ok(Package {
+    pub fn new(name: &str) -> Result<Self> {
+        Ok(Self {
             name: name.to_owned(),
             dir: paths::pkgs_dir()?.join(name),
         })

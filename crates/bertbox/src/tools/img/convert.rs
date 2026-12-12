@@ -52,7 +52,7 @@ enum Job {
 impl Job {
     fn source(&self) -> &Path {
         match self {
-            Job::Whole { path, .. } | Job::Page { path, .. } => path,
+            Self::Whole { path, .. } | Self::Page { path, .. } => path,
         }
     }
 }
@@ -234,7 +234,7 @@ fn convert_page(
 fn parent(path: &Path) -> &Path {
     path.parent()
         .filter(|dir| !dir.as_os_str().is_empty())
-        .unwrap_or(Path::new("."))
+        .unwrap_or_else(|| Path::new("."))
 }
 
 /// The output name: the source name with its own suffix swapped for the target's.
@@ -524,7 +524,7 @@ fn output_location(args: &Convert) -> Result<Output> {
             let dir = path
                 .parent()
                 .filter(|dir| !dir.as_os_str().is_empty())
-                .unwrap_or(Path::new("."));
+                .unwrap_or_else(|| Path::new("."));
             if !dir.is_dir() {
                 bail!("output parent directory does not exist: {}", dir.display());
             }

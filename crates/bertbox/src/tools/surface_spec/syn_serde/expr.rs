@@ -30,7 +30,7 @@ ast_struct! {
 }
 
 // https://github.com/dtolnay/syn/blob/2.0.15/src/expr.rs#L913
-pub(crate) fn requires_terminator(expr: &Expr) -> bool {
+pub const fn requires_terminator(expr: &Expr) -> bool {
     // see https://github.com/rust-lang/rust/blob/9a19e7604/compiler/rustc_ast/src/util/classify.rs#L7-L26
     match expr {
         Expr::If(_)
@@ -154,16 +154,17 @@ mod convert {
     }
     impl From<&Arm> for syn::Arm {
         fn from(other: &Arm) -> Self {
-            let pat: syn::Pat = if let Some(guard) = &other.guard {
-                syn::Pat::Guard(syn::PatGuard {
-                    attrs: std::vec![],
-                    pat: Box::new(other.pat.ref_into()),
-                    if_token: default(),
-                    guard: guard.map_into(),
-                })
-            } else {
-                other.pat.ref_into()
-            };
+            let pat: syn::Pat = other.guard.as_ref().map_or_else(
+                || other.pat.ref_into(),
+                |guard| {
+                    syn::Pat::Guard(syn::PatGuard {
+                        attrs: std::vec![],
+                        pat: Box::new(other.pat.ref_into()),
+                        if_token: default(),
+                        guard: guard.map_into(),
+                    })
+                },
+            );
             Self {
                 attrs: other.attrs.map_into(),
                 pat,

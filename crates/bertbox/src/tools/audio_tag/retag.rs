@@ -27,19 +27,19 @@ pub enum Retag {
 impl Retag {
     pub fn run(&self) -> Result<()> {
         let (verb, past) = match self {
-            Retag::Set { .. } => ("Setting", "Set"),
-            Retag::Merge { .. } => ("Merging", "Merged"),
-            Retag::Replace { .. } => ("Replacing", "Replaced"),
+            Self::Set { .. } => ("Setting", "Set"),
+            Self::Merge { .. } => ("Merging", "Merged"),
+            Self::Replace { .. } => ("Replacing", "Replaced"),
         };
         let edits: Vec<Edit> = match self {
-            Retag::Set { files, changes } => files
+            Self::Set { files, changes } => files
                 .iter()
                 .map(|file| Edit {
                     file: file.clone(),
                     changes: changes.clone(),
                 })
                 .collect(),
-            Retag::Merge { input, layout } | Retag::Replace { input, layout } => {
+            Self::Merge { input, layout } | Self::Replace { input, layout } => {
                 layout.read(input)?
             }
         };
@@ -52,8 +52,8 @@ impl Retag {
             }
             let current = file.tags()?;
             let new = match self {
-                Retag::Set { .. } | Retag::Merge { .. } => changes.merged(&current),
-                Retag::Replace { .. } => changes.replacement(),
+                Self::Set { .. } | Self::Merge { .. } => changes.merged(&current),
+                Self::Replace { .. } => changes.replacement(),
             };
             if current == new {
                 unchanged += 1;

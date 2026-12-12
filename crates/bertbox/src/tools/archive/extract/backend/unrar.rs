@@ -21,7 +21,7 @@ pub fn extract(request: &Request) -> Result<()> {
     request.every_member()?;
     let mut command = Command::new("unrar");
     command.args(["x", "-idc", "-idd", "-idn", "-idp", "-idq"]);
-    if let Overwrite::Replace = request.overwrite {
+    if matches!(request.overwrite, Overwrite::Replace) {
         command.arg("-o+");
     }
     if let Some(password) = request.password {

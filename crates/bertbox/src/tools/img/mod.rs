@@ -75,7 +75,7 @@ fn metadata(args: Metadata) -> Result<ExitCode> {
     }
 }
 
-pub(crate) fn require_file(path: &Path) -> Result<()> {
+pub fn require_file(path: &Path) -> Result<()> {
     if path.is_file() {
         Ok(())
     } else if path.is_dir() {

@@ -33,6 +33,7 @@ fn run(args: Geoip) -> Result<()> {
     } else {
         let mut data = String::new();
         stdin.read_to_string(&mut data)?;
+        drop(stdin);
         data.split_whitespace().map(str::to_owned).collect()
     };
 

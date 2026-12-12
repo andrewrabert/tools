@@ -61,12 +61,12 @@ pub enum Visibility {
 
 impl Visibility {
     #[must_use]
-    pub fn of(private: bool) -> Self {
+    pub const fn of(private: bool) -> Self {
         if private { Self::Private } else { Self::Public }
     }
 
     #[must_use]
-    pub fn as_str(self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
             Self::Private => "private",
             Self::Public => "public",

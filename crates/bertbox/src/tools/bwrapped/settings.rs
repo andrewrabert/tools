@@ -36,8 +36,8 @@ impl Bind {
     }
 
     /// This bind with its source resolved against `directory`.
-    fn relative_to(self, directory: &Path) -> Bind {
-        Bind {
+    fn relative_to(self, directory: &Path) -> Self {
+        Self {
             source: paths::resolve(&directory.join(&self.source)),
             ..self
         }
@@ -56,13 +56,11 @@ pub enum BindParseError {
 impl fmt::Display for BindParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            BindParseError::UnsupportedEscape(char) => write!(f, "unsupported escape \\{char}"),
-            BindParseError::IncompleteEscape => f.write_str("bind ends with an incomplete escape"),
-            BindParseError::EmptySource => f.write_str("bind source cannot be empty"),
-            BindParseError::TooManyParts => {
-                f.write_str("bind must be SOURCE[:DESTINATION[:ro|rw]]")
-            }
-            BindParseError::InvalidMode(mode) => {
+            Self::UnsupportedEscape(char) => write!(f, "unsupported escape \\{char}"),
+            Self::IncompleteEscape => f.write_str("bind ends with an incomplete escape"),
+            Self::EmptySource => f.write_str("bind source cannot be empty"),
+            Self::TooManyParts => f.write_str("bind must be SOURCE[:DESTINATION[:ro|rw]]"),
+            Self::InvalidMode(mode) => {
                 write!(f, "bind mode must be 'ro' or 'rw', got {mode:?}")
             }
         }
@@ -103,7 +101,7 @@ impl FromStr for Bind {
             Some("ro") => Access::ReadOnly,
             Some(other) => return Err(BindParseError::InvalidMode(other.to_owned())),
         };
-        Ok(Bind {
+        Ok(Self {
             source: source.into(),
             target: target.map(PathBuf::from),
             access,
@@ -135,7 +133,7 @@ impl TryFrom<BindEntry> for Bind {
     fn try_from(entry: BindEntry) -> Result<Self, Self::Error> {
         match entry {
             BindEntry::Spec(spec) => spec.parse(),
-            BindEntry::Table(table) => Ok(Bind {
+            BindEntry::Table(table) => Ok(Self {
                 source: table.source,
                 target: table.target.filter(|target| !target.as_os_str().is_empty()),
                 access: if table.read_only {
@@ -150,7 +148,7 @@ impl TryFrom<BindEntry> for Bind {
 
 impl From<Bind> for BindEntry {
     fn from(bind: Bind) -> Self {
-        BindEntry::Table(BindTable {
+        Self::Table(BindTable {
             source: bind.source,
             read_only: bind.access == Access::ReadOnly,
             target: bind.target,
@@ -195,7 +193,7 @@ fn parse_env(value: &str) -> Result<(String, String), String> {
 }
 
 impl SandboxArgs {
-    fn ro(&self) -> Option<bool> {
+    const fn ro(&self) -> Option<bool> {
         match (self.ro, self.no_ro) {
             (true, _) => Some(true),
             (_, true) => Some(false),
@@ -238,10 +236,10 @@ impl Settings {
     /// Command-line scalars replace the file's; collections hold the file's entries, then the
     /// command line's. Relative paths resolve against the file's directory or `work_dir`, and
     /// of two binds with one destination the later wins.
-    pub fn resolve(config: Option<&Path>, cli: SandboxArgs, work_dir: &Path) -> Result<Settings> {
+    pub fn resolve(config: Option<&Path>, cli: SandboxArgs, work_dir: &Path) -> Result<Self> {
         let (project, project_dir) = match config {
-            None => (Settings::default(), work_dir),
-            Some(path) => (Settings::load(path)?, path.parent().unwrap_or(work_dir)),
+            None => (Self::default(), work_dir),
+            Some(path) => (Self::load(path)?, path.parent().unwrap_or(work_dir)),
         };
         let binds = project
             .bind
@@ -265,7 +263,7 @@ impl Settings {
             .collect();
         let mut env = project.env;
         env.extend(cli.env.iter().cloned());
-        Ok(Settings {
+        Ok(Self {
             ro: cli.ro().unwrap_or(project.ro),
             bind: unique_destinations(binds),
             exclude,
@@ -276,7 +274,7 @@ impl Settings {
         })
     }
 
-    fn load(path: &Path) -> Result<Settings> {
+    fn load(path: &Path) -> Result<Self> {
         let text =
             fs::read_to_string(path).with_context(|| format!("cannot load {}", path.display()))?;
         toml::from_str(&text).with_context(|| format!("cannot load {}", path.display()))

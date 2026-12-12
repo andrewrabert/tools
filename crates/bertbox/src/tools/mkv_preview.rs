@@ -140,7 +140,7 @@ pub fn summary(path: &Path) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-fn heading(kind: TrackType) -> &'static str {
+const fn heading(kind: TrackType) -> &'static str {
     match kind {
         TrackType::Video => "video",
         TrackType::Audio => "audio",
@@ -199,10 +199,10 @@ fn video_format(info: &MediaTrack) -> Result<String> {
         .context("mediainfo reported no video format")?;
     Ok(match format {
         "AVC" => "AVC (H.264)".to_owned(),
-        "HEVC" => match &info.bit_depth {
-            None => "HEVC (H.265)".to_owned(),
-            Some(depth) => format!("HEVC (H.265) ({depth}-bit)"),
-        },
+        "HEVC" => info.bit_depth.as_ref().map_or_else(
+            || "HEVC (H.265)".to_owned(),
+            |depth| format!("HEVC (H.265) ({depth}-bit)"),
+        ),
         other => other.to_owned(),
     })
 }

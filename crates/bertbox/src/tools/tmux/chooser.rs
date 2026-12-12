@@ -34,7 +34,7 @@ impl Entry {
             Some((window, pane)) => (window, Some(pane)),
             None => (head, None),
         };
-        Ok(Entry {
+        Ok(Self {
             window: window
                 .parse()
                 .with_context(|| format!("parsing the window of {line:?}"))?,

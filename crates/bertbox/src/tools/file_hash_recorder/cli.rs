@@ -206,7 +206,7 @@ impl TryFrom<FileHashRecorder> for Config {
             }),
         };
 
-        Ok(Config {
+        Ok(Self {
             roots: args.paths,
             database,
             action,

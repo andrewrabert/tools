@@ -89,7 +89,7 @@ impl Tool for Hexd {
 }
 
 impl Hexd {
-    fn format(&self) -> Format {
+    const fn format(&self) -> Format {
         if self.format.plain {
             Format::Plain
         } else if self.format.include {
@@ -217,10 +217,10 @@ enum Format {
 impl Format {
     const fn default_cols(self) -> usize {
         match self {
-            Format::Plain => 30,
-            Format::Include { bits: false } => 12,
-            Format::Include { bits: true } | Format::Lines(Style::Bits) => 6,
-            Format::Lines(Style::Hex | Style::LittleEndian) => 16,
+            Self::Plain => 30,
+            Self::Include { bits: false } => 12,
+            Self::Include { bits: true } | Self::Lines(Style::Bits) => 6,
+            Self::Lines(Style::Hex | Style::LittleEndian) => 16,
         }
     }
 }
@@ -235,13 +235,13 @@ enum Style {
 impl Style {
     fn group(self, requested: Option<usize>, cols: usize) -> Result<usize> {
         let group = requested.unwrap_or(match self {
-            Style::Hex => 2,
-            Style::LittleEndian => 4,
-            Style::Bits => 1,
+            Self::Hex => 2,
+            Self::LittleEndian => 4,
+            Self::Bits => 1,
         });
         if group < 1 || group > cols {
             Ok(cols)
-        } else if self == Style::LittleEndian && !group.is_power_of_two() {
+        } else if self == Self::LittleEndian && !group.is_power_of_two() {
             bail!("number of octets per group must be a power of 2 with -e")
         } else {
             Ok(group)
@@ -311,11 +311,11 @@ enum Color {
 impl Color {
     const fn of(byte: u8) -> Self {
         match byte {
-            32..=126 => Color::Green,
-            b'\t' | b'\n' | b'\r' => Color::Yellow,
-            0 => Color::White,
-            255 => Color::Blue,
-            _ => Color::Red,
+            32..=126 => Self::Green,
+            b'\t' | b'\n' | b'\r' => Self::Yellow,
+            0 => Self::White,
+            255 => Self::Blue,
+            _ => Self::Red,
         }
     }
 }

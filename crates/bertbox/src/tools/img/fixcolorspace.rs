@@ -40,7 +40,9 @@ pub fn run(args: &Fixcolorspace) -> Result<ExitCode> {
                 Ok(true) => wrong.push(path),
                 Ok(false) => {}
                 Err(error) => {
-                    failure.get_or_insert(error.context(format!("checking {}", path.display())));
+                    failure.get_or_insert_with(|| {
+                        error.context(format!("checking {}", path.display()))
+                    });
                 }
             }
             done += 1;
@@ -62,17 +64,14 @@ pub fn run(args: &Fixcolorspace) -> Result<ExitCode> {
         |path| fix_colorspace(path),
         |path, result| {
             if let Err(error) = result {
-                failure.get_or_insert(error.context(format!("fixing {}", path.display())));
+                failure.get_or_insert_with(|| error.context(format!("fixing {}", path.display())));
             }
             done += 1;
             println!("{done} / {total}");
             Ok(())
         },
     )?;
-    match failure {
-        Some(error) => Err(error),
-        None => Ok(ExitCode::SUCCESS),
-    }
+    failure.map_or_else(|| Ok(ExitCode::SUCCESS), Err)
 }
 
 fn has_incorrect_colorspace(path: &Path) -> Result<bool> {
@@ -104,7 +103,7 @@ fn fix_colorspace(path: &Path) -> Result<()> {
     let dir = path
         .parent()
         .filter(|dir| !dir.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
+        .unwrap_or_else(|| Path::new("."));
     let tmp = temp::with_suffix(dir, TEMP_PREFIX, ".png")?;
     let mut command = Command::new("magick");
     command

@@ -19,7 +19,7 @@ pub struct Probe {
 }
 
 impl Probe {
-    pub fn is_disk_device(&self) -> bool {
+    pub const fn is_disk_device(&self) -> bool {
         self.has_size || self.geometry.is_some()
     }
 

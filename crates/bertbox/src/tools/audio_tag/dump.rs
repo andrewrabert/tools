@@ -27,16 +27,16 @@ impl Dump {
     pub fn new(path: &Path, layout: Layout, output: Option<PathBuf>) -> Result<Self> {
         let path = path::absolute(path).with_context(|| format!("resolving {}", path.display()))?;
         if path.is_dir() {
-            Ok(Dump::Dir {
+            Ok(Self::Dir {
                 dir: path,
                 layout,
                 output,
             })
         } else if path.is_file() {
-            if let Layout::Structured = layout {
+            if matches!(layout, Layout::Structured) {
                 bail!("structured mode requires a directory");
             }
-            Ok(Dump::File {
+            Ok(Self::File {
                 file: AudioFile::at(path),
                 output,
             })
@@ -49,12 +49,12 @@ impl Dump {
 
     pub fn run(&self) -> Result<()> {
         let (document, dumped, output) = match self {
-            Dump::File { file, output } => {
+            Self::File { file, output } => {
                 let document = Document::of(slice::from_ref(file), Layout::Flat)?;
                 let dumped = format!("Dumped tags from {}", file.path().display());
                 (document, dumped, output)
             }
-            Dump::Dir {
+            Self::Dir {
                 dir,
                 layout,
                 output,

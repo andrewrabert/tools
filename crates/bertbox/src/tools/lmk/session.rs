@@ -28,8 +28,8 @@ impl Session {
     pub fn detect() -> Self {
         let marked = env::var_os(MARKER).is_some_and(|value| !value.is_empty());
         match env::var_os("TMUX_PANE") {
-            Some(pane) if marked => Session::Inside(Pane(pane)),
-            _ => Session::Outside,
+            Some(pane) if marked => Self::Inside(Pane(pane)),
+            _ => Self::Outside,
         }
     }
 }

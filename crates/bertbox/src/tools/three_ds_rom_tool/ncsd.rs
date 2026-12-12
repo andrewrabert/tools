@@ -38,7 +38,7 @@ impl Ncsd {
         let media_unit = BASE_MEDIA_UNIT
             .checked_shl(u32::from(shift))
             .with_context(|| format!("invalid media unit shift {shift}"))?;
-        Ok(Ncsd {
+        Ok(Self {
             media_unit: MediaUnit::new(media_unit),
             media_id: le::u64_at(&header, MEDIA_ID_AT),
             card_info_flags: Flags::parse(&header[CARD_INFO_FLAGS_AT..]),

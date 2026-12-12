@@ -19,7 +19,7 @@ impl Key {
         let path = path::absolute(path).with_context(|| format!("resolving {}", path.display()))?;
         let metadata = fs::metadata(&path).with_context(|| format!("stat {}", path.display()))?;
         let path_hash = hex::encode(Md5::digest(path.as_os_str().as_bytes()));
-        Ok(Key(format!(
+        Ok(Self(format!(
             "{path_hash}_{}_{}_{name}",
             metadata.size(),
             metadata.mtime()
@@ -31,7 +31,7 @@ impl Cache {
     pub fn open(cache_home: &Path) -> Result<Self> {
         let root = cache_home.join("pathcacher");
         fs::create_dir_all(&root).with_context(|| format!("creating {}", root.display()))?;
-        Ok(Cache { root })
+        Ok(Self { root })
     }
 
     pub fn get(&self, key: &Key) -> Result<Option<Vec<u8>>> {

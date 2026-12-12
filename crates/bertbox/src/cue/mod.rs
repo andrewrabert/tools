@@ -16,7 +16,7 @@ use winnow::token::{take_till, take_while};
 
 pub const EXTENSION: &str = "cue";
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Command {
     Catalog,
     Cdtextfile,
@@ -38,45 +38,45 @@ impl TryFrom<&str> for Command {
 
     fn try_from(text: &str) -> Result<Self, Self::Error> {
         match text {
-            "CATALOG" => Ok(Command::Catalog),
-            "CDTEXTFILE" => Ok(Command::Cdtextfile),
-            "FILE" => Ok(Command::File),
-            "FLAGS" => Ok(Command::Flags),
-            "INDEX" => Ok(Command::Index),
-            "ISRC" => Ok(Command::Isrc),
-            "PERFORMER" => Ok(Command::Performer),
-            "POSTGAP" => Ok(Command::Postgap),
-            "PREGAP" => Ok(Command::Pregap),
-            "REM" => Ok(Command::Rem),
-            "SONGWRITER" => Ok(Command::Songwriter),
-            "TITLE" => Ok(Command::Title),
-            "TRACK" => Ok(Command::Track),
+            "CATALOG" => Ok(Self::Catalog),
+            "CDTEXTFILE" => Ok(Self::Cdtextfile),
+            "FILE" => Ok(Self::File),
+            "FLAGS" => Ok(Self::Flags),
+            "INDEX" => Ok(Self::Index),
+            "ISRC" => Ok(Self::Isrc),
+            "PERFORMER" => Ok(Self::Performer),
+            "POSTGAP" => Ok(Self::Postgap),
+            "PREGAP" => Ok(Self::Pregap),
+            "REM" => Ok(Self::Rem),
+            "SONGWRITER" => Ok(Self::Songwriter),
+            "TITLE" => Ok(Self::Title),
+            "TRACK" => Ok(Self::Track),
             other => Err(CueSheetError::UnknownCommand(other.to_owned())),
         }
     }
 }
 
 impl Command {
-    pub fn as_str(self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
-            Command::Catalog => "CATALOG",
-            Command::Cdtextfile => "CDTEXTFILE",
-            Command::File => "FILE",
-            Command::Flags => "FLAGS",
-            Command::Index => "INDEX",
-            Command::Isrc => "ISRC",
-            Command::Performer => "PERFORMER",
-            Command::Postgap => "POSTGAP",
-            Command::Pregap => "PREGAP",
-            Command::Rem => "REM",
-            Command::Songwriter => "SONGWRITER",
-            Command::Title => "TITLE",
-            Command::Track => "TRACK",
+            Self::Catalog => "CATALOG",
+            Self::Cdtextfile => "CDTEXTFILE",
+            Self::File => "FILE",
+            Self::Flags => "FLAGS",
+            Self::Index => "INDEX",
+            Self::Isrc => "ISRC",
+            Self::Performer => "PERFORMER",
+            Self::Postgap => "POSTGAP",
+            Self::Pregap => "PREGAP",
+            Self::Rem => "REM",
+            Self::Songwriter => "SONGWRITER",
+            Self::Title => "TITLE",
+            Self::Track => "TRACK",
         }
     }
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Parameter(String);
 
 impl Parameter {
@@ -333,7 +333,7 @@ impl File {
         &self.filename
     }
 
-    pub fn filetype(&self) -> &Filetype {
+    pub const fn filetype(&self) -> &Filetype {
         &self.filetype
     }
 }
@@ -343,7 +343,7 @@ impl Tokens<2> for File {
         if Path::new(filename).file_name() != Some(OsStr::new(filename)) {
             return Err(CueSheetError::Filename(filename.to_owned()));
         }
-        Ok(File {
+        Ok(Self {
             filename: filename.to_owned(),
             filetype: Filetype::from(filetype),
         })
@@ -366,12 +366,12 @@ pub enum Filetype {
 impl From<&str> for Filetype {
     fn from(text: &str) -> Self {
         match text {
-            "BINARY" => Filetype::Binary,
-            "MOTOROLA" => Filetype::Motorola,
-            "AIFF" => Filetype::Aiff,
-            "WAVE" => Filetype::Wave,
-            "MP3" => Filetype::Mp3,
-            other => Filetype::Other(other.to_owned()),
+            "BINARY" => Self::Binary,
+            "MOTOROLA" => Self::Motorola,
+            "AIFF" => Self::Aiff,
+            "WAVE" => Self::Wave,
+            "MP3" => Self::Mp3,
+            other => Self::Other(other.to_owned()),
         }
     }
 }
@@ -379,12 +379,12 @@ impl From<&str> for Filetype {
 impl fmt::Display for Filetype {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Filetype::Binary => "BINARY",
-            Filetype::Motorola => "MOTOROLA",
-            Filetype::Aiff => "AIFF",
-            Filetype::Wave => "WAVE",
-            Filetype::Mp3 => "MP3",
-            Filetype::Other(text) => text,
+            Self::Binary => "BINARY",
+            Self::Motorola => "MOTOROLA",
+            Self::Aiff => "AIFF",
+            Self::Wave => "WAVE",
+            Self::Mp3 => "MP3",
+            Self::Other(text) => text,
         })
     }
 }
@@ -404,7 +404,7 @@ impl TryFrom<&str> for TrackNumber {
 
     fn try_from(text: &str) -> Result<Self, Self::Error> {
         match text.parse() {
-            Ok(number @ 1..=99) => Ok(TrackNumber(number)),
+            Ok(number @ 1..=99) => Ok(Self(number)),
             _ => Err(CueSheetError::TrackNumber(text.to_owned())),
         }
     }
@@ -423,7 +423,7 @@ impl TryFrom<&str> for SessionNumber {
 
     fn try_from(text: &str) -> Result<Self, Self::Error> {
         match text.parse() {
-            Ok(number @ 1..=99) => Ok(SessionNumber(number)),
+            Ok(number @ 1..=99) => Ok(Self(number)),
             _ => Err(CueSheetError::SessionNumber(text.to_owned())),
         }
     }
@@ -441,7 +441,7 @@ struct Session {
 
 impl Tokens<2> for Session {
     fn from_tokens([_, number]: [&str; 2]) -> Result<Self, CueSheetError> {
-        Ok(Session {
+        Ok(Self {
             number: SessionNumber::try_from(number)?,
         })
     }
@@ -452,11 +452,11 @@ impl Tokens<2> for Session {
 }
 
 impl Track {
-    pub fn number(&self) -> u8 {
+    pub const fn number(&self) -> u8 {
         self.number.0
     }
 
-    pub fn datatype(&self) -> &Datatype {
+    pub const fn datatype(&self) -> &Datatype {
         &self.datatype
     }
 
@@ -465,14 +465,14 @@ impl Track {
     }
 
     /// The position in the sheet's files of the file the track is in.
-    pub fn file(&self) -> usize {
+    pub const fn file(&self) -> usize {
         self.file
     }
 }
 
 impl Tokens<2> for Track {
     fn from_tokens([number, datatype]: [&str; 2]) -> Result<Self, CueSheetError> {
-        Ok(Track {
+        Ok(Self {
             number: TrackNumber::try_from(number)?,
             datatype: Datatype::try_from(datatype)?,
             indexes: Vec::new(),
@@ -491,18 +491,18 @@ pub struct Index {
 }
 
 impl Index {
-    pub fn number(&self) -> u8 {
+    pub const fn number(&self) -> u8 {
         self.number.0
     }
 
-    pub fn time(&self) -> Time {
+    pub const fn time(&self) -> Time {
         self.time
     }
 }
 
 impl Tokens<2> for Index {
     fn from_tokens([number, time]: [&str; 2]) -> Result<Self, CueSheetError> {
-        Ok(Index {
+        Ok(Self {
             number: IndexNumber::try_from(number)?,
             time: Time::try_from(time)?,
         })
@@ -551,7 +551,7 @@ impl Time {
             return None;
         }
         let rest = frames % Self::FRAMES_PER_MINUTE;
-        Some(Time {
+        Some(Self {
             minutes,
             seconds: (rest / Self::FRAMES_PER_SECOND) as u8,
             frames: (rest % Self::FRAMES_PER_SECOND) as u8,
@@ -577,7 +577,7 @@ impl TryFrom<&str> for Time {
         )
             .parse(text)
             .map_err(|_: ParseError<&str, EmptyError>| CueSheetError::Time(text.to_owned()))?;
-        Ok(Time {
+        Ok(Self {
             minutes,
             seconds,
             frames,
@@ -614,14 +614,12 @@ pub enum Datatype {
 
 impl Datatype {
     /// The bytes of a sector in a file of this datatype.
-    pub fn sector_size(&self) -> u64 {
+    pub const fn sector_size(&self) -> u64 {
         match self {
-            Datatype::Audio | Datatype::Mode1_2352 | Datatype::Mode2_2352 | Datatype::Cdi2352 => {
-                2352
-            }
-            Datatype::Cdg => 2448,
-            Datatype::Mode1_2048 => 2048,
-            Datatype::Mode2_2336 | Datatype::Cdi2336 => 2336,
+            Self::Audio | Self::Mode1_2352 | Self::Mode2_2352 | Self::Cdi2352 => 2352,
+            Self::Cdg => 2448,
+            Self::Mode1_2048 => 2048,
+            Self::Mode2_2336 | Self::Cdi2336 => 2336,
         }
     }
 }
@@ -631,14 +629,14 @@ impl TryFrom<&str> for Datatype {
 
     fn try_from(text: &str) -> Result<Self, Self::Error> {
         match text {
-            "AUDIO" => Ok(Datatype::Audio),
-            "CDG" => Ok(Datatype::Cdg),
-            "MODE1/2048" => Ok(Datatype::Mode1_2048),
-            "MODE1/2352" => Ok(Datatype::Mode1_2352),
-            "MODE2/2336" => Ok(Datatype::Mode2_2336),
-            "MODE2/2352" => Ok(Datatype::Mode2_2352),
-            "CDI/2336" => Ok(Datatype::Cdi2336),
-            "CDI/2352" => Ok(Datatype::Cdi2352),
+            "AUDIO" => Ok(Self::Audio),
+            "CDG" => Ok(Self::Cdg),
+            "MODE1/2048" => Ok(Self::Mode1_2048),
+            "MODE1/2352" => Ok(Self::Mode1_2352),
+            "MODE2/2336" => Ok(Self::Mode2_2336),
+            "MODE2/2352" => Ok(Self::Mode2_2352),
+            "CDI/2336" => Ok(Self::Cdi2336),
+            "CDI/2352" => Ok(Self::Cdi2352),
             other => Err(CueSheetError::Datatype(other.to_owned())),
         }
     }
@@ -647,14 +645,14 @@ impl TryFrom<&str> for Datatype {
 impl fmt::Display for Datatype {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Datatype::Audio => "AUDIO",
-            Datatype::Cdg => "CDG",
-            Datatype::Mode1_2048 => "MODE1/2048",
-            Datatype::Mode1_2352 => "MODE1/2352",
-            Datatype::Mode2_2336 => "MODE2/2336",
-            Datatype::Mode2_2352 => "MODE2/2352",
-            Datatype::Cdi2336 => "CDI/2336",
-            Datatype::Cdi2352 => "CDI/2352",
+            Self::Audio => "AUDIO",
+            Self::Cdg => "CDG",
+            Self::Mode1_2048 => "MODE1/2048",
+            Self::Mode1_2352 => "MODE1/2352",
+            Self::Mode2_2336 => "MODE2/2336",
+            Self::Mode2_2352 => "MODE2/2352",
+            Self::Cdi2336 => "CDI/2336",
+            Self::Cdi2352 => "CDI/2352",
         })
     }
 }
@@ -680,39 +678,39 @@ pub enum CueSheetError {
 impl fmt::Display for CueSheetError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            CueSheetError::CharacterEncoding(_) => {
+            Self::CharacterEncoding(_) => {
                 f.write_str("the cue sheet is not UTF-8 without a byte-order mark")
             }
-            CueSheetError::MalformedEncoding(error) => fmt::Display::fmt(error, f),
-            CueSheetError::NoTracks => f.write_str("the cue sheet has no tracks"),
-            CueSheetError::UnknownCommand(command) => {
+            Self::MalformedEncoding(error) => fmt::Display::fmt(error, f),
+            Self::NoTracks => f.write_str("the cue sheet has no tracks"),
+            Self::UnknownCommand(command) => {
                 write!(f, "{command:?} is not a command")
             }
-            CueSheetError::UnmatchedQuote => f.write_str("a quotation mark has no partner"),
-            CueSheetError::ParseCommand(line) => write!(f, "{line:?}"),
-            CueSheetError::TrackNumber(number) => {
+            Self::UnmatchedQuote => f.write_str("a quotation mark has no partner"),
+            Self::ParseCommand(line) => write!(f, "{line:?}"),
+            Self::TrackNumber(number) => {
                 write!(f, "{number:?} is not a track number from 1 to 99")
             }
-            CueSheetError::SessionNumber(number) => {
+            Self::SessionNumber(number) => {
                 write!(f, "{number:?} is not a session number from 1 to 99")
             }
-            CueSheetError::Datatype(datatype) => {
+            Self::Datatype(datatype) => {
                 write!(f, "{datatype:?} is not a track datatype")
             }
-            CueSheetError::IndexNumber(number) => {
+            Self::IndexNumber(number) => {
                 write!(f, "{number:?} is not an index number from 00 to 99")
             }
-            CueSheetError::Time(time) => write!(
+            Self::Time(time) => write!(
                 f,
                 "{time:?} is not a time mm:ss:ff with seconds up to 59 and frames up to 74"
             ),
-            CueSheetError::IndexOutsideTrack(line) => {
+            Self::IndexOutsideTrack(line) => {
                 write!(f, "{line:?} comes before any TRACK")
             }
-            CueSheetError::TrackOutsideFile(line) => {
+            Self::TrackOutsideFile(line) => {
                 write!(f, "{line:?} comes before any FILE")
             }
-            CueSheetError::Filename(filename) => {
+            Self::Filename(filename) => {
                 write!(
                     f,
                     "{filename:?} must name a file in the cue sheet's directory"

@@ -84,7 +84,7 @@ pub fn xz(request: &Request) -> Result<()> {
 pub fn brotli(request: &Request) -> Result<()> {
     let mut command = Command::new("brotli");
     command.args(["--decompress", "--stdout"]);
-    if let Overwrite::Replace = request.overwrite {
+    if matches!(request.overwrite, Overwrite::Replace) {
         command.arg("--force");
     }
     to_destination(command.arg("--").arg(request.archive), request)
@@ -107,7 +107,7 @@ pub fn lz4(request: &Request) -> Result<()> {
     let target = request.directory()?.join(file_stem(request.archive)?);
     let mut command = Command::new("lz4");
     command.arg("-d");
-    if let Overwrite::Replace = request.overwrite {
+    if matches!(request.overwrite, Overwrite::Replace) {
         command.arg("-f");
     }
     process::run(
@@ -125,7 +125,7 @@ pub fn zstd(request: &Request) -> Result<()> {
     command
         .args(["-d", "--quiet", "--output-dir-flat"])
         .arg(request.directory()?);
-    if let Overwrite::Replace = request.overwrite {
+    if matches!(request.overwrite, Overwrite::Replace) {
         command.arg("-f");
     }
     process::run(command.arg("--").arg(request.archive))

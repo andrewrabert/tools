@@ -21,7 +21,7 @@ impl Matrices {
         Self { n, a, b, reference }
     }
 
-    pub fn size(&self) -> usize {
+    pub const fn size(&self) -> usize {
         self.n
     }
 

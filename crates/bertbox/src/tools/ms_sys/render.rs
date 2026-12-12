@@ -91,7 +91,7 @@ pub fn report(
     }
     if let Some(outcome) = report.record {
         let record = outcome.kind.record();
-        if let Ok(()) = outcome.written {
+        if outcome.written == Ok(()) {
             put!(out, record.written, " successfully written to ", path, "\n");
         } else {
             put!(err, "Failed writing ", record.failed, " to ", path, "\n");
@@ -101,7 +101,7 @@ pub fn report(
         }
     }
     if let (Some(outcome), Some(oem_id)) = (report.oem_id, &invocation.oem_id) {
-        if let Ok(()) = outcome {
+        if outcome == Ok(()) {
             put!(
                 out,
                 "OEM ID '",
@@ -115,7 +115,7 @@ pub fn report(
         }
     }
     if let (Some(outcome), Some(signature)) = (report.disk_signature, invocation.disk_signature) {
-        if let Ok(()) = outcome {
+        if outcome == Ok(()) {
             put!(
                 out,
                 format!("Windows Disk Signature 0x{signature:08x} successfully written to ")
@@ -152,7 +152,7 @@ fn partition_report(
         Some(Err(_)) => put!(err, "Failed writing number of heads to ", path, "\n"),
     }
     for &(family, outcome) in &partition.drive_ids {
-        if let Ok(()) = outcome {
+        if outcome == Ok(()) {
             put!(
                 out,
                 "Physical disk drive id 0x80 (C:) successfully written to ",
@@ -169,7 +169,7 @@ fn partition_report(
 }
 
 fn exfat_checksum(out: &mut dyn Write, err: &mut dyn Write, path: &[u8], outcome: Written) {
-    if let Ok(()) = outcome {
+    if outcome == Ok(()) {
         put!(
             out,
             "EXFAT VBR checksum successfully written to ",

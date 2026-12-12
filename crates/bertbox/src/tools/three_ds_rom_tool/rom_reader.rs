@@ -23,7 +23,7 @@ pub struct RomReader {
 }
 
 impl RomReader {
-    pub fn open(path: &Path) -> Result<RomReader> {
+    pub fn open(path: &Path) -> Result<Self> {
         let mut file = File::open(path).with_context(|| format!("opening {}", path.display()))?;
         let mut start = Vec::new();
         file.by_ref()
@@ -33,7 +33,7 @@ impl RomReader {
         if !is_seven_zip(&start) {
             file.rewind()
                 .with_context(|| format!("reading {}", path.display()))?;
-            return Ok(RomReader::new(path, path.to_path_buf(), file, None));
+            return Ok(Self::new(path, path.to_path_buf(), file, None));
         }
         let mut files = list(path)?.into_iter();
         let (Some((member, _)), None) = (files.next(), files.next()) else {
@@ -52,7 +52,7 @@ impl RomReader {
             extract_member(&archive, &member, writer.into())
                 .with_context(|| format!("extracting {member} from {}", archive.display()))
         });
-        Ok(RomReader::new(
+        Ok(Self::new(
             path,
             name,
             File::from(OwnedFd::from(reader)),
@@ -65,8 +65,8 @@ impl RomReader {
         name: PathBuf,
         file: File,
         extraction: Option<JoinHandle<Result<()>>>,
-    ) -> RomReader {
-        RomReader {
+    ) -> Self {
+        Self {
             path: path.to_path_buf(),
             name,
             file,
@@ -86,16 +86,16 @@ impl RomReader {
         &self.name
     }
 
-    pub fn keep(&mut self) {
+    pub const fn keep(&mut self) {
         self.keeping = true;
     }
 
-    pub fn stop_keeping(&mut self) {
+    pub const fn stop_keeping(&mut self) {
         self.keeping = false;
     }
 
     pub fn finish(self) -> Result<()> {
-        let RomReader {
+        let Self {
             mut file,
             extraction,
             ..

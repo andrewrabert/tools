@@ -33,8 +33,8 @@ pub enum Operation {
 impl Operation {
     fn write(self, source: &Source, outdir: &Path, basename: &str) -> Result<Written> {
         match self {
-            Operation::Merge => merge_into(source, outdir, basename),
-            Operation::Split(lead_in) => split_into(source, outdir, basename, lead_in),
+            Self::Merge => merge_into(source, outdir, basename),
+            Self::Split(lead_in) => split_into(source, outdir, basename, lead_in),
         }
     }
 }

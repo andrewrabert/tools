@@ -46,18 +46,17 @@ impl InstallTarget {
             "Linux" => System::Linux,
             _ => bail!("unsupported platform: {sysname} {machine}"),
         };
-        Ok(InstallTarget(system, arch, None))
+        Ok(Self(system, arch, None))
     }
 }
 
 impl fmt::Display for InstallTarget {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let InstallTarget(system, arch, package_manager) = self;
+        let Self(system, arch, package_manager) = self;
         write!(f, "{system:?} {arch:?}")?;
-        match package_manager {
-            Some(package_manager) => write!(f, " {package_manager:?}"),
-            None => Ok(()),
-        }
+        package_manager
+            .as_ref()
+            .map_or(Ok(()), |package_manager| write!(f, " {package_manager:?}"))
     }
 }
 

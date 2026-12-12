@@ -23,7 +23,7 @@ struct PipeName {
 impl PipeName {
     fn parse(name: &OsStr) -> Option<Self> {
         let (topic, pid) = name.to_str()?.strip_prefix(PREFIX)?.rsplit_once('-')?;
-        Some(PipeName {
+        Some(Self {
             topic: topic.to_owned(),
             pid: Pid::from_raw(pid.parse().ok()?),
         })
@@ -38,7 +38,7 @@ pub struct PipeDir(PathBuf);
 
 impl PipeDir {
     pub fn open() -> Self {
-        PipeDir(env::temp_dir())
+        Self(env::temp_dir())
     }
 
     pub fn sweep(&self) -> Result<()> {

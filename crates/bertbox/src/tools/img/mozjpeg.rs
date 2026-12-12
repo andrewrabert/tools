@@ -116,7 +116,7 @@ unsafe extern "C-unwind" fn error_exit(cinfo: &mut jpeg_common_struct) {
     panic::resume_unwind(Box::new(Failure(message)));
 }
 
-unsafe extern "C-unwind" fn output_message(_cinfo: &mut jpeg_common_struct) {}
+const unsafe extern "C-unwind" fn output_message(_cinfo: &mut jpeg_common_struct) {}
 
 unsafe fn message_of(cinfo: &mut jpeg_common_struct) -> String {
     // SAFETY: the error manager is valid for the life of `cinfo`, and

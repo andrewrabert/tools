@@ -195,10 +195,19 @@ pub enum ImplItem {
     Verbatim(TokenStream),
 }
 /// An adapter for `syn::ImplRestriction` (removed in syn 3; kept for JSON compatibility).
-#[derive(Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-#[non_exhaustive]
-pub enum ImplRestriction {}
+pub struct ImplRestriction(std::convert::Infallible);
+
+impl Serialize for ImplRestriction {
+    fn serialize<S: serde::Serializer>(&self, _serializer: S) -> Result<S::Ok, S::Error> {
+        match self.0 {}
+    }
+}
+
+impl<'de> Deserialize<'de> for ImplRestriction {
+    fn deserialize<D: serde::Deserializer<'de>>(_deserializer: D) -> Result<Self, D::Error> {
+        Err(serde::de::Error::custom("ImplRestriction has no valid values"))
+    }
+}
 /// An adapter for [`enum@syn::Item`].
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

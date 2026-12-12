@@ -33,7 +33,7 @@ impl Hashes {
             sha1.update(chunk);
             sha256.update(chunk);
         }
-        Ok(Hashes {
+        Ok(Self {
             crc32: format!("{:x}", crc32.finalize()),
             md5: hex::encode(md5.finalize()),
             sha1: hex::encode(sha1.finalize()),

@@ -265,10 +265,11 @@ pub fn paste() -> Result<Vec<u8>> {
 /// Copies to every available clipboard at once and succeeds if any of them took the data.
 pub fn copy(data: &[u8]) -> Result<()> {
     let results: Vec<Result<()>> = thread::scope(|scope| {
-        let attempts: Vec<_> = Clipboard::all()
-            .into_iter()
-            .map(|clipboard| scope.spawn(move || clipboard?.copy(data)))
-            .collect();
+        // Start every backend before joining any of them.
+        let mut attempts = Vec::new();
+        for clipboard in Clipboard::all() {
+            attempts.push(scope.spawn(move || clipboard?.copy(data)));
+        }
         attempts
             .into_iter()
             .map(|attempt| {

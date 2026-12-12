@@ -97,8 +97,8 @@ enum Source {
 impl Source {
     fn key(&self) -> Key {
         let bytes = match self {
-            Source::Remote(url) => url.as_bytes(),
-            Source::Path(path) => path.as_os_str().as_bytes(),
+            Self::Remote(url) => url.as_bytes(),
+            Self::Path(path) => path.as_os_str().as_bytes(),
         };
         Key(hex::encode(Sha256::digest(bytes)))
     }
@@ -129,8 +129,8 @@ impl Source {
 impl std::fmt::Display for Source {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Source::Remote(url) => f.write_str(url),
-            Source::Path(path) => write!(f, "{}", path.display()),
+            Self::Remote(url) => f.write_str(url),
+            Self::Path(path) => write!(f, "{}", path.display()),
         }
     }
 }

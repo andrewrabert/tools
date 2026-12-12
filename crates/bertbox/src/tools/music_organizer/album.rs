@@ -188,8 +188,8 @@ fn fix_metadata(log: &mut Log, path: &Path, tags: &mut Tags) -> bool {
 }
 
 fn fix_tracknumber(log: &mut Log, path: &Path, tags: &mut Tags) -> bool {
-    let mut changed = tags.remove_track_total();
-    if let Some(tracknumber) = tags.first(Field::TrackNumber)
+    let removed_total = tags.remove_track_total();
+    let changed_number = if let Some(tracknumber) = tags.first(Field::TrackNumber)
         && let Some((number, _total)) = tracknumber.split_once('/')
     {
         let number = number.to_owned();
@@ -197,8 +197,11 @@ fn fix_tracknumber(log: &mut Log, path: &Path, tags: &mut Tags) -> bool {
             log.error(format!("Unhandled tracknumber: \"{number}\""));
         }
         tags.set(Field::TrackNumber, vec![number]);
-        changed = true;
-    }
+        true
+    } else {
+        false
+    };
+    let changed = removed_total || changed_number;
     if changed {
         log.info(format!("Fixing track number: \"{}\"", path.display()));
     }

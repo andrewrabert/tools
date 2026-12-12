@@ -33,8 +33,8 @@ impl Layout {
             bail!("input: expected a JSON object");
         };
         let files = match self {
-            Layout::Flat => input,
-            Layout::Structured => {
+            Self::Flat => input,
+            Self::Structured => {
                 let mut files = Map::new();
                 for (dir, album) in input {
                     let Value::Object(mut album) = album else {
@@ -134,7 +134,7 @@ impl Document {
                     .iter()
                     .map(|file| Ok((file.path().to_string_lossy().into_owned(), file.tags()?)))
                     .collect::<Result<_>>()?;
-                Ok(Document::Flat(files))
+                Ok(Self::Flat(files))
             }
             Layout::Structured => {
                 let mut dirs: BTreeMap<PathBuf, Tracks> = BTreeMap::new();
@@ -156,7 +156,7 @@ impl Document {
                         Ok((format!("{}/", dir.display()), album))
                     })
                     .collect::<Result<_>>()?;
-                Ok(Document::Structured(albums))
+                Ok(Self::Structured(albums))
             }
         }
     }
@@ -179,8 +179,8 @@ impl Document {
 impl Serialize for Document {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {
-            Document::Flat(files) => files.serialize(serializer),
-            Document::Structured(albums) => albums.serialize(serializer),
+            Self::Flat(files) => files.serialize(serializer),
+            Self::Structured(albums) => albums.serialize(serializer),
         }
     }
 }
@@ -276,7 +276,7 @@ impl Album {
             };
             (order, track.file_name.clone())
         });
-        Ok(Album {
+        Ok(Self {
             shared,
             tracks: Tracks(tracks),
         })

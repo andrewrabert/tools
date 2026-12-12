@@ -82,16 +82,16 @@ syn_trait_impl!(syn::AttrStyle);
 impl From<&syn::AttrStyle> for AttrStyle {
     fn from(node: &syn::AttrStyle) -> Self {
         match node {
-            syn::AttrStyle::Outer => AttrStyle::Outer,
-            syn::AttrStyle::Inner(..) => AttrStyle::Inner,
+            syn::AttrStyle::Outer => Self::Outer,
+            syn::AttrStyle::Inner(..) => Self::Inner,
         }
     }
 }
 impl From<&AttrStyle> for syn::AttrStyle {
     fn from(node: &AttrStyle) -> Self {
         match node {
-            AttrStyle::Outer => syn::AttrStyle::Outer,
-            AttrStyle::Inner => syn::AttrStyle::Inner(default()),
+            AttrStyle::Outer => Self::Outer,
+            AttrStyle::Inner => Self::Inner(default()),
         }
     }
 }
@@ -118,34 +118,34 @@ syn_trait_impl!(syn::BinOp);
 impl From<&syn::BinOp> for BinOp {
     fn from(node: &syn::BinOp) -> Self {
         match node {
-            syn::BinOp::Add(..) => BinOp::Add,
-            syn::BinOp::Sub(..) => BinOp::Sub,
-            syn::BinOp::Mul(..) => BinOp::Mul,
-            syn::BinOp::Div(..) => BinOp::Div,
-            syn::BinOp::Rem(..) => BinOp::Rem,
-            syn::BinOp::And(..) => BinOp::And,
-            syn::BinOp::Or(..) => BinOp::Or,
-            syn::BinOp::BitXor(..) => BinOp::BitXor,
-            syn::BinOp::BitAnd(..) => BinOp::BitAnd,
-            syn::BinOp::BitOr(..) => BinOp::BitOr,
-            syn::BinOp::Shl(..) => BinOp::Shl,
-            syn::BinOp::Shr(..) => BinOp::Shr,
-            syn::BinOp::Eq(..) => BinOp::Eq,
-            syn::BinOp::Lt(..) => BinOp::Lt,
-            syn::BinOp::Le(..) => BinOp::Le,
-            syn::BinOp::Ne(..) => BinOp::Ne,
-            syn::BinOp::Ge(..) => BinOp::Ge,
-            syn::BinOp::Gt(..) => BinOp::Gt,
-            syn::BinOp::AddAssign(..) => BinOp::AddAssign,
-            syn::BinOp::SubAssign(..) => BinOp::SubAssign,
-            syn::BinOp::MulAssign(..) => BinOp::MulAssign,
-            syn::BinOp::DivAssign(..) => BinOp::DivAssign,
-            syn::BinOp::RemAssign(..) => BinOp::RemAssign,
-            syn::BinOp::BitXorAssign(..) => BinOp::BitXorAssign,
-            syn::BinOp::BitAndAssign(..) => BinOp::BitAndAssign,
-            syn::BinOp::BitOrAssign(..) => BinOp::BitOrAssign,
-            syn::BinOp::ShlAssign(..) => BinOp::ShlAssign,
-            syn::BinOp::ShrAssign(..) => BinOp::ShrAssign,
+            syn::BinOp::Add(..) => Self::Add,
+            syn::BinOp::Sub(..) => Self::Sub,
+            syn::BinOp::Mul(..) => Self::Mul,
+            syn::BinOp::Div(..) => Self::Div,
+            syn::BinOp::Rem(..) => Self::Rem,
+            syn::BinOp::And(..) => Self::And,
+            syn::BinOp::Or(..) => Self::Or,
+            syn::BinOp::BitXor(..) => Self::BitXor,
+            syn::BinOp::BitAnd(..) => Self::BitAnd,
+            syn::BinOp::BitOr(..) => Self::BitOr,
+            syn::BinOp::Shl(..) => Self::Shl,
+            syn::BinOp::Shr(..) => Self::Shr,
+            syn::BinOp::Eq(..) => Self::Eq,
+            syn::BinOp::Lt(..) => Self::Lt,
+            syn::BinOp::Le(..) => Self::Le,
+            syn::BinOp::Ne(..) => Self::Ne,
+            syn::BinOp::Ge(..) => Self::Ge,
+            syn::BinOp::Gt(..) => Self::Gt,
+            syn::BinOp::AddAssign(..) => Self::AddAssign,
+            syn::BinOp::SubAssign(..) => Self::SubAssign,
+            syn::BinOp::MulAssign(..) => Self::MulAssign,
+            syn::BinOp::DivAssign(..) => Self::DivAssign,
+            syn::BinOp::RemAssign(..) => Self::RemAssign,
+            syn::BinOp::BitXorAssign(..) => Self::BitXorAssign,
+            syn::BinOp::BitAndAssign(..) => Self::BitAndAssign,
+            syn::BinOp::BitOrAssign(..) => Self::BitOrAssign,
+            syn::BinOp::ShlAssign(..) => Self::ShlAssign,
+            syn::BinOp::ShrAssign(..) => Self::ShrAssign,
             _ => unreachable!(),
         }
     }
@@ -153,34 +153,34 @@ impl From<&syn::BinOp> for BinOp {
 impl From<&BinOp> for syn::BinOp {
     fn from(node: &BinOp) -> Self {
         match node {
-            BinOp::Add => syn::BinOp::Add(default()),
-            BinOp::Sub => syn::BinOp::Sub(default()),
-            BinOp::Mul => syn::BinOp::Mul(default()),
-            BinOp::Div => syn::BinOp::Div(default()),
-            BinOp::Rem => syn::BinOp::Rem(default()),
-            BinOp::And => syn::BinOp::And(default()),
-            BinOp::Or => syn::BinOp::Or(default()),
-            BinOp::BitXor => syn::BinOp::BitXor(default()),
-            BinOp::BitAnd => syn::BinOp::BitAnd(default()),
-            BinOp::BitOr => syn::BinOp::BitOr(default()),
-            BinOp::Shl => syn::BinOp::Shl(default()),
-            BinOp::Shr => syn::BinOp::Shr(default()),
-            BinOp::Eq => syn::BinOp::Eq(default()),
-            BinOp::Lt => syn::BinOp::Lt(default()),
-            BinOp::Le => syn::BinOp::Le(default()),
-            BinOp::Ne => syn::BinOp::Ne(default()),
-            BinOp::Ge => syn::BinOp::Ge(default()),
-            BinOp::Gt => syn::BinOp::Gt(default()),
-            BinOp::AddAssign => syn::BinOp::AddAssign(default()),
-            BinOp::SubAssign => syn::BinOp::SubAssign(default()),
-            BinOp::MulAssign => syn::BinOp::MulAssign(default()),
-            BinOp::DivAssign => syn::BinOp::DivAssign(default()),
-            BinOp::RemAssign => syn::BinOp::RemAssign(default()),
-            BinOp::BitXorAssign => syn::BinOp::BitXorAssign(default()),
-            BinOp::BitAndAssign => syn::BinOp::BitAndAssign(default()),
-            BinOp::BitOrAssign => syn::BinOp::BitOrAssign(default()),
-            BinOp::ShlAssign => syn::BinOp::ShlAssign(default()),
-            BinOp::ShrAssign => syn::BinOp::ShrAssign(default()),
+            BinOp::Add => Self::Add(default()),
+            BinOp::Sub => Self::Sub(default()),
+            BinOp::Mul => Self::Mul(default()),
+            BinOp::Div => Self::Div(default()),
+            BinOp::Rem => Self::Rem(default()),
+            BinOp::And => Self::And(default()),
+            BinOp::Or => Self::Or(default()),
+            BinOp::BitXor => Self::BitXor(default()),
+            BinOp::BitAnd => Self::BitAnd(default()),
+            BinOp::BitOr => Self::BitOr(default()),
+            BinOp::Shl => Self::Shl(default()),
+            BinOp::Shr => Self::Shr(default()),
+            BinOp::Eq => Self::Eq(default()),
+            BinOp::Lt => Self::Lt(default()),
+            BinOp::Le => Self::Le(default()),
+            BinOp::Ne => Self::Ne(default()),
+            BinOp::Ge => Self::Ge(default()),
+            BinOp::Gt => Self::Gt(default()),
+            BinOp::AddAssign => Self::AddAssign(default()),
+            BinOp::SubAssign => Self::SubAssign(default()),
+            BinOp::MulAssign => Self::MulAssign(default()),
+            BinOp::DivAssign => Self::DivAssign(default()),
+            BinOp::RemAssign => Self::RemAssign(default()),
+            BinOp::BitXorAssign => Self::BitXorAssign(default()),
+            BinOp::BitAndAssign => Self::BitAndAssign(default()),
+            BinOp::BitOrAssign => Self::BitOrAssign(default()),
+            BinOp::ShlAssign => Self::ShlAssign(default()),
+            BinOp::ShrAssign => Self::ShrAssign(default()),
         }
     }
 }
@@ -242,8 +242,8 @@ syn_trait_impl!(syn::CapturedParam);
 impl From<&syn::CapturedParam> for CapturedParam {
     fn from(node: &syn::CapturedParam) -> Self {
         match node {
-            syn::CapturedParam::Lifetime(value) => CapturedParam::Lifetime((*value).ref_into()),
-            syn::CapturedParam::Ident(value) => CapturedParam::Ident((*value).ref_into()),
+            syn::CapturedParam::Lifetime(value) => Self::Lifetime((*value).ref_into()),
+            syn::CapturedParam::Ident(value) => Self::Ident((*value).ref_into()),
             _ => unreachable!(),
         }
     }
@@ -251,8 +251,8 @@ impl From<&syn::CapturedParam> for CapturedParam {
 impl From<&CapturedParam> for syn::CapturedParam {
     fn from(node: &CapturedParam) -> Self {
         match node {
-            CapturedParam::Lifetime(value) => syn::CapturedParam::Lifetime((*value).ref_into()),
-            CapturedParam::Ident(value) => syn::CapturedParam::Ident((*value).ref_into()),
+            CapturedParam::Lifetime(value) => Self::Lifetime((*value).ref_into()),
+            CapturedParam::Ident(value) => Self::Ident((*value).ref_into()),
         }
     }
 }
@@ -260,46 +260,46 @@ syn_trait_impl!(syn::Expr);
 impl From<&syn::Expr> for Expr {
     fn from(node: &syn::Expr) -> Self {
         match node {
-            syn::Expr::Array(value) => Expr::Array((*value).ref_into()),
-            syn::Expr::Assign(value) => Expr::Assign((*value).ref_into()),
-            syn::Expr::Async(value) => Expr::Async((*value).ref_into()),
-            syn::Expr::Await(value) => Expr::Await((*value).ref_into()),
-            syn::Expr::Binary(value) => Expr::Binary((*value).ref_into()),
-            syn::Expr::Block(value) => Expr::Block((*value).ref_into()),
-            syn::Expr::Break(value) => Expr::Break((*value).ref_into()),
-            syn::Expr::Call(value) => Expr::Call((*value).ref_into()),
-            syn::Expr::Cast(value) => Expr::Cast((*value).ref_into()),
-            syn::Expr::Closure(value) => Expr::Closure((*value).ref_into()),
-            syn::Expr::Const(value) => Expr::Const((*value).ref_into()),
-            syn::Expr::Continue(value) => Expr::Continue((*value).ref_into()),
-            syn::Expr::Field(value) => Expr::Field((*value).ref_into()),
-            syn::Expr::ForLoop(value) => Expr::ForLoop((*value).ref_into()),
-            syn::Expr::Group(value) => Expr::Group((*value).ref_into()),
-            syn::Expr::If(value) => Expr::If((*value).ref_into()),
-            syn::Expr::Index(value) => Expr::Index((*value).ref_into()),
-            syn::Expr::Infer(value) => Expr::Infer((*value).ref_into()),
-            syn::Expr::Let(value) => Expr::Let((*value).ref_into()),
-            syn::Expr::Lit(value) => Expr::Lit((*value).ref_into()),
-            syn::Expr::Loop(value) => Expr::Loop((*value).ref_into()),
-            syn::Expr::Macro(value) => Expr::Macro((*value).ref_into()),
-            syn::Expr::Match(value) => Expr::Match((*value).ref_into()),
-            syn::Expr::MethodCall(value) => Expr::MethodCall((*value).ref_into()),
-            syn::Expr::Paren(value) => Expr::Paren((*value).ref_into()),
-            syn::Expr::Path(value) => Expr::Path((*value).ref_into()),
-            syn::Expr::Range(value) => Expr::Range((*value).ref_into()),
-            syn::Expr::RawAddr(value) => Expr::RawAddr((*value).ref_into()),
-            syn::Expr::Reference(value) => Expr::Reference((*value).ref_into()),
-            syn::Expr::Repeat(value) => Expr::Repeat((*value).ref_into()),
-            syn::Expr::Return(value) => Expr::Return((*value).ref_into()),
-            syn::Expr::Struct(value) => Expr::Struct((*value).ref_into()),
-            syn::Expr::Try(value) => Expr::Try((*value).ref_into()),
-            syn::Expr::TryBlock(value) => Expr::TryBlock((*value).ref_into()),
-            syn::Expr::Tuple(value) => Expr::Tuple((*value).ref_into()),
-            syn::Expr::Unary(value) => Expr::Unary((*value).ref_into()),
-            syn::Expr::Unsafe(value) => Expr::Unsafe((*value).ref_into()),
-            syn::Expr::Verbatim(value) => Expr::Verbatim((*value).ref_into()),
-            syn::Expr::While(value) => Expr::While((*value).ref_into()),
-            syn::Expr::Yield(value) => Expr::Yield((*value).ref_into()),
+            syn::Expr::Array(value) => Self::Array((*value).ref_into()),
+            syn::Expr::Assign(value) => Self::Assign((*value).ref_into()),
+            syn::Expr::Async(value) => Self::Async((*value).ref_into()),
+            syn::Expr::Await(value) => Self::Await((*value).ref_into()),
+            syn::Expr::Binary(value) => Self::Binary((*value).ref_into()),
+            syn::Expr::Block(value) => Self::Block((*value).ref_into()),
+            syn::Expr::Break(value) => Self::Break((*value).ref_into()),
+            syn::Expr::Call(value) => Self::Call((*value).ref_into()),
+            syn::Expr::Cast(value) => Self::Cast((*value).ref_into()),
+            syn::Expr::Closure(value) => Self::Closure((*value).ref_into()),
+            syn::Expr::Const(value) => Self::Const((*value).ref_into()),
+            syn::Expr::Continue(value) => Self::Continue((*value).ref_into()),
+            syn::Expr::Field(value) => Self::Field((*value).ref_into()),
+            syn::Expr::ForLoop(value) => Self::ForLoop((*value).ref_into()),
+            syn::Expr::Group(value) => Self::Group((*value).ref_into()),
+            syn::Expr::If(value) => Self::If((*value).ref_into()),
+            syn::Expr::Index(value) => Self::Index((*value).ref_into()),
+            syn::Expr::Infer(value) => Self::Infer((*value).ref_into()),
+            syn::Expr::Let(value) => Self::Let((*value).ref_into()),
+            syn::Expr::Lit(value) => Self::Lit((*value).ref_into()),
+            syn::Expr::Loop(value) => Self::Loop((*value).ref_into()),
+            syn::Expr::Macro(value) => Self::Macro((*value).ref_into()),
+            syn::Expr::Match(value) => Self::Match((*value).ref_into()),
+            syn::Expr::MethodCall(value) => Self::MethodCall((*value).ref_into()),
+            syn::Expr::Paren(value) => Self::Paren((*value).ref_into()),
+            syn::Expr::Path(value) => Self::Path((*value).ref_into()),
+            syn::Expr::Range(value) => Self::Range((*value).ref_into()),
+            syn::Expr::RawAddr(value) => Self::RawAddr((*value).ref_into()),
+            syn::Expr::Reference(value) => Self::Reference((*value).ref_into()),
+            syn::Expr::Repeat(value) => Self::Repeat((*value).ref_into()),
+            syn::Expr::Return(value) => Self::Return((*value).ref_into()),
+            syn::Expr::Struct(value) => Self::Struct((*value).ref_into()),
+            syn::Expr::Try(value) => Self::Try((*value).ref_into()),
+            syn::Expr::TryBlock(value) => Self::TryBlock((*value).ref_into()),
+            syn::Expr::Tuple(value) => Self::Tuple((*value).ref_into()),
+            syn::Expr::Unary(value) => Self::Unary((*value).ref_into()),
+            syn::Expr::Unsafe(value) => Self::Unsafe((*value).ref_into()),
+            syn::Expr::Verbatim(value) => Self::Verbatim((*value).ref_into()),
+            syn::Expr::While(value) => Self::While((*value).ref_into()),
+            syn::Expr::Yield(value) => Self::Yield((*value).ref_into()),
             _ => unreachable!(),
         }
     }
@@ -307,46 +307,46 @@ impl From<&syn::Expr> for Expr {
 impl From<&Expr> for syn::Expr {
     fn from(node: &Expr) -> Self {
         match node {
-            Expr::Array(value) => syn::Expr::Array((*value).ref_into()),
-            Expr::Assign(value) => syn::Expr::Assign((*value).ref_into()),
-            Expr::Async(value) => syn::Expr::Async((*value).ref_into()),
-            Expr::Await(value) => syn::Expr::Await((*value).ref_into()),
-            Expr::Binary(value) => syn::Expr::Binary((*value).ref_into()),
-            Expr::Block(value) => syn::Expr::Block((*value).ref_into()),
-            Expr::Break(value) => syn::Expr::Break((*value).ref_into()),
-            Expr::Call(value) => syn::Expr::Call((*value).ref_into()),
-            Expr::Cast(value) => syn::Expr::Cast((*value).ref_into()),
-            Expr::Closure(value) => syn::Expr::Closure((*value).ref_into()),
-            Expr::Const(value) => syn::Expr::Const((*value).ref_into()),
-            Expr::Continue(value) => syn::Expr::Continue((*value).ref_into()),
-            Expr::Field(value) => syn::Expr::Field((*value).ref_into()),
-            Expr::ForLoop(value) => syn::Expr::ForLoop((*value).ref_into()),
-            Expr::Group(value) => syn::Expr::Group((*value).ref_into()),
-            Expr::If(value) => syn::Expr::If((*value).ref_into()),
-            Expr::Index(value) => syn::Expr::Index((*value).ref_into()),
-            Expr::Infer(value) => syn::Expr::Infer((*value).ref_into()),
-            Expr::Let(value) => syn::Expr::Let((*value).ref_into()),
-            Expr::Lit(value) => syn::Expr::Lit((*value).ref_into()),
-            Expr::Loop(value) => syn::Expr::Loop((*value).ref_into()),
-            Expr::Macro(value) => syn::Expr::Macro((*value).ref_into()),
-            Expr::Match(value) => syn::Expr::Match((*value).ref_into()),
-            Expr::MethodCall(value) => syn::Expr::MethodCall((*value).ref_into()),
-            Expr::Paren(value) => syn::Expr::Paren((*value).ref_into()),
-            Expr::Path(value) => syn::Expr::Path((*value).ref_into()),
-            Expr::Range(value) => syn::Expr::Range((*value).ref_into()),
-            Expr::RawAddr(value) => syn::Expr::RawAddr((*value).ref_into()),
-            Expr::Reference(value) => syn::Expr::Reference((*value).ref_into()),
-            Expr::Repeat(value) => syn::Expr::Repeat((*value).ref_into()),
-            Expr::Return(value) => syn::Expr::Return((*value).ref_into()),
-            Expr::Struct(value) => syn::Expr::Struct((*value).ref_into()),
-            Expr::Try(value) => syn::Expr::Try((*value).ref_into()),
-            Expr::TryBlock(value) => syn::Expr::TryBlock((*value).ref_into()),
-            Expr::Tuple(value) => syn::Expr::Tuple((*value).ref_into()),
-            Expr::Unary(value) => syn::Expr::Unary((*value).ref_into()),
-            Expr::Unsafe(value) => syn::Expr::Unsafe((*value).ref_into()),
-            Expr::Verbatim(value) => syn::Expr::Verbatim((*value).ref_into()),
-            Expr::While(value) => syn::Expr::While((*value).ref_into()),
-            Expr::Yield(value) => syn::Expr::Yield((*value).ref_into()),
+            Expr::Array(value) => Self::Array((*value).ref_into()),
+            Expr::Assign(value) => Self::Assign((*value).ref_into()),
+            Expr::Async(value) => Self::Async((*value).ref_into()),
+            Expr::Await(value) => Self::Await((*value).ref_into()),
+            Expr::Binary(value) => Self::Binary((*value).ref_into()),
+            Expr::Block(value) => Self::Block((*value).ref_into()),
+            Expr::Break(value) => Self::Break((*value).ref_into()),
+            Expr::Call(value) => Self::Call((*value).ref_into()),
+            Expr::Cast(value) => Self::Cast((*value).ref_into()),
+            Expr::Closure(value) => Self::Closure((*value).ref_into()),
+            Expr::Const(value) => Self::Const((*value).ref_into()),
+            Expr::Continue(value) => Self::Continue((*value).ref_into()),
+            Expr::Field(value) => Self::Field((*value).ref_into()),
+            Expr::ForLoop(value) => Self::ForLoop((*value).ref_into()),
+            Expr::Group(value) => Self::Group((*value).ref_into()),
+            Expr::If(value) => Self::If((*value).ref_into()),
+            Expr::Index(value) => Self::Index((*value).ref_into()),
+            Expr::Infer(value) => Self::Infer((*value).ref_into()),
+            Expr::Let(value) => Self::Let((*value).ref_into()),
+            Expr::Lit(value) => Self::Lit((*value).ref_into()),
+            Expr::Loop(value) => Self::Loop((*value).ref_into()),
+            Expr::Macro(value) => Self::Macro((*value).ref_into()),
+            Expr::Match(value) => Self::Match((*value).ref_into()),
+            Expr::MethodCall(value) => Self::MethodCall((*value).ref_into()),
+            Expr::Paren(value) => Self::Paren((*value).ref_into()),
+            Expr::Path(value) => Self::Path((*value).ref_into()),
+            Expr::Range(value) => Self::Range((*value).ref_into()),
+            Expr::RawAddr(value) => Self::RawAddr((*value).ref_into()),
+            Expr::Reference(value) => Self::Reference((*value).ref_into()),
+            Expr::Repeat(value) => Self::Repeat((*value).ref_into()),
+            Expr::Return(value) => Self::Return((*value).ref_into()),
+            Expr::Struct(value) => Self::Struct((*value).ref_into()),
+            Expr::Try(value) => Self::Try((*value).ref_into()),
+            Expr::TryBlock(value) => Self::TryBlock((*value).ref_into()),
+            Expr::Tuple(value) => Self::Tuple((*value).ref_into()),
+            Expr::Unary(value) => Self::Unary((*value).ref_into()),
+            Expr::Unsafe(value) => Self::Unsafe((*value).ref_into()),
+            Expr::Verbatim(value) => Self::Verbatim((*value).ref_into()),
+            Expr::While(value) => Self::While((*value).ref_into()),
+            Expr::Yield(value) => Self::Yield((*value).ref_into()),
         }
     }
 }
@@ -1048,18 +1048,18 @@ syn_trait_impl!(syn::Fields);
 impl From<&syn::Fields> for Fields {
     fn from(node: &syn::Fields) -> Self {
         match node {
-            syn::Fields::Named(value) => Fields::Named((*value).ref_into()),
-            syn::Fields::Unnamed(value) => Fields::Unnamed((*value).ref_into()),
-            syn::Fields::Unit => Fields::Unit,
+            syn::Fields::Named(value) => Self::Named((*value).ref_into()),
+            syn::Fields::Unnamed(value) => Self::Unnamed((*value).ref_into()),
+            syn::Fields::Unit => Self::Unit,
         }
     }
 }
 impl From<&Fields> for syn::Fields {
     fn from(node: &Fields) -> Self {
         match node {
-            Fields::Named(value) => syn::Fields::Named((*value).ref_into()),
-            Fields::Unnamed(value) => syn::Fields::Unnamed((*value).ref_into()),
-            Fields::Unit => syn::Fields::Unit,
+            Fields::Named(value) => Self::Named((*value).ref_into()),
+            Fields::Unnamed(value) => Self::Unnamed((*value).ref_into()),
+            Fields::Unit => Self::Unit,
         }
     }
 }
@@ -1099,16 +1099,16 @@ syn_trait_impl!(syn::FnArg);
 impl From<&syn::FnArg> for FnArg {
     fn from(node: &syn::FnArg) -> Self {
         match node {
-            syn::FnArg::Receiver(value) => FnArg::Receiver((*value).ref_into()),
-            syn::FnArg::Typed(value) => FnArg::Typed((*value).ref_into()),
+            syn::FnArg::Receiver(value) => Self::Receiver((*value).ref_into()),
+            syn::FnArg::Typed(value) => Self::Typed((*value).ref_into()),
         }
     }
 }
 impl From<&FnArg> for syn::FnArg {
     fn from(node: &FnArg) -> Self {
         match node {
-            FnArg::Receiver(value) => syn::FnArg::Receiver((*value).ref_into()),
-            FnArg::Typed(value) => syn::FnArg::Typed((*value).ref_into()),
+            FnArg::Receiver(value) => Self::Receiver((*value).ref_into()),
+            FnArg::Typed(value) => Self::Typed((*value).ref_into()),
         }
     }
 }
@@ -1116,11 +1116,11 @@ syn_trait_impl!(syn::ForeignItem);
 impl From<&syn::ForeignItem> for ForeignItem {
     fn from(node: &syn::ForeignItem) -> Self {
         match node {
-            syn::ForeignItem::Fn(value) => ForeignItem::Fn((*value).ref_into()),
-            syn::ForeignItem::Static(value) => ForeignItem::Static((*value).ref_into()),
-            syn::ForeignItem::Type(value) => ForeignItem::Type((*value).ref_into()),
-            syn::ForeignItem::Macro(value) => ForeignItem::Macro((*value).ref_into()),
-            syn::ForeignItem::Verbatim(value) => ForeignItem::Verbatim((*value).ref_into()),
+            syn::ForeignItem::Fn(value) => Self::Fn((*value).ref_into()),
+            syn::ForeignItem::Static(value) => Self::Static((*value).ref_into()),
+            syn::ForeignItem::Type(value) => Self::Type((*value).ref_into()),
+            syn::ForeignItem::Macro(value) => Self::Macro((*value).ref_into()),
+            syn::ForeignItem::Verbatim(value) => Self::Verbatim((*value).ref_into()),
             _ => unreachable!(),
         }
     }
@@ -1128,11 +1128,11 @@ impl From<&syn::ForeignItem> for ForeignItem {
 impl From<&ForeignItem> for syn::ForeignItem {
     fn from(node: &ForeignItem) -> Self {
         match node {
-            ForeignItem::Fn(value) => syn::ForeignItem::Fn((*value).ref_into()),
-            ForeignItem::Static(value) => syn::ForeignItem::Static((*value).ref_into()),
-            ForeignItem::Type(value) => syn::ForeignItem::Type((*value).ref_into()),
-            ForeignItem::Macro(value) => syn::ForeignItem::Macro((*value).ref_into()),
-            ForeignItem::Verbatim(value) => syn::ForeignItem::Verbatim((*value).ref_into()),
+            ForeignItem::Fn(value) => Self::Fn((*value).ref_into()),
+            ForeignItem::Static(value) => Self::Static((*value).ref_into()),
+            ForeignItem::Type(value) => Self::Type((*value).ref_into()),
+            ForeignItem::Macro(value) => Self::Macro((*value).ref_into()),
+            ForeignItem::Verbatim(value) => Self::Verbatim((*value).ref_into()),
         }
     }
 }
@@ -1160,18 +1160,18 @@ impl From<&syn::GenericArgument> for GenericArgument {
     fn from(node: &syn::GenericArgument) -> Self {
         match node {
             syn::GenericArgument::Lifetime(value) => {
-                GenericArgument::Lifetime((*value).ref_into())
+                Self::Lifetime((*value).ref_into())
             }
-            syn::GenericArgument::Type(value) => GenericArgument::Type((*value).ref_into()),
-            syn::GenericArgument::Const(value) => GenericArgument::Const((*value).ref_into()),
+            syn::GenericArgument::Type(value) => Self::Type((*value).ref_into()),
+            syn::GenericArgument::Const(value) => Self::Const((*value).ref_into()),
             syn::GenericArgument::AssocType(value) => {
-                GenericArgument::AssocType((*value).ref_into())
+                Self::AssocType((*value).ref_into())
             }
             syn::GenericArgument::AssocConst(value) => {
-                GenericArgument::AssocConst((*value).ref_into())
+                Self::AssocConst((*value).ref_into())
             }
             syn::GenericArgument::Constraint(value) => {
-                GenericArgument::Constraint((*value).ref_into())
+                Self::Constraint((*value).ref_into())
             }
             _ => unreachable!(),
         }
@@ -1181,18 +1181,18 @@ impl From<&GenericArgument> for syn::GenericArgument {
     fn from(node: &GenericArgument) -> Self {
         match node {
             GenericArgument::Lifetime(value) => {
-                syn::GenericArgument::Lifetime((*value).ref_into())
+                Self::Lifetime((*value).ref_into())
             }
-            GenericArgument::Type(value) => syn::GenericArgument::Type((*value).ref_into()),
-            GenericArgument::Const(value) => syn::GenericArgument::Const((*value).ref_into()),
+            GenericArgument::Type(value) => Self::Type((*value).ref_into()),
+            GenericArgument::Const(value) => Self::Const((*value).ref_into()),
             GenericArgument::AssocType(value) => {
-                syn::GenericArgument::AssocType((*value).ref_into())
+                Self::AssocType((*value).ref_into())
             }
             GenericArgument::AssocConst(value) => {
-                syn::GenericArgument::AssocConst((*value).ref_into())
+                Self::AssocConst((*value).ref_into())
             }
             GenericArgument::Constraint(value) => {
-                syn::GenericArgument::Constraint((*value).ref_into())
+                Self::Constraint((*value).ref_into())
             }
         }
     }
@@ -1201,18 +1201,18 @@ syn_trait_impl!(syn::GenericParam);
 impl From<&syn::GenericParam> for GenericParam {
     fn from(node: &syn::GenericParam) -> Self {
         match node {
-            syn::GenericParam::Lifetime(value) => GenericParam::Lifetime((*value).ref_into()),
-            syn::GenericParam::Type(value) => GenericParam::Type((*value).ref_into()),
-            syn::GenericParam::Const(value) => GenericParam::Const((*value).ref_into()),
+            syn::GenericParam::Lifetime(value) => Self::Lifetime((*value).ref_into()),
+            syn::GenericParam::Type(value) => Self::Type((*value).ref_into()),
+            syn::GenericParam::Const(value) => Self::Const((*value).ref_into()),
         }
     }
 }
 impl From<&GenericParam> for syn::GenericParam {
     fn from(node: &GenericParam) -> Self {
         match node {
-            GenericParam::Lifetime(value) => syn::GenericParam::Lifetime((*value).ref_into()),
-            GenericParam::Type(value) => syn::GenericParam::Type((*value).ref_into()),
-            GenericParam::Const(value) => syn::GenericParam::Const((*value).ref_into()),
+            GenericParam::Lifetime(value) => Self::Lifetime((*value).ref_into()),
+            GenericParam::Type(value) => Self::Type((*value).ref_into()),
+            GenericParam::Const(value) => Self::Const((*value).ref_into()),
         }
     }
 }
@@ -1220,11 +1220,11 @@ syn_trait_impl!(syn::ImplItem);
 impl From<&syn::ImplItem> for ImplItem {
     fn from(node: &syn::ImplItem) -> Self {
         match node {
-            syn::ImplItem::Const(value) => ImplItem::Const((*value).ref_into()),
-            syn::ImplItem::Fn(value) => ImplItem::Fn((*value).ref_into()),
-            syn::ImplItem::Type(value) => ImplItem::Type((*value).ref_into()),
-            syn::ImplItem::Macro(value) => ImplItem::Macro((*value).ref_into()),
-            syn::ImplItem::Verbatim(value) => ImplItem::Verbatim((*value).ref_into()),
+            syn::ImplItem::Const(value) => Self::Const((*value).ref_into()),
+            syn::ImplItem::Fn(value) => Self::Fn((*value).ref_into()),
+            syn::ImplItem::Type(value) => Self::Type((*value).ref_into()),
+            syn::ImplItem::Macro(value) => Self::Macro((*value).ref_into()),
+            syn::ImplItem::Verbatim(value) => Self::Verbatim((*value).ref_into()),
             _ => unreachable!(),
         }
     }
@@ -1232,11 +1232,11 @@ impl From<&syn::ImplItem> for ImplItem {
 impl From<&ImplItem> for syn::ImplItem {
     fn from(node: &ImplItem) -> Self {
         match node {
-            ImplItem::Const(value) => syn::ImplItem::Const((*value).ref_into()),
-            ImplItem::Fn(value) => syn::ImplItem::Fn((*value).ref_into()),
-            ImplItem::Type(value) => syn::ImplItem::Type((*value).ref_into()),
-            ImplItem::Macro(value) => syn::ImplItem::Macro((*value).ref_into()),
-            ImplItem::Verbatim(value) => syn::ImplItem::Verbatim((*value).ref_into()),
+            ImplItem::Const(value) => Self::Const((*value).ref_into()),
+            ImplItem::Fn(value) => Self::Fn((*value).ref_into()),
+            ImplItem::Type(value) => Self::Type((*value).ref_into()),
+            ImplItem::Macro(value) => Self::Macro((*value).ref_into()),
+            ImplItem::Verbatim(value) => Self::Verbatim((*value).ref_into()),
         }
     }
 }
@@ -1277,22 +1277,22 @@ syn_trait_impl!(syn::Item);
 impl From<&syn::Item> for Item {
     fn from(node: &syn::Item) -> Self {
         match node {
-            syn::Item::Const(value) => Item::Const((*value).ref_into()),
-            syn::Item::Enum(value) => Item::Enum((*value).ref_into()),
-            syn::Item::ExternCrate(value) => Item::ExternCrate((*value).ref_into()),
-            syn::Item::Fn(value) => Item::Fn((*value).ref_into()),
-            syn::Item::ForeignMod(value) => Item::ForeignMod((*value).ref_into()),
-            syn::Item::Impl(value) => Item::Impl((*value).ref_into()),
-            syn::Item::Macro(value) => Item::Macro((*value).ref_into()),
-            syn::Item::Mod(value) => Item::Mod((*value).ref_into()),
-            syn::Item::Static(value) => Item::Static((*value).ref_into()),
-            syn::Item::Struct(value) => Item::Struct((*value).ref_into()),
-            syn::Item::Trait(value) => Item::Trait((*value).ref_into()),
-            syn::Item::TraitAlias(value) => Item::TraitAlias((*value).ref_into()),
-            syn::Item::Type(value) => Item::Type((*value).ref_into()),
-            syn::Item::Union(value) => Item::Union((*value).ref_into()),
-            syn::Item::Use(value) => Item::Use((*value).ref_into()),
-            syn::Item::Verbatim(value) => Item::Verbatim((*value).ref_into()),
+            syn::Item::Const(value) => Self::Const((*value).ref_into()),
+            syn::Item::Enum(value) => Self::Enum((*value).ref_into()),
+            syn::Item::ExternCrate(value) => Self::ExternCrate((*value).ref_into()),
+            syn::Item::Fn(value) => Self::Fn((*value).ref_into()),
+            syn::Item::ForeignMod(value) => Self::ForeignMod((*value).ref_into()),
+            syn::Item::Impl(value) => Self::Impl((*value).ref_into()),
+            syn::Item::Macro(value) => Self::Macro((*value).ref_into()),
+            syn::Item::Mod(value) => Self::Mod((*value).ref_into()),
+            syn::Item::Static(value) => Self::Static((*value).ref_into()),
+            syn::Item::Struct(value) => Self::Struct((*value).ref_into()),
+            syn::Item::Trait(value) => Self::Trait((*value).ref_into()),
+            syn::Item::TraitAlias(value) => Self::TraitAlias((*value).ref_into()),
+            syn::Item::Type(value) => Self::Type((*value).ref_into()),
+            syn::Item::Union(value) => Self::Union((*value).ref_into()),
+            syn::Item::Use(value) => Self::Use((*value).ref_into()),
+            syn::Item::Verbatim(value) => Self::Verbatim((*value).ref_into()),
             _ => unreachable!(),
         }
     }
@@ -1300,22 +1300,22 @@ impl From<&syn::Item> for Item {
 impl From<&Item> for syn::Item {
     fn from(node: &Item) -> Self {
         match node {
-            Item::Const(value) => syn::Item::Const((*value).ref_into()),
-            Item::Enum(value) => syn::Item::Enum((*value).ref_into()),
-            Item::ExternCrate(value) => syn::Item::ExternCrate((*value).ref_into()),
-            Item::Fn(value) => syn::Item::Fn((*value).ref_into()),
-            Item::ForeignMod(value) => syn::Item::ForeignMod((*value).ref_into()),
-            Item::Impl(value) => syn::Item::Impl((*value).ref_into()),
-            Item::Macro(value) => syn::Item::Macro((*value).ref_into()),
-            Item::Mod(value) => syn::Item::Mod((*value).ref_into()),
-            Item::Static(value) => syn::Item::Static((*value).ref_into()),
-            Item::Struct(value) => syn::Item::Struct((*value).ref_into()),
-            Item::Trait(value) => syn::Item::Trait((*value).ref_into()),
-            Item::TraitAlias(value) => syn::Item::TraitAlias((*value).ref_into()),
-            Item::Type(value) => syn::Item::Type((*value).ref_into()),
-            Item::Union(value) => syn::Item::Union((*value).ref_into()),
-            Item::Use(value) => syn::Item::Use((*value).ref_into()),
-            Item::Verbatim(value) => syn::Item::Verbatim((*value).ref_into()),
+            Item::Const(value) => Self::Const((*value).ref_into()),
+            Item::Enum(value) => Self::Enum((*value).ref_into()),
+            Item::ExternCrate(value) => Self::ExternCrate((*value).ref_into()),
+            Item::Fn(value) => Self::Fn((*value).ref_into()),
+            Item::ForeignMod(value) => Self::ForeignMod((*value).ref_into()),
+            Item::Impl(value) => Self::Impl((*value).ref_into()),
+            Item::Macro(value) => Self::Macro((*value).ref_into()),
+            Item::Mod(value) => Self::Mod((*value).ref_into()),
+            Item::Static(value) => Self::Static((*value).ref_into()),
+            Item::Struct(value) => Self::Struct((*value).ref_into()),
+            Item::Trait(value) => Self::Trait((*value).ref_into()),
+            Item::TraitAlias(value) => Self::TraitAlias((*value).ref_into()),
+            Item::Type(value) => Self::Type((*value).ref_into()),
+            Item::Union(value) => Self::Union((*value).ref_into()),
+            Item::Use(value) => Self::Use((*value).ref_into()),
+            Item::Verbatim(value) => Self::Verbatim((*value).ref_into()),
         }
     }
 }
@@ -1594,15 +1594,15 @@ syn_trait_impl!(syn::Lit);
 impl From<&syn::Lit> for Lit {
     fn from(node: &syn::Lit) -> Self {
         match node {
-            syn::Lit::Str(value) => Lit::Str((*value).ref_into()),
-            syn::Lit::ByteStr(value) => Lit::ByteStr((*value).ref_into()),
-            syn::Lit::CStr(value) => Lit::CStr((*value).ref_into()),
-            syn::Lit::Byte(value) => Lit::Byte((*value).ref_into()),
-            syn::Lit::Char(value) => Lit::Char((*value).ref_into()),
-            syn::Lit::Int(value) => Lit::Int((*value).ref_into()),
-            syn::Lit::Float(value) => Lit::Float((*value).ref_into()),
-            syn::Lit::Bool(value) => Lit::Bool((*value).ref_into()),
-            syn::Lit::Verbatim(value) => Lit::Verbatim((*value).ref_into()),
+            syn::Lit::Str(value) => Self::Str((*value).ref_into()),
+            syn::Lit::ByteStr(value) => Self::ByteStr((*value).ref_into()),
+            syn::Lit::CStr(value) => Self::CStr((*value).ref_into()),
+            syn::Lit::Byte(value) => Self::Byte((*value).ref_into()),
+            syn::Lit::Char(value) => Self::Char((*value).ref_into()),
+            syn::Lit::Int(value) => Self::Int((*value).ref_into()),
+            syn::Lit::Float(value) => Self::Float((*value).ref_into()),
+            syn::Lit::Bool(value) => Self::Bool((*value).ref_into()),
+            syn::Lit::Verbatim(value) => Self::Verbatim((*value).ref_into()),
             _ => unreachable!(),
         }
     }
@@ -1610,15 +1610,15 @@ impl From<&syn::Lit> for Lit {
 impl From<&Lit> for syn::Lit {
     fn from(node: &Lit) -> Self {
         match node {
-            Lit::Str(value) => syn::Lit::Str((*value).ref_into()),
-            Lit::ByteStr(value) => syn::Lit::ByteStr((*value).ref_into()),
-            Lit::CStr(value) => syn::Lit::CStr((*value).ref_into()),
-            Lit::Byte(value) => syn::Lit::Byte((*value).ref_into()),
-            Lit::Char(value) => syn::Lit::Char((*value).ref_into()),
-            Lit::Int(value) => syn::Lit::Int((*value).ref_into()),
-            Lit::Float(value) => syn::Lit::Float((*value).ref_into()),
-            Lit::Bool(value) => syn::Lit::Bool((*value).ref_into()),
-            Lit::Verbatim(value) => syn::Lit::Verbatim((*value).ref_into()),
+            Lit::Str(value) => Self::Str((*value).ref_into()),
+            Lit::ByteStr(value) => Self::ByteStr((*value).ref_into()),
+            Lit::CStr(value) => Self::CStr((*value).ref_into()),
+            Lit::Byte(value) => Self::Byte((*value).ref_into()),
+            Lit::Char(value) => Self::Char((*value).ref_into()),
+            Lit::Int(value) => Self::Int((*value).ref_into()),
+            Lit::Float(value) => Self::Float((*value).ref_into()),
+            Lit::Bool(value) => Self::Bool((*value).ref_into()),
+            Lit::Verbatim(value) => Self::Verbatim((*value).ref_into()),
         }
     }
 }
@@ -1678,18 +1678,18 @@ syn_trait_impl!(syn::MacroDelimiter);
 impl From<&syn::MacroDelimiter> for MacroDelimiter {
     fn from(node: &syn::MacroDelimiter) -> Self {
         match node {
-            syn::MacroDelimiter::Paren(..) => MacroDelimiter::Paren,
-            syn::MacroDelimiter::Brace(..) => MacroDelimiter::Brace,
-            syn::MacroDelimiter::Bracket(..) => MacroDelimiter::Bracket,
+            syn::MacroDelimiter::Paren(..) => Self::Paren,
+            syn::MacroDelimiter::Brace(..) => Self::Brace,
+            syn::MacroDelimiter::Bracket(..) => Self::Bracket,
         }
     }
 }
 impl From<&MacroDelimiter> for syn::MacroDelimiter {
     fn from(node: &MacroDelimiter) -> Self {
         match node {
-            MacroDelimiter::Paren => syn::MacroDelimiter::Paren(default()),
-            MacroDelimiter::Brace => syn::MacroDelimiter::Brace(default()),
-            MacroDelimiter::Bracket => syn::MacroDelimiter::Bracket(default()),
+            MacroDelimiter::Paren => Self::Paren(default()),
+            MacroDelimiter::Brace => Self::Brace(default()),
+            MacroDelimiter::Bracket => Self::Bracket(default()),
         }
     }
 }
@@ -1697,16 +1697,16 @@ syn_trait_impl!(syn::Member);
 impl From<&syn::Member> for Member {
     fn from(node: &syn::Member) -> Self {
         match node {
-            syn::Member::Named(value) => Member::Named((*value).ref_into()),
-            syn::Member::Unnamed(value) => Member::Unnamed((*value).ref_into()),
+            syn::Member::Named(value) => Self::Named((*value).ref_into()),
+            syn::Member::Unnamed(value) => Self::Unnamed((*value).ref_into()),
         }
     }
 }
 impl From<&Member> for syn::Member {
     fn from(node: &Member) -> Self {
         match node {
-            Member::Named(value) => syn::Member::Named((*value).ref_into()),
-            Member::Unnamed(value) => syn::Member::Unnamed((*value).ref_into()),
+            Member::Named(value) => Self::Named((*value).ref_into()),
+            Member::Unnamed(value) => Self::Unnamed((*value).ref_into()),
         }
     }
 }
@@ -1714,18 +1714,18 @@ syn_trait_impl!(syn::Meta);
 impl From<&syn::Meta> for Meta {
     fn from(node: &syn::Meta) -> Self {
         match node {
-            syn::Meta::Path(value) => Meta::Path((*value).ref_into()),
-            syn::Meta::List(value) => Meta::List((*value).ref_into()),
-            syn::Meta::NameValue(value) => Meta::NameValue((*value).ref_into()),
+            syn::Meta::Path(value) => Self::Path((*value).ref_into()),
+            syn::Meta::List(value) => Self::List((*value).ref_into()),
+            syn::Meta::NameValue(value) => Self::NameValue((*value).ref_into()),
         }
     }
 }
 impl From<&Meta> for syn::Meta {
     fn from(node: &Meta) -> Self {
         match node {
-            Meta::Path(value) => syn::Meta::Path((*value).ref_into()),
-            Meta::List(value) => syn::Meta::List((*value).ref_into()),
-            Meta::NameValue(value) => syn::Meta::NameValue((*value).ref_into()),
+            Meta::Path(value) => Self::Path((*value).ref_into()),
+            Meta::List(value) => Self::List((*value).ref_into()),
+            Meta::NameValue(value) => Self::NameValue((*value).ref_into()),
         }
     }
 }
@@ -1788,23 +1788,23 @@ syn_trait_impl!(syn::Pat);
 impl From<&syn::Pat> for Pat {
     fn from(node: &syn::Pat) -> Self {
         match node {
-            syn::Pat::Const(value) => Pat::Const((*value).ref_into()),
-            syn::Pat::Ident(value) => Pat::Ident((*value).ref_into()),
-            syn::Pat::Lit(value) => Pat::Lit((*value).ref_into()),
-            syn::Pat::Macro(value) => Pat::Macro((*value).ref_into()),
-            syn::Pat::Or(value) => Pat::Or((*value).ref_into()),
-            syn::Pat::Paren(value) => Pat::Paren((*value).ref_into()),
-            syn::Pat::Path(value) => Pat::Path((*value).ref_into()),
-            syn::Pat::Range(value) => Pat::Range((*value).ref_into()),
-            syn::Pat::Reference(value) => Pat::Reference((*value).ref_into()),
-            syn::Pat::Rest(value) => Pat::Rest((*value).ref_into()),
-            syn::Pat::Slice(value) => Pat::Slice((*value).ref_into()),
-            syn::Pat::Struct(value) => Pat::Struct((*value).ref_into()),
-            syn::Pat::Tuple(value) => Pat::Tuple((*value).ref_into()),
-            syn::Pat::TupleStruct(value) => Pat::TupleStruct((*value).ref_into()),
-            syn::Pat::Type(value) => Pat::Type((*value).ref_into()),
-            syn::Pat::Verbatim(value) => Pat::Verbatim((*value).ref_into()),
-            syn::Pat::Wild(value) => Pat::Wild((*value).ref_into()),
+            syn::Pat::Const(value) => Self::Const((*value).ref_into()),
+            syn::Pat::Ident(value) => Self::Ident((*value).ref_into()),
+            syn::Pat::Lit(value) => Self::Lit((*value).ref_into()),
+            syn::Pat::Macro(value) => Self::Macro((*value).ref_into()),
+            syn::Pat::Or(value) => Self::Or((*value).ref_into()),
+            syn::Pat::Paren(value) => Self::Paren((*value).ref_into()),
+            syn::Pat::Path(value) => Self::Path((*value).ref_into()),
+            syn::Pat::Range(value) => Self::Range((*value).ref_into()),
+            syn::Pat::Reference(value) => Self::Reference((*value).ref_into()),
+            syn::Pat::Rest(value) => Self::Rest((*value).ref_into()),
+            syn::Pat::Slice(value) => Self::Slice((*value).ref_into()),
+            syn::Pat::Struct(value) => Self::Struct((*value).ref_into()),
+            syn::Pat::Tuple(value) => Self::Tuple((*value).ref_into()),
+            syn::Pat::TupleStruct(value) => Self::TupleStruct((*value).ref_into()),
+            syn::Pat::Type(value) => Self::Type((*value).ref_into()),
+            syn::Pat::Verbatim(value) => Self::Verbatim((*value).ref_into()),
+            syn::Pat::Wild(value) => Self::Wild((*value).ref_into()),
             _ => unreachable!(),
         }
     }
@@ -1812,23 +1812,23 @@ impl From<&syn::Pat> for Pat {
 impl From<&Pat> for syn::Pat {
     fn from(node: &Pat) -> Self {
         match node {
-            Pat::Const(value) => syn::Pat::Const((*value).ref_into()),
-            Pat::Ident(value) => syn::Pat::Ident((*value).ref_into()),
-            Pat::Lit(value) => syn::Pat::Lit((*value).ref_into()),
-            Pat::Macro(value) => syn::Pat::Macro((*value).ref_into()),
-            Pat::Or(value) => syn::Pat::Or((*value).ref_into()),
-            Pat::Paren(value) => syn::Pat::Paren((*value).ref_into()),
-            Pat::Path(value) => syn::Pat::Path((*value).ref_into()),
-            Pat::Range(value) => syn::Pat::Range((*value).ref_into()),
-            Pat::Reference(value) => syn::Pat::Reference((*value).ref_into()),
-            Pat::Rest(value) => syn::Pat::Rest((*value).ref_into()),
-            Pat::Slice(value) => syn::Pat::Slice((*value).ref_into()),
-            Pat::Struct(value) => syn::Pat::Struct((*value).ref_into()),
-            Pat::Tuple(value) => syn::Pat::Tuple((*value).ref_into()),
-            Pat::TupleStruct(value) => syn::Pat::TupleStruct((*value).ref_into()),
-            Pat::Type(value) => syn::Pat::Type((*value).ref_into()),
-            Pat::Verbatim(value) => syn::Pat::Verbatim((*value).ref_into()),
-            Pat::Wild(value) => syn::Pat::Wild((*value).ref_into()),
+            Pat::Const(value) => Self::Const((*value).ref_into()),
+            Pat::Ident(value) => Self::Ident((*value).ref_into()),
+            Pat::Lit(value) => Self::Lit((*value).ref_into()),
+            Pat::Macro(value) => Self::Macro((*value).ref_into()),
+            Pat::Or(value) => Self::Or((*value).ref_into()),
+            Pat::Paren(value) => Self::Paren((*value).ref_into()),
+            Pat::Path(value) => Self::Path((*value).ref_into()),
+            Pat::Range(value) => Self::Range((*value).ref_into()),
+            Pat::Reference(value) => Self::Reference((*value).ref_into()),
+            Pat::Rest(value) => Self::Rest((*value).ref_into()),
+            Pat::Slice(value) => Self::Slice((*value).ref_into()),
+            Pat::Struct(value) => Self::Struct((*value).ref_into()),
+            Pat::Tuple(value) => Self::Tuple((*value).ref_into()),
+            Pat::TupleStruct(value) => Self::TupleStruct((*value).ref_into()),
+            Pat::Type(value) => Self::Type((*value).ref_into()),
+            Pat::Verbatim(value) => Self::Verbatim((*value).ref_into()),
+            Pat::Wild(value) => Self::Wild((*value).ref_into()),
         }
     }
 }
@@ -2067,12 +2067,12 @@ syn_trait_impl!(syn::PathArguments);
 impl From<&syn::PathArguments> for PathArguments {
     fn from(node: &syn::PathArguments) -> Self {
         match node {
-            syn::PathArguments::None => PathArguments::None,
+            syn::PathArguments::None => Self::None,
             syn::PathArguments::AngleBracketed(value) => {
-                PathArguments::AngleBracketed((*value).ref_into())
+                Self::AngleBracketed((*value).ref_into())
             }
             syn::PathArguments::Parenthesized(value) => {
-                PathArguments::Parenthesized((*value).ref_into())
+                Self::Parenthesized((*value).ref_into())
             }
         }
     }
@@ -2080,12 +2080,12 @@ impl From<&syn::PathArguments> for PathArguments {
 impl From<&PathArguments> for syn::PathArguments {
     fn from(node: &PathArguments) -> Self {
         match node {
-            PathArguments::None => syn::PathArguments::None,
+            PathArguments::None => Self::None,
             PathArguments::AngleBracketed(value) => {
-                syn::PathArguments::AngleBracketed((*value).ref_into())
+                Self::AngleBracketed((*value).ref_into())
             }
             PathArguments::Parenthesized(value) => {
-                syn::PathArguments::Parenthesized((*value).ref_into())
+                Self::Parenthesized((*value).ref_into())
             }
         }
     }
@@ -2190,16 +2190,16 @@ syn_trait_impl!(syn::RangeLimits);
 impl From<&syn::RangeLimits> for RangeLimits {
     fn from(node: &syn::RangeLimits) -> Self {
         match node {
-            syn::RangeLimits::HalfOpen(..) => RangeLimits::HalfOpen,
-            syn::RangeLimits::Closed(..) => RangeLimits::Closed,
+            syn::RangeLimits::HalfOpen(..) => Self::HalfOpen,
+            syn::RangeLimits::Closed(..) => Self::Closed,
         }
     }
 }
 impl From<&RangeLimits> for syn::RangeLimits {
     fn from(node: &RangeLimits) -> Self {
         match node {
-            RangeLimits::HalfOpen => syn::RangeLimits::HalfOpen(default()),
-            RangeLimits::Closed => syn::RangeLimits::Closed(default()),
+            RangeLimits::HalfOpen => Self::HalfOpen(default()),
+            RangeLimits::Closed => Self::Closed(default()),
         }
     }
 }
@@ -2207,8 +2207,8 @@ syn_trait_impl!(syn::StaticMutability);
 impl From<&syn::StaticMutability> for StaticMutability {
     fn from(node: &syn::StaticMutability) -> Self {
         match node {
-            syn::StaticMutability::Mut(..) => StaticMutability::Mut,
-            syn::StaticMutability::None => StaticMutability::None,
+            syn::StaticMutability::Mut(..) => Self::Mut,
+            syn::StaticMutability::None => Self::None,
             _ => unreachable!(),
         }
     }
@@ -2216,8 +2216,8 @@ impl From<&syn::StaticMutability> for StaticMutability {
 impl From<&StaticMutability> for syn::StaticMutability {
     fn from(node: &StaticMutability) -> Self {
         match node {
-            StaticMutability::Mut => syn::StaticMutability::Mut(default()),
-            StaticMutability::None => syn::StaticMutability::None,
+            StaticMutability::Mut => Self::Mut(default()),
+            StaticMutability::None => Self::None,
         }
     }
 }
@@ -2225,22 +2225,22 @@ syn_trait_impl!(syn::Stmt);
 impl From<&syn::Stmt> for Stmt {
     fn from(node: &syn::Stmt) -> Self {
         match node {
-            syn::Stmt::Local(value) => Stmt::Local((*value).ref_into()),
-            syn::Stmt::Item(value) => Stmt::Item((*value).ref_into()),
-            syn::Stmt::Expr(value, token) => Stmt::Expr((*value).ref_into(), (*token).is_some()),
-            syn::Stmt::Macro(value) => Stmt::Macro((*value).ref_into()),
+            syn::Stmt::Local(value) => Self::Local((*value).ref_into()),
+            syn::Stmt::Item(value) => Self::Item((*value).ref_into()),
+            syn::Stmt::Expr(value, token) => Self::Expr((*value).ref_into(), (*token).is_some()),
+            syn::Stmt::Macro(value) => Self::Macro((*value).ref_into()),
         }
     }
 }
 impl From<&Stmt> for syn::Stmt {
     fn from(node: &Stmt) -> Self {
         match node {
-            Stmt::Local(value) => syn::Stmt::Local((*value).ref_into()),
-            Stmt::Item(value) => syn::Stmt::Item((*value).ref_into()),
+            Stmt::Local(value) => Self::Local((*value).ref_into()),
+            Stmt::Item(value) => Self::Item((*value).ref_into()),
             Stmt::Expr(value, token) => {
-                syn::Stmt::Expr((*value).ref_into(), default_or_none(*token))
+                Self::Expr((*value).ref_into(), default_or_none(*token))
             }
-            Stmt::Macro(value) => syn::Stmt::Macro((*value).ref_into()),
+            Stmt::Macro(value) => Self::Macro((*value).ref_into()),
         }
     }
 }
@@ -2267,11 +2267,11 @@ syn_trait_impl!(syn::TraitItem);
 impl From<&syn::TraitItem> for TraitItem {
     fn from(node: &syn::TraitItem) -> Self {
         match node {
-            syn::TraitItem::Const(value) => TraitItem::Const((*value).ref_into()),
-            syn::TraitItem::Fn(value) => TraitItem::Fn((*value).ref_into()),
-            syn::TraitItem::Type(value) => TraitItem::Type((*value).ref_into()),
-            syn::TraitItem::Macro(value) => TraitItem::Macro((*value).ref_into()),
-            syn::TraitItem::Verbatim(value) => TraitItem::Verbatim((*value).ref_into()),
+            syn::TraitItem::Const(value) => Self::Const((*value).ref_into()),
+            syn::TraitItem::Fn(value) => Self::Fn((*value).ref_into()),
+            syn::TraitItem::Type(value) => Self::Type((*value).ref_into()),
+            syn::TraitItem::Macro(value) => Self::Macro((*value).ref_into()),
+            syn::TraitItem::Verbatim(value) => Self::Verbatim((*value).ref_into()),
             _ => unreachable!(),
         }
     }
@@ -2279,11 +2279,11 @@ impl From<&syn::TraitItem> for TraitItem {
 impl From<&TraitItem> for syn::TraitItem {
     fn from(node: &TraitItem) -> Self {
         match node {
-            TraitItem::Const(value) => syn::TraitItem::Const((*value).ref_into()),
-            TraitItem::Fn(value) => syn::TraitItem::Fn((*value).ref_into()),
-            TraitItem::Type(value) => syn::TraitItem::Type((*value).ref_into()),
-            TraitItem::Macro(value) => syn::TraitItem::Macro((*value).ref_into()),
-            TraitItem::Verbatim(value) => syn::TraitItem::Verbatim((*value).ref_into()),
+            TraitItem::Const(value) => Self::Const((*value).ref_into()),
+            TraitItem::Fn(value) => Self::Fn((*value).ref_into()),
+            TraitItem::Type(value) => Self::Type((*value).ref_into()),
+            TraitItem::Macro(value) => Self::Macro((*value).ref_into()),
+            TraitItem::Verbatim(value) => Self::Verbatim((*value).ref_into()),
         }
     }
 }
@@ -2310,21 +2310,21 @@ syn_trait_impl!(syn::Type);
 impl From<&syn::Type> for Type {
     fn from(node: &syn::Type) -> Self {
         match node {
-            syn::Type::Array(value) => Type::Array((*value).ref_into()),
-            syn::Type::FnPtr(value) => Type::FnPtr((*value).ref_into()),
-            syn::Type::Group(value) => Type::Group((*value).ref_into()),
-            syn::Type::ImplTrait(value) => Type::ImplTrait((*value).ref_into()),
-            syn::Type::Infer(..) => Type::Infer,
-            syn::Type::Macro(value) => Type::Macro((*value).ref_into()),
-            syn::Type::Never(..) => Type::Never,
-            syn::Type::Paren(value) => Type::Paren((*value).ref_into()),
-            syn::Type::Path(value) => Type::Path((*value).ref_into()),
-            syn::Type::Ptr(value) => Type::Ptr((*value).ref_into()),
-            syn::Type::Reference(value) => Type::Reference((*value).ref_into()),
-            syn::Type::Slice(value) => Type::Slice((*value).ref_into()),
-            syn::Type::TraitObject(value) => Type::TraitObject((*value).ref_into()),
-            syn::Type::Tuple(value) => Type::Tuple((*value).ref_into()),
-            syn::Type::Verbatim(value) => Type::Verbatim((*value).ref_into()),
+            syn::Type::Array(value) => Self::Array((*value).ref_into()),
+            syn::Type::FnPtr(value) => Self::FnPtr((*value).ref_into()),
+            syn::Type::Group(value) => Self::Group((*value).ref_into()),
+            syn::Type::ImplTrait(value) => Self::ImplTrait((*value).ref_into()),
+            syn::Type::Infer(..) => Self::Infer,
+            syn::Type::Macro(value) => Self::Macro((*value).ref_into()),
+            syn::Type::Never(..) => Self::Never,
+            syn::Type::Paren(value) => Self::Paren((*value).ref_into()),
+            syn::Type::Path(value) => Self::Path((*value).ref_into()),
+            syn::Type::Ptr(value) => Self::Ptr((*value).ref_into()),
+            syn::Type::Reference(value) => Self::Reference((*value).ref_into()),
+            syn::Type::Slice(value) => Self::Slice((*value).ref_into()),
+            syn::Type::TraitObject(value) => Self::TraitObject((*value).ref_into()),
+            syn::Type::Tuple(value) => Self::Tuple((*value).ref_into()),
+            syn::Type::Verbatim(value) => Self::Verbatim((*value).ref_into()),
             _ => unreachable!(),
         }
     }
@@ -2332,31 +2332,31 @@ impl From<&syn::Type> for Type {
 impl From<&Type> for syn::Type {
     fn from(node: &Type) -> Self {
         match node {
-            Type::Array(value) => syn::Type::Array((*value).ref_into()),
-            Type::FnPtr(value) => syn::Type::FnPtr((*value).ref_into()),
-            Type::Group(value) => syn::Type::Group((*value).ref_into()),
-            Type::ImplTrait(value) => syn::Type::ImplTrait((*value).ref_into()),
+            Type::Array(value) => Self::Array((*value).ref_into()),
+            Type::FnPtr(value) => Self::FnPtr((*value).ref_into()),
+            Type::Group(value) => Self::Group((*value).ref_into()),
+            Type::ImplTrait(value) => Self::ImplTrait((*value).ref_into()),
             Type::Infer => {
-                syn::Type::Infer(syn::TypeInfer {
+                Self::Infer(syn::TypeInfer {
                     attrs: default(),
                     underscore_token: default(),
                 })
             }
-            Type::Macro(value) => syn::Type::Macro((*value).ref_into()),
+            Type::Macro(value) => Self::Macro((*value).ref_into()),
             Type::Never => {
-                syn::Type::Never(syn::TypeNever {
+                Self::Never(syn::TypeNever {
                     attrs: default(),
                     bang_token: default(),
                 })
             }
-            Type::Paren(value) => syn::Type::Paren((*value).ref_into()),
-            Type::Path(value) => syn::Type::Path((*value).ref_into()),
-            Type::Ptr(value) => syn::Type::Ptr((*value).ref_into()),
-            Type::Reference(value) => syn::Type::Reference((*value).ref_into()),
-            Type::Slice(value) => syn::Type::Slice((*value).ref_into()),
-            Type::TraitObject(value) => syn::Type::TraitObject((*value).ref_into()),
-            Type::Tuple(value) => syn::Type::Tuple((*value).ref_into()),
-            Type::Verbatim(value) => syn::Type::Verbatim((*value).ref_into()),
+            Type::Paren(value) => Self::Paren((*value).ref_into()),
+            Type::Path(value) => Self::Path((*value).ref_into()),
+            Type::Ptr(value) => Self::Ptr((*value).ref_into()),
+            Type::Reference(value) => Self::Reference((*value).ref_into()),
+            Type::Slice(value) => Self::Slice((*value).ref_into()),
+            Type::TraitObject(value) => Self::TraitObject((*value).ref_into()),
+            Type::Tuple(value) => Self::Tuple((*value).ref_into()),
+            Type::Verbatim(value) => Self::Verbatim((*value).ref_into()),
         }
     }
 }
@@ -2438,15 +2438,15 @@ syn_trait_impl!(syn::TypeParamBound);
 impl From<&syn::TypeParamBound> for TypeParamBound {
     fn from(node: &syn::TypeParamBound) -> Self {
         match node {
-            syn::TypeParamBound::Trait(value) => TypeParamBound::Trait((*value).ref_into()),
+            syn::TypeParamBound::Trait(value) => Self::Trait((*value).ref_into()),
             syn::TypeParamBound::Lifetime(value) => {
-                TypeParamBound::Lifetime((*value).ref_into())
+                Self::Lifetime((*value).ref_into())
             }
             syn::TypeParamBound::PreciseCapture(value) => {
-                TypeParamBound::PreciseCapture((*value).ref_into())
+                Self::PreciseCapture((*value).ref_into())
             }
             syn::TypeParamBound::Verbatim(value) => {
-                TypeParamBound::Verbatim((*value).ref_into())
+                Self::Verbatim((*value).ref_into())
             }
             _ => unreachable!(),
         }
@@ -2455,15 +2455,15 @@ impl From<&syn::TypeParamBound> for TypeParamBound {
 impl From<&TypeParamBound> for syn::TypeParamBound {
     fn from(node: &TypeParamBound) -> Self {
         match node {
-            TypeParamBound::Trait(value) => syn::TypeParamBound::Trait((*value).ref_into()),
+            TypeParamBound::Trait(value) => Self::Trait((*value).ref_into()),
             TypeParamBound::Lifetime(value) => {
-                syn::TypeParamBound::Lifetime((*value).ref_into())
+                Self::Lifetime((*value).ref_into())
             }
             TypeParamBound::PreciseCapture(value) => {
-                syn::TypeParamBound::PreciseCapture((*value).ref_into())
+                Self::PreciseCapture((*value).ref_into())
             }
             TypeParamBound::Verbatim(value) => {
-                syn::TypeParamBound::Verbatim((*value).ref_into())
+                Self::Verbatim((*value).ref_into())
             }
         }
     }
@@ -2586,9 +2586,9 @@ syn_trait_impl!(syn::UnOp);
 impl From<&syn::UnOp> for UnOp {
     fn from(node: &syn::UnOp) -> Self {
         match node {
-            syn::UnOp::Deref(..) => UnOp::Deref,
-            syn::UnOp::Not(..) => UnOp::Not,
-            syn::UnOp::Neg(..) => UnOp::Neg,
+            syn::UnOp::Deref(..) => Self::Deref,
+            syn::UnOp::Not(..) => Self::Not,
+            syn::UnOp::Neg(..) => Self::Neg,
             _ => unreachable!(),
         }
     }
@@ -2596,9 +2596,9 @@ impl From<&syn::UnOp> for UnOp {
 impl From<&UnOp> for syn::UnOp {
     fn from(node: &UnOp) -> Self {
         match node {
-            UnOp::Deref => syn::UnOp::Deref(default()),
-            UnOp::Not => syn::UnOp::Not(default()),
-            UnOp::Neg => syn::UnOp::Neg(default()),
+            UnOp::Deref => Self::Deref(default()),
+            UnOp::Not => Self::Not(default()),
+            UnOp::Neg => Self::Neg(default()),
         }
     }
 }
@@ -2673,26 +2673,26 @@ syn_trait_impl!(syn::UseTree);
 impl From<&syn::UseTree> for UseTree {
     fn from(node: &syn::UseTree) -> Self {
         match node {
-            syn::UseTree::Path(value) => UseTree::Path((*value).ref_into()),
-            syn::UseTree::Name(value) => UseTree::Name((*value).ref_into()),
-            syn::UseTree::Rename(value) => UseTree::Rename((*value).ref_into()),
-            syn::UseTree::Glob(..) => UseTree::Glob,
-            syn::UseTree::Group(value) => UseTree::Group((*value).ref_into()),
+            syn::UseTree::Path(value) => Self::Path((*value).ref_into()),
+            syn::UseTree::Name(value) => Self::Name((*value).ref_into()),
+            syn::UseTree::Rename(value) => Self::Rename((*value).ref_into()),
+            syn::UseTree::Glob(..) => Self::Glob,
+            syn::UseTree::Group(value) => Self::Group((*value).ref_into()),
         }
     }
 }
 impl From<&UseTree> for syn::UseTree {
     fn from(node: &UseTree) -> Self {
         match node {
-            UseTree::Path(value) => syn::UseTree::Path((*value).ref_into()),
-            UseTree::Name(value) => syn::UseTree::Name((*value).ref_into()),
-            UseTree::Rename(value) => syn::UseTree::Rename((*value).ref_into()),
+            UseTree::Path(value) => Self::Path((*value).ref_into()),
+            UseTree::Name(value) => Self::Name((*value).ref_into()),
+            UseTree::Rename(value) => Self::Rename((*value).ref_into()),
             UseTree::Glob => {
-                syn::UseTree::Glob(syn::UseGlob {
+                Self::Glob(syn::UseGlob {
                     star_token: default(),
                 })
             }
-            UseTree::Group(value) => syn::UseTree::Group((*value).ref_into()),
+            UseTree::Group(value) => Self::Group((*value).ref_into()),
         }
     }
 }
@@ -2760,18 +2760,18 @@ syn_trait_impl!(syn::Visibility);
 impl From<&syn::Visibility> for Visibility {
     fn from(node: &syn::Visibility) -> Self {
         match node {
-            syn::Visibility::Public(..) => Visibility::Public,
-            syn::Visibility::Restricted(value) => Visibility::Restricted((*value).ref_into()),
-            syn::Visibility::Inherited => Visibility::Inherited,
+            syn::Visibility::Public(..) => Self::Public,
+            syn::Visibility::Restricted(value) => Self::Restricted((*value).ref_into()),
+            syn::Visibility::Inherited => Self::Inherited,
         }
     }
 }
 impl From<&Visibility> for syn::Visibility {
     fn from(node: &Visibility) -> Self {
         match node {
-            Visibility::Public => syn::Visibility::Public(default()),
-            Visibility::Restricted(value) => syn::Visibility::Restricted((*value).ref_into()),
-            Visibility::Inherited => syn::Visibility::Inherited,
+            Visibility::Public => Self::Public(default()),
+            Visibility::Restricted(value) => Self::Restricted((*value).ref_into()),
+            Visibility::Inherited => Self::Inherited,
         }
     }
 }
@@ -2796,9 +2796,9 @@ impl From<&syn::WherePredicate> for WherePredicate {
     fn from(node: &syn::WherePredicate) -> Self {
         match node {
             syn::WherePredicate::Lifetime(value) => {
-                WherePredicate::Lifetime((*value).ref_into())
+                Self::Lifetime((*value).ref_into())
             }
-            syn::WherePredicate::Type(value) => WherePredicate::Type((*value).ref_into()),
+            syn::WherePredicate::Type(value) => Self::Type((*value).ref_into()),
             _ => unreachable!(),
         }
     }
@@ -2807,9 +2807,9 @@ impl From<&WherePredicate> for syn::WherePredicate {
     fn from(node: &WherePredicate) -> Self {
         match node {
             WherePredicate::Lifetime(value) => {
-                syn::WherePredicate::Lifetime((*value).ref_into())
+                Self::Lifetime((*value).ref_into())
             }
-            WherePredicate::Type(value) => syn::WherePredicate::Type((*value).ref_into()),
+            WherePredicate::Type(value) => Self::Type((*value).ref_into()),
         }
     }
 }

@@ -25,10 +25,10 @@ pub struct Dotenvy {
 
 impl Tool for Dotenvy {
     fn run(self) -> ExitCode {
-        let loaded = match &self.file {
-            Some(file) => ::dotenvy::from_filename(file),
-            None => ::dotenvy::dotenv(),
-        };
+        let loaded = self
+            .file
+            .as_ref()
+            .map_or_else(::dotenvy::dotenv, ::dotenvy::from_filename);
         if let Err(error) = loaded {
             eprintln!(
                 "Error: {:?}",

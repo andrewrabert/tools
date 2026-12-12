@@ -77,7 +77,7 @@ impl TryFrom<Archive> for Config {
             ),
             (None, None) => Placement::BesideSource,
         };
-        Ok(Config {
+        Ok(Self {
             sources,
             format: args.format,
             speed: if args.fast { Speed::Fast } else { Speed::Best },

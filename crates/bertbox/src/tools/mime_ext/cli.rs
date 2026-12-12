@@ -47,7 +47,7 @@ impl From<MimeExt> for Config {
             } => Mode::Fix { force: true },
             ModeArgs { .. } => Mode::List,
         };
-        Config {
+        Self {
             roots: args.paths,
             mode,
         }

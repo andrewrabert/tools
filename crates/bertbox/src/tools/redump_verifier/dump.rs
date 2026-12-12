@@ -73,7 +73,7 @@ impl Dump {
         let name = utf8_name(path)?.to_lowercase();
         if has_suffix(&name, &ISO_SUFFIXES) {
             let files = BTreeMap::from([(name, Sha1Source::File(path.to_path_buf()))]);
-            return Ok(Some(Dump {
+            return Ok(Some(Self {
                 files,
                 suffix: ISO,
                 _extracted: None,
@@ -95,7 +95,7 @@ impl Dump {
                 .filter(|(name, _)| !name.contains('/'))
                 .map(|(name, content)| (name, Sha1Source::Known(content.sha1)))
                 .collect();
-            return Ok(Some(Dump {
+            return Ok(Some(Self {
                 files,
                 suffix,
                 _extracted: None,

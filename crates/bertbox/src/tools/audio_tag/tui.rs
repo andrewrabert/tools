@@ -72,7 +72,7 @@ impl Modal {
         match (self, key.code) {
             (_, KeyCode::Esc) => Answer::Cancelled,
             (
-                Modal::Edit {
+                Self::Edit {
                     name,
                     original,
                     field,
@@ -95,13 +95,13 @@ impl Modal {
                     })
                 }
             }
-            (Modal::AddName { name, value }, KeyCode::Tab | KeyCode::BackTab | KeyCode::Enter) => {
-                Answer::Pending(Modal::AddValue { name, value })
+            (Self::AddName { name, value }, KeyCode::Tab | KeyCode::BackTab | KeyCode::Enter) => {
+                Answer::Pending(Self::AddValue { name, value })
             }
-            (Modal::AddValue { name, value }, KeyCode::Tab | KeyCode::BackTab) => {
-                Answer::Pending(Modal::AddName { name, value })
+            (Self::AddValue { name, value }, KeyCode::Tab | KeyCode::BackTab) => {
+                Answer::Pending(Self::AddName { name, value })
             }
-            (Modal::AddValue { name, value }, KeyCode::Enter) => {
+            (Self::AddValue { name, value }, KeyCode::Enter) => {
                 let name = TagName::new(name.text().trim());
                 if name.as_str().is_empty() {
                     Answer::Cancelled
@@ -113,7 +113,7 @@ impl Modal {
                 }
             }
             (
-                Modal::Edit {
+                Self::Edit {
                     name,
                     original,
                     mut field,
@@ -121,19 +121,19 @@ impl Modal {
                 _,
             ) => {
                 field.handle(key);
-                Answer::Pending(Modal::Edit {
+                Answer::Pending(Self::Edit {
                     name,
                     original,
                     field,
                 })
             }
-            (Modal::AddName { mut name, value }, _) => {
+            (Self::AddName { mut name, value }, _) => {
                 name.handle(key);
-                Answer::Pending(Modal::AddName { name, value })
+                Answer::Pending(Self::AddName { name, value })
             }
-            (Modal::AddValue { name, mut value }, _) => {
+            (Self::AddValue { name, mut value }, _) => {
                 value.handle(key);
-                Answer::Pending(Modal::AddValue { name, value })
+                Answer::Pending(Self::AddValue { name, value })
             }
         }
     }
@@ -141,27 +141,27 @@ impl Modal {
     fn draw(&self, frame: &mut Frame) {
         let width = (frame.area().width * 4 / 5).min(60);
         let height = match self {
-            Modal::Edit { .. } => 3,
-            Modal::AddName { .. } | Modal::AddValue { .. } => 6,
+            Self::Edit { .. } => 3,
+            Self::AddName { .. } | Self::AddValue { .. } => 6,
         };
         let area = frame
             .area()
             .centered(Constraint::Length(width), Constraint::Length(height));
         frame.render_widget(Clear, area);
         match self {
-            Modal::Edit { name, field, .. } => {
+            Self::Edit { name, field, .. } => {
                 let title = format!("Edit {}", name.as_str());
                 let cursor = field.render(frame, area, &title, Color::Cyan);
                 frame.set_cursor_position(cursor);
             }
-            Modal::AddName { name, value } => {
+            Self::AddName { name, value } => {
                 let [name_area, value_area] =
                     Layout::vertical([Constraint::Length(3), Constraint::Length(3)]).areas(area);
                 let cursor = name.render(frame, name_area, "Tag name", Color::Cyan);
                 value.render(frame, value_area, "Value", Color::DarkGray);
                 frame.set_cursor_position(cursor);
             }
-            Modal::AddValue { name, value } => {
+            Self::AddValue { name, value } => {
                 let [name_area, value_area] =
                     Layout::vertical([Constraint::Length(3), Constraint::Length(3)]).areas(area);
                 name.render(frame, name_area, "Tag name", Color::DarkGray);
@@ -230,7 +230,7 @@ impl App {
                 let label = file
                     .path()
                     .strip_prefix(&root)
-                    .unwrap_or(file.path())
+                    .unwrap_or_else(|_| file.path())
                     .display()
                     .to_string();
                 Ok(Entry {
@@ -284,6 +284,26 @@ impl App {
         let result = until_quit();
         ratatui::restore();
         result
+    }
+
+    fn save_all(&mut self) {
+        let mut saved = 0;
+        let mut failure = None;
+        for entry in self.entries.iter_mut().filter(|entry| entry.modified) {
+            match entry.save() {
+                Ok(()) => saved += 1,
+                Err(error) => {
+                    failure.get_or_insert(error);
+                }
+            }
+        }
+        self.notice = Some(failure.map_or_else(
+            || {
+                let plural = if saved == 1 { "" } else { "s" };
+                Notice::new(format!("Saved {saved} file{plural}"), Level::Info)
+            },
+            |error| Notice::new(format!("{error:#}"), Level::Error),
+        ));
     }
 
     /// Act on a key; breaks when it quits.
@@ -343,24 +363,7 @@ impl App {
                     });
                 }
             }
-            KeyCode::Char('S') => {
-                let mut saved = 0;
-                let mut failure = None;
-                for entry in self.entries.iter_mut().filter(|entry| entry.modified) {
-                    match entry.save() {
-                        Ok(()) => saved += 1,
-                        Err(error) => {
-                            failure.get_or_insert(error);
-                        }
-                    }
-                }
-                self.notice = Some(if let Some(error) = failure {
-                    Notice::new(format!("{error:#}"), Level::Error)
-                } else {
-                    let plural = if saved == 1 { "" } else { "s" };
-                    Notice::new(format!("Saved {saved} file{plural}"), Level::Info)
-                });
-            }
+            KeyCode::Char('S') => self.save_all(),
             KeyCode::Tab | KeyCode::BackTab => {
                 self.focus = match self.focus {
                     Focus::Files => Focus::Tags,
@@ -462,36 +465,39 @@ impl App {
     }
 
     fn hints(&self) -> Line<'static> {
-        if let Some(notice) = &self.notice {
-            let color = match notice.level {
-                Level::Info => Color::Green,
-                Level::Warning => Color::Yellow,
-                Level::Error => Color::Red,
-            };
-            Line::from(format!(" {}", notice.text)).fg(color)
-        } else {
-            let keys: &[(&str, &str)] = match self.modal {
-                Some(Modal::Edit { .. }) => &[("enter", "Save"), ("esc", "Cancel")],
-                Some(Modal::AddName { .. } | Modal::AddValue { .. }) => {
-                    &[("enter", "Next/Add"), ("tab", "Switch"), ("esc", "Cancel")]
+        self.notice.as_ref().map_or_else(
+            || {
+                let keys: &[(&str, &str)] = match self.modal {
+                    Some(Modal::Edit { .. }) => &[("enter", "Save"), ("esc", "Cancel")],
+                    Some(Modal::AddName { .. } | Modal::AddValue { .. }) => {
+                        &[("enter", "Next/Add"), ("tab", "Switch"), ("esc", "Cancel")]
+                    }
+                    None => &[
+                        ("q", "Quit"),
+                        ("a", "Add"),
+                        ("x", "Delete"),
+                        ("s", "Save"),
+                        ("S", "Save All"),
+                        ("enter", "Edit"),
+                        ("tab", "Pane"),
+                    ],
+                };
+                let mut spans = Vec::new();
+                for (key, label) in keys {
+                    spans.push(Span::from(format!(" {key} ")).bold().reversed());
+                    spans.push(Span::from(format!(" {label}  ")));
                 }
-                None => &[
-                    ("q", "Quit"),
-                    ("a", "Add"),
-                    ("x", "Delete"),
-                    ("s", "Save"),
-                    ("S", "Save All"),
-                    ("enter", "Edit"),
-                    ("tab", "Pane"),
-                ],
-            };
-            let mut spans = Vec::new();
-            for (key, label) in keys {
-                spans.push(Span::from(format!(" {key} ")).bold().reversed());
-                spans.push(Span::from(format!(" {label}  ")));
-            }
-            Line::from(spans)
-        }
+                Line::from(spans)
+            },
+            |notice| {
+                let color = match notice.level {
+                    Level::Info => Color::Green,
+                    Level::Warning => Color::Yellow,
+                    Level::Error => Color::Red,
+                };
+                Line::from(format!(" {}", notice.text)).fg(color)
+            },
+        )
     }
 
     fn draw(&mut self, frame: &mut Frame) {

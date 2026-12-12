@@ -49,8 +49,8 @@ enum Revision {
 impl fmt::Display for Revision {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Revision::Commit(commit) => write!(f, "{commit}"),
-            Revision::ParentOf(commit) => write!(f, "{commit}^"),
+            Self::Commit(commit) => write!(f, "{commit}"),
+            Self::ParentOf(commit) => write!(f, "{commit}^"),
         }
     }
 }
@@ -63,7 +63,7 @@ struct History {
 impl History {
     fn read(git: Git) -> Result<Self> {
         let log = git.capture(["log", "--pretty=format:%H", "--name-status"])?;
-        let mut history = History {
+        let mut history = Self {
             paths: BTreeSet::new(),
             last: HashMap::new(),
         };
@@ -115,10 +115,7 @@ impl History {
 }
 
 fn run(args: &Undelete) -> Result<()> {
-    let start = match &args.repo {
-        Some(dir) => Git::at(dir),
-        None => Git::cwd(),
-    };
+    let start = args.repo.as_ref().map_or_else(Git::cwd, |dir| Git::at(dir));
     let root = start.toplevel()?;
     let git = Git::at(&root);
 

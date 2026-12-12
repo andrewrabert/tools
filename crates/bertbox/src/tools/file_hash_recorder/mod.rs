@@ -4,12 +4,12 @@ mod config;
 mod db;
 mod hash;
 mod locate;
-pub(crate) mod record;
+pub mod record;
 mod report;
-pub(crate) mod scan;
+pub mod scan;
 mod update;
 mod verify;
-pub(crate) mod walk;
+pub mod walk;
 
 use std::path::{self, Path, PathBuf};
 use std::process::{ExitCode, Termination};
@@ -64,7 +64,7 @@ fn recorded(root: &Path, config: &Config) -> Result<()> {
             }
             Action::Verify => verify::run(&records, &root, db.dir())?,
             Action::Update(options) => {
-                if let (Scope::Outside, Naming::Relative) = (&scope, config.naming) {
+                if matches!((&scope, config.naming), (Scope::Outside, Naming::Relative)) {
                     bail!(
                         "{} is not under the database directory {}",
                         root.display(),
@@ -79,7 +79,7 @@ fn recorded(root: &Path, config: &Config) -> Result<()> {
 }
 
 /// The record of the file at `path` in the `file_info.db` at `db_path`, if it records it.
-pub(crate) fn record_in(db_path: &Path, path: &Path) -> Result<Option<FileRecord>> {
+pub fn record_in(db_path: &Path, path: &Path) -> Result<Option<FileRecord>> {
     let path = path::absolute(path).with_context(|| format!("resolving {}", path.display()))?;
     FileInfoDb::read(db_path, |db| {
         let Scope::File(name) = scope_of(&path, db.dir())? else {
@@ -90,12 +90,12 @@ pub(crate) fn record_in(db_path: &Path, path: &Path) -> Result<Option<FileRecord
 }
 
 /// The database in `path`'s directory or the nearest above it, never reading `path` itself.
-pub(crate) fn database_above(path: &Path) -> Result<Option<PathBuf>> {
+pub fn database_above(path: &Path) -> Result<Option<PathBuf>> {
     locate::enclosing(path)
 }
 
 /// Every record in the `file_info.db` at `db_path`, by absolute path.
-pub(crate) fn all_records(db_path: &Path) -> Result<Vec<(PathBuf, FileRecord)>> {
+pub fn all_records(db_path: &Path) -> Result<Vec<(PathBuf, FileRecord)>> {
     FileInfoDb::read(db_path, |db| {
         let dir = db.dir().to_path_buf();
         Ok(db

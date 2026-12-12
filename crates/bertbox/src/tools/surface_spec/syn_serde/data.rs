@@ -9,10 +9,10 @@ pub use crate::tools::surface_spec::syn_serde::{
 };
 
 impl Fields {
-    pub(crate) fn is_named(&self) -> bool {
+    pub(crate) const fn is_named(&self) -> bool {
         match self {
-            Fields::Named(_) => true,
-            Fields::Unnamed(_) | Fields::Unit => false,
+            Self::Named(_) => true,
+            Self::Unnamed(_) | Self::Unit => false,
         }
     }
 }
@@ -20,7 +20,7 @@ impl Fields {
 // assertions
 // `syn::perse*` functions will detect these, but there is a possibility to
 // generate incorrect code by subsequent operations.
-pub(crate) fn assert_struct_semi(fields: &Fields, semi_token: bool) {
+pub fn assert_struct_semi(fields: &Fields, semi_token: bool) {
     match fields {
         // struct foo {};
         Fields::Named(_) => assert!(!semi_token, "unexpected token: `;`"),

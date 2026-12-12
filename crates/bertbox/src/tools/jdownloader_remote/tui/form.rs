@@ -25,7 +25,7 @@ impl Input {
         &self.text
     }
 
-    pub fn cursor(&self) -> usize {
+    pub const fn cursor(&self) -> usize {
         self.cursor
     }
 
@@ -64,7 +64,7 @@ impl Input {
         }
     }
 
-    pub fn left(&mut self) {
+    pub const fn left(&mut self) {
         self.cursor = self.cursor.saturating_sub(1);
     }
 
@@ -72,7 +72,7 @@ impl Input {
         self.cursor = (self.cursor + 1).min(self.text.chars().count());
     }
 
-    pub fn home(&mut self) {
+    pub const fn home(&mut self) {
         self.cursor = 0;
     }
 
@@ -132,14 +132,14 @@ impl Field {
         }
     }
 
-    pub fn toggle(label: &'static str, on: bool) -> Self {
+    pub const fn toggle(label: &'static str, on: bool) -> Self {
         Self {
             label,
             value: Value::Toggle(on),
         }
     }
 
-    pub fn choice(label: &'static str, options: Vec<String>, index: usize) -> Self {
+    pub const fn choice(label: &'static str, options: Vec<String>, index: usize) -> Self {
         Self {
             label,
             value: Value::Choice { options, index },

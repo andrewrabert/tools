@@ -29,7 +29,7 @@ impl RepoList {
                 modified = true;
             }
         }
-        Ok(RepoList {
+        Ok(Self {
             path,
             entries,
             modified,

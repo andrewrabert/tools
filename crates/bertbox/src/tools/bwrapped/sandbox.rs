@@ -30,8 +30,8 @@ pub struct Host {
 }
 
 impl Host {
-    pub fn current() -> Result<Host> {
-        Ok(Host {
+    pub fn current() -> Result<Self> {
+        Ok(Self {
             home: dirs::home()?,
             work_dir: paths::resolve(Path::new(".")),
             uid: nix::unistd::getuid().as_raw(),
@@ -144,20 +144,20 @@ struct ProgramConfig {
 impl ProgramConfig {
     /// Paths a platform lacks are skipped by backends that require existing sources and are
     /// harmless rules on backends that do not.
-    fn for_program(program: &Path, host: &Host) -> ProgramConfig {
+    fn for_program(program: &Path, host: &Host) -> Self {
         let home = &host.home;
         let var = |name| env::var_os(name).filter(|value| !value.is_empty());
         match program.file_name().and_then(OsStr::to_str) {
             Some("claude") => {
-                let (config_dir, claude_json) = match var("CLAUDE_CONFIG_DIR") {
-                    Some(dir) => {
+                let (config_dir, claude_json) = var("CLAUDE_CONFIG_DIR").map_or_else(
+                    || (home.join(".claude"), home.join(".claude.json")),
+                    |dir| {
                         let dir = PathBuf::from(dir);
                         let json = dir.join(".claude.json");
                         (dir, json)
-                    }
-                    None => (home.join(".claude"), home.join(".claude.json")),
-                };
-                ProgramConfig {
+                    },
+                );
+                Self {
                     rw: vec![
                         config_dir,
                         claude_json,
@@ -172,24 +172,24 @@ impl ProgramConfig {
                     no_noted_args: &["--disallowed-tools=mcp__noted__*"],
                 }
             }
-            Some("codex") => ProgramConfig {
+            Some("codex") => Self {
                 rw: vec![var("CODEX_HOME").map_or_else(|| home.join(".codex"), PathBuf::from)],
                 inherit: &["CODEX_HOME"],
-                ..ProgramConfig::default()
+                ..Self::default()
             },
             Some("opencode") => {
                 let dir = home.join(".config/opencode");
-                ProgramConfig {
+                Self {
                     rw: vec![paths::resolve(&dir), dir],
-                    ..ProgramConfig::default()
+                    ..Self::default()
                 }
             }
-            Some("pi") => ProgramConfig {
+            Some("pi") => Self {
                 rw: vec![home.join(".pi"), paths::resolve(&home.join(".pi/agent"))],
                 no_noted_args: &["--no-noted"],
-                ..ProgramConfig::default()
+                ..Self::default()
             },
-            _ => ProgramConfig::default(),
+            _ => Self::default(),
         }
     }
 }
@@ -301,7 +301,7 @@ pub fn build<S: Sandbox>(sandbox: &mut S, host: &Host, invocation: &Invocation) 
 
     sandbox.chdir(work_dir);
     sandbox.arg(invocation.program.as_os_str());
-    if let Noted::Disabled = invocation.noted {
+    if matches!(invocation.noted, Noted::Disabled) {
         for arg in program.no_noted_args {
             sandbox.arg(OsStr::new(arg));
         }

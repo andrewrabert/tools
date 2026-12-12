@@ -22,7 +22,7 @@ impl MimeType {
         if !confuses_xdg_mime {
             match xdg_mime(file).stderr(Stdio::inherit()).output() {
                 Ok(output) if output.status.success() => {
-                    return Ok(MimeType::from_output(&output.stdout));
+                    return Ok(Self::from_output(&output.stdout));
                 }
                 Ok(output) => bail!("xdg-mime failed: {}", output.status),
                 Err(e) if e.kind() == io::ErrorKind::NotFound => {}
@@ -38,11 +38,11 @@ impl MimeType {
         if !output.status.success() {
             bail!("file failed: {}", output.status);
         }
-        Ok(MimeType::from_output(&output.stdout))
+        Ok(Self::from_output(&output.stdout))
     }
 
     fn from_output(output: &[u8]) -> Self {
-        MimeType(String::from_utf8_lossy(output).trim().to_owned())
+        Self(String::from_utf8_lossy(output).trim().to_owned())
     }
 }
 

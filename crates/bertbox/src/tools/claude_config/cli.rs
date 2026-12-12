@@ -56,11 +56,11 @@ pub enum Template {
 }
 
 impl Template {
-    pub fn text(self) -> &'static str {
+    pub const fn text(self) -> &'static str {
         match self {
-            Template::Mcp => MCP_TEMPLATE,
-            Template::Marketplace => MARKETPLACE_TEMPLATE,
-            Template::Plugin => PLUGIN_TEMPLATE,
+            Self::Mcp => MCP_TEMPLATE,
+            Self::Marketplace => MARKETPLACE_TEMPLATE,
+            Self::Plugin => PLUGIN_TEMPLATE,
         }
     }
 }

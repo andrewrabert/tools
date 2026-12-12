@@ -20,7 +20,7 @@ ast_struct! {
 }
 
 impl TokenStream {
-    fn from_parts(inner: Vec<TokenTree>) -> Self {
+    const fn from_parts(inner: Vec<TokenTree>) -> Self {
         Self { inner }
     }
 }
@@ -94,7 +94,7 @@ ast_struct! {
 }
 
 impl Literal {
-    fn from_parts(text: String) -> Self {
+    const fn from_parts(text: String) -> Self {
         Self { text }
     }
 
@@ -176,7 +176,7 @@ mod convert {
                 proc_macro2::TokenTree::Group(t) => Group(t.into()),
                 proc_macro2::TokenTree::Ident(t) => Ident(t.into()),
                 proc_macro2::TokenTree::Punct(t) => Punct(t.into()),
-                proc_macro2::TokenTree::Literal(t) => Literal(t.into()),
+                proc_macro2::TokenTree::Literal(t) => Literal(t.ref_into()),
             }
         }
     }
@@ -187,7 +187,7 @@ mod convert {
                 TokenTree::Group(t) => Group(t.into()),
                 TokenTree::Ident(t) => Ident(t.into()),
                 TokenTree::Punct(t) => Punct(t.into()),
-                TokenTree::Literal(t) => Literal(t.into()),
+                TokenTree::Literal(t) => Literal(t.ref_into()),
             }
         }
     }
@@ -246,10 +246,10 @@ mod convert {
         /// `proc_macro2::Ident::new` panics on a raw identifier, which `inner` holds with its
         /// `r#` prefix as `proc_macro2::Ident`'s `Display` prints it.
         fn from(other: &Ident) -> Self {
-            match other.inner.strip_prefix("r#") {
-                Some(raw) => Self::new_raw(raw, Span::call_site()),
-                None => Self::new(&other.inner, Span::call_site()),
-            }
+            other.inner.strip_prefix("r#").map_or_else(
+                || Self::new(&other.inner, Span::call_site()),
+                |raw| Self::new_raw(raw, Span::call_site()),
+            )
         }
     }
 
@@ -299,14 +299,11 @@ mod convert {
             }
         }
     }
-    impl From<&Literal> for proc_macro2::Literal {
-        fn from(other: &Literal) -> Self {
-            use proc_macro2::{TokenStream, TokenTree};
-            let stream = other.text.parse::<TokenStream>().unwrap();
-            match stream.into_iter().next().unwrap() {
-                TokenTree::Literal(l) => l,
-                _ => unreachable!(),
-            }
+    impl TryFrom<&Literal> for proc_macro2::Literal {
+        type Error = proc_macro2::LexError;
+
+        fn try_from(other: &Literal) -> Result<Self, Self::Error> {
+            other.text.parse()
         }
     }
 }

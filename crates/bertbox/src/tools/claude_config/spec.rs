@@ -36,7 +36,7 @@ const HIDDEN_MARKETPLACE_DESCRIPTION: &str =
 /// The spec key that trusts every project; it expands to `projects` entries, not a `.claude.json` key.
 const TRUST_KEY: &str = "hasTrustDialogAccepted";
 
-fn enabled() -> bool {
+const fn enabled() -> bool {
     true
 }
 
@@ -44,7 +44,7 @@ fn from_value<T: DeserializeOwned>(value: Value) -> Result<T> {
     Ok(serde_json::from_value(value)?)
 }
 
-#[derive(Deserialize, Serialize, Default, Debug, PartialEq)]
+#[derive(Deserialize, Serialize, Default, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Spec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -79,7 +79,7 @@ impl Spec {
     }
 }
 
-#[derive(Deserialize, Serialize, Default, Debug, PartialEq)]
+#[derive(Deserialize, Serialize, Default, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct ConfigSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -128,7 +128,7 @@ impl ConfigSpec {
     }
 }
 
-#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum MarketplaceType {
     Github,
@@ -156,7 +156,7 @@ fn serialize_plugins<S: Serializer>(
     serializer.collect_seq(names)
 }
 
-#[derive(Deserialize, Serialize, Debug, PartialEq)]
+#[derive(Deserialize, Serialize, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct MarketplaceEntry {
     #[serde(skip)]
@@ -226,21 +226,21 @@ impl MarketplaceEntry {
     }
 }
 
-#[derive(Deserialize, Serialize, Clone, Copy, Default, Debug, PartialEq)]
+#[derive(Deserialize, Serialize, Clone, Copy, Default, Debug, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum StdioTransport {
     #[default]
     Stdio,
 }
 
-#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum RemoteTransport {
     Http,
     Sse,
 }
 
-#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct McpStdioServer {
     #[serde(default, rename = "type")]
@@ -254,7 +254,7 @@ pub struct McpStdioServer {
     pub enabled: bool,
 }
 
-#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct McpRemoteServer {
     #[serde(rename = "type")]
@@ -270,7 +270,7 @@ pub struct McpRemoteServer {
 
 /// An `mcp/<name>.yaml` file, or a `.claude.json` `mcpServers` entry. `enabled` exists only in the
 /// spec, and is written only when false.
-#[derive(Serialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(untagged)]
 pub enum McpServer {
     Stdio(McpStdioServer),
@@ -293,30 +293,30 @@ impl McpServer {
             None => "stdio".to_owned(),
         };
         match transport.as_str() {
-            "stdio" => Ok(McpServer::Stdio(from_value(data)?)),
-            "http" | "sse" => Ok(McpServer::Remote(from_value(data)?)),
+            "stdio" => Ok(Self::Stdio(from_value(data)?)),
+            "http" | "sse" => Ok(Self::Remote(from_value(data)?)),
             other => bail!("unknown type {other:?}, expected stdio, http or sse"),
         }
     }
 
-    pub fn enabled(&self) -> bool {
+    pub const fn enabled(&self) -> bool {
         match self {
-            McpServer::Stdio(server) => server.enabled,
-            McpServer::Remote(server) => server.enabled,
+            Self::Stdio(server) => server.enabled,
+            Self::Remote(server) => server.enabled,
         }
     }
 
     /// The server as `.claude.json` holds it, which never carries `enabled`.
-    pub fn into_config(mut self) -> Self {
+    pub const fn into_config(mut self) -> Self {
         match &mut self {
-            McpServer::Stdio(server) => server.enabled = true,
-            McpServer::Remote(server) => server.enabled = true,
+            Self::Stdio(server) => server.enabled = true,
+            Self::Remote(server) => server.enabled = true,
         }
         self
     }
 }
 
-#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum PluginSpec {
     Github {
@@ -359,32 +359,32 @@ pub enum PluginSpec {
 }
 
 impl PluginSpec {
-    pub fn enabled(&self) -> bool {
+    pub const fn enabled(&self) -> bool {
         match self {
-            PluginSpec::Github { enabled, .. }
-            | PluginSpec::Git { enabled, .. }
-            | PluginSpec::GitSubdir { enabled, .. }
-            | PluginSpec::Npm { enabled, .. } => *enabled,
+            Self::Github { enabled, .. }
+            | Self::Git { enabled, .. }
+            | Self::GitSubdir { enabled, .. }
+            | Self::Npm { enabled, .. } => *enabled,
         }
     }
 
     fn to_source(&self) -> PluginSource {
         match self.clone() {
-            PluginSpec::Github {
+            Self::Github {
                 source, r#ref, sha, ..
             } => PluginSource::Github {
                 repo: source,
                 r#ref,
                 sha,
             },
-            PluginSpec::Git {
+            Self::Git {
                 source, r#ref, sha, ..
             } => PluginSource::Git {
                 url: source,
                 r#ref,
                 sha,
             },
-            PluginSpec::GitSubdir {
+            Self::GitSubdir {
                 source,
                 path,
                 r#ref,
@@ -396,7 +396,7 @@ impl PluginSpec {
                 r#ref,
                 sha,
             },
-            PluginSpec::Npm {
+            Self::Npm {
                 source,
                 version,
                 registry,
@@ -410,7 +410,7 @@ impl PluginSpec {
     }
 }
 
-#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(tag = "source", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum PluginSource {
     Github {
@@ -447,19 +447,19 @@ pub enum PluginSource {
 impl PluginSource {
     pub fn into_plugin(self, enabled: bool) -> PluginSpec {
         match self {
-            PluginSource::Github { repo, r#ref, sha } => PluginSpec::Github {
+            Self::Github { repo, r#ref, sha } => PluginSpec::Github {
                 source: repo,
                 r#ref,
                 sha,
                 enabled,
             },
-            PluginSource::Git { url, r#ref, sha } => PluginSpec::Git {
+            Self::Git { url, r#ref, sha } => PluginSpec::Git {
                 source: url,
                 r#ref,
                 sha,
                 enabled,
             },
-            PluginSource::GitSubdir {
+            Self::GitSubdir {
                 url,
                 path,
                 r#ref,
@@ -471,7 +471,7 @@ impl PluginSource {
                 sha,
                 enabled,
             },
-            PluginSource::Npm {
+            Self::Npm {
                 package,
                 version,
                 registry,

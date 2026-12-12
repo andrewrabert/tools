@@ -34,7 +34,7 @@ pub enum DaemonError {
 impl fmt::Display for DaemonError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            DaemonError::UnsupportedInterface {
+            Self::UnsupportedInterface {
                 major,
                 minor,
                 required: (required_major, required_minor),

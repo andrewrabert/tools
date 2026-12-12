@@ -66,7 +66,7 @@ pub fn run(words: usize, stop: &AtomicBool, bytes: &AtomicU64) -> Result<()> {
     }
 }
 
-fn pattern(pass: u64) -> u64 {
+const fn pattern(pass: u64) -> u64 {
     if pass.is_multiple_of(2) {
         1 << ((pass / 2) % 64)
     } else {

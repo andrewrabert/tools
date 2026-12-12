@@ -42,7 +42,7 @@ impl From<Fanpipe> for Config {
             ModeArgs { .. } if args.follow => Mode::Subscribe(Until::Forever),
             ModeArgs { .. } => Mode::Subscribe(Until::FirstMessage),
         };
-        Config {
+        Self {
             topic: args.topic,
             mode,
         }

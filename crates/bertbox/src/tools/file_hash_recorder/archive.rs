@@ -28,9 +28,9 @@ impl FileKind {
                     .iter()
                     .any(|known| extension.eq_ignore_ascii_case(known)) =>
             {
-                FileKind::Archive
+                Self::Archive
             }
-            Some(_) | None => FileKind::Plain,
+            Some(_) | None => Self::Plain,
         }
     }
 }

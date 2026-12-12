@@ -14,7 +14,7 @@ pub struct Field {
 }
 
 impl Field {
-    pub fn new(text: String) -> Self {
+    pub const fn new(text: String) -> Self {
         let cursor = text.len();
         Self { text, cursor }
     }

@@ -85,13 +85,13 @@ impl TryFrom<AudioTag> for Command {
             let Ok([path]) = <[PathBuf; 1]>::try_from(args.paths) else {
                 bail!("TUI mode requires exactly one path");
             };
-            return Ok(Command::Tui(App::open(&path)?));
+            return Ok(Self::Tui(App::open(&path)?));
         }
         if args.display.list || !args.display.get.is_empty() {
             if args.paths.is_empty() {
                 bail!("get mode requires file paths");
             }
-            return Ok(Command::Get(Get {
+            return Ok(Self::Get(Get {
                 paths: args.paths,
                 selection: Selection::new(&args.display.get)?,
                 output: if args.display.list {
@@ -117,13 +117,13 @@ impl TryFrom<AudioTag> for Command {
             let deletes = args.delete.iter().map(|name| Change::Delete {
                 name: TagName::new(name),
             });
-            return Ok(Command::Retag(Retag::Set {
+            return Ok(Self::Retag(Retag::Set {
                 changes: sets.chain(deletes).collect(),
                 files: args.paths.into_iter().map(AudioFile::at).collect(),
             }));
         }
         if let Some(input) = args.input {
-            return Ok(Command::Retag(if args.merge {
+            return Ok(Self::Retag(if args.merge {
                 Retag::Merge { input, layout }
             } else {
                 Retag::Replace { input, layout }
@@ -132,17 +132,17 @@ impl TryFrom<AudioTag> for Command {
         let Ok([path]) = <[PathBuf; 1]>::try_from(args.paths) else {
             bail!("dump mode requires exactly one path");
         };
-        Ok(Command::Dump(Dump::new(&path, layout, args.output)?))
+        Ok(Self::Dump(Dump::new(&path, layout, args.output)?))
     }
 }
 
 impl Command {
     pub fn run(self) -> Result<()> {
         match self {
-            Command::Tui(app) => app.run(),
-            Command::Get(get) => get.run(),
-            Command::Retag(retag) => retag.run(),
-            Command::Dump(dump) => dump.run(),
+            Self::Tui(app) => app.run(),
+            Self::Get(get) => get.run(),
+            Self::Retag(retag) => retag.run(),
+            Self::Dump(dump) => dump.run(),
         }
     }
 }

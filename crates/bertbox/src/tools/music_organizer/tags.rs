@@ -31,37 +31,37 @@ pub enum Field {
 }
 
 impl Field {
-    pub const EXPECTED: [Field; 7] = [
-        Field::AlbumArtist,
-        Field::Album,
-        Field::Artist,
-        Field::Date,
-        Field::Genre,
-        Field::Title,
-        Field::TrackNumber,
+    pub const EXPECTED: [Self; 7] = [
+        Self::AlbumArtist,
+        Self::Album,
+        Self::Artist,
+        Self::Date,
+        Self::Genre,
+        Self::Title,
+        Self::TrackNumber,
     ];
 
-    pub fn name(self) -> &'static str {
+    pub const fn name(self) -> &'static str {
         match self {
-            Field::AlbumArtist => "albumartist",
-            Field::Album => "album",
-            Field::Artist => "artist",
-            Field::Date => "date",
-            Field::Genre => "genre",
-            Field::Title => "title",
-            Field::TrackNumber => "tracknumber",
+            Self::AlbumArtist => "albumartist",
+            Self::Album => "album",
+            Self::Artist => "artist",
+            Self::Date => "date",
+            Self::Genre => "genre",
+            Self::Title => "title",
+            Self::TrackNumber => "tracknumber",
         }
     }
 
-    fn key(self) -> ItemKey {
+    const fn key(self) -> ItemKey {
         match self {
-            Field::AlbumArtist => ItemKey::AlbumArtist,
-            Field::Album => ItemKey::AlbumTitle,
-            Field::Artist => ItemKey::TrackArtist,
-            Field::Date => ItemKey::RecordingDate,
-            Field::Genre => ItemKey::Genre,
-            Field::Title => ItemKey::TrackTitle,
-            Field::TrackNumber => ItemKey::TrackNumber,
+            Self::AlbumArtist => ItemKey::AlbumArtist,
+            Self::Album => ItemKey::AlbumTitle,
+            Self::Artist => ItemKey::TrackArtist,
+            Self::Date => ItemKey::RecordingDate,
+            Self::Genre => ItemKey::Genre,
+            Self::Title => ItemKey::TrackTitle,
+            Self::TrackNumber => ItemKey::TrackNumber,
         }
     }
 }

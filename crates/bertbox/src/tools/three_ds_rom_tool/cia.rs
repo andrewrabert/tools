@@ -60,8 +60,8 @@ const META_RESERVED_LEN: usize = 0xFC;
 pub struct Certchain([u8; CERTCHAIN_LEN]);
 
 impl Certchain {
-    pub fn retail() -> Self {
-        Certchain(*CERTCHAIN_RETAIL)
+    pub const fn retail() -> Self {
+        Self(*CERTCHAIN_RETAIL)
     }
 
     pub fn dev(path: Option<PathBuf>) -> Result<Self> {

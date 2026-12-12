@@ -21,8 +21,8 @@ pub enum ChecksumAsset {
 impl ChecksumAsset {
     fn name(&self, tag: &str) -> String {
         match self {
-            ChecksumAsset::Fixed(name) => (*name).to_owned(),
-            ChecksumAsset::PerTag(name) => name(tag),
+            Self::Fixed(name) => (*name).to_owned(),
+            Self::PerTag(name) => name(tag),
         }
     }
 }
@@ -39,8 +39,8 @@ pub enum SlopAbstraction {
 impl SlopAbstraction {
     fn name(&self, tag: &str) -> String {
         match self {
-            SlopAbstraction::Lol(name) => (*name).to_owned(),
-            SlopAbstraction::Rofl {
+            Self::Lol(name) => (*name).to_owned(),
+            Self::Rofl {
                 redgren,
                 grumbholdt,
             } => format!("{redgren}{tag}{grumbholdt}"),

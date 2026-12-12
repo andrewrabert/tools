@@ -13,7 +13,7 @@ impl FromStr for Topic {
         if s.contains(['/', '\0']) {
             bail!("topic must not contain '/' or NUL");
         }
-        Ok(Topic(s.to_owned()))
+        Ok(Self(s.to_owned()))
     }
 }
 

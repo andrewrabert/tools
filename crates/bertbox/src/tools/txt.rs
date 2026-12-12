@@ -49,10 +49,10 @@ enum LineEnding {
 }
 
 impl LineEnding {
-    fn bytes(self) -> &'static [u8] {
+    const fn bytes(self) -> &'static [u8] {
         match self {
-            LineEnding::Dos => b"\r\n",
-            LineEnding::Unix => b"\n",
+            Self::Dos => b"\r\n",
+            Self::Unix => b"\n",
         }
     }
 }
@@ -145,10 +145,10 @@ enum Case {
 }
 
 impl Case {
-    fn apply(self, bytes: &mut [u8]) {
+    const fn apply(self, bytes: &mut [u8]) {
         match self {
-            Case::Lower => bytes.make_ascii_lowercase(),
-            Case::Upper => bytes.make_ascii_uppercase(),
+            Self::Lower => bytes.make_ascii_lowercase(),
+            Self::Upper => bytes.make_ascii_uppercase(),
         }
     }
 }
@@ -170,6 +170,7 @@ fn run(case: Case, args: Args) -> Result<()> {
             case.apply(&mut chunk[..read]);
             stdout.write_all(&chunk[..read])?;
         }
+        drop(stdin);
     }
     stdout.flush()?;
     Ok(())

@@ -51,28 +51,26 @@ pub enum Fix {
 }
 
 impl Expected {
-    pub fn of(mime: &MimeType) -> Expected {
+    pub fn of(mime: &MimeType) -> Self {
         match mime {
-            MimeType::Text => Expected::Text,
-            MimeType::Binary => Expected::Unrecognized,
+            MimeType::Text => Self::Text,
+            MimeType::Binary => Self::Unrecognized,
             MimeType::Other(name) => SUFFIXES
                 .iter()
                 .find(|(known, _)| *known == name.as_str())
-                .map_or(Expected::Unrecognized, |(_, suffixes)| {
-                    Expected::Suffixes(suffixes)
-                }),
+                .map_or(Self::Unrecognized, |(_, suffixes)| Self::Suffixes(suffixes)),
         }
     }
 
     /// `suffix` is lowercased.
     pub fn fix(&self, suffix: &str, force: bool) -> Fix {
         match self {
-            Expected::Suffixes(suffixes) if suffixes.contains(&suffix) => Fix::Keep,
-            Expected::Suffixes(suffixes) => Fix::Append(suffixes[0]),
-            Expected::Text if force => append_unless(suffix, TEXT_SUFFIX),
-            Expected::Text if belongs_to_any(suffix) => Fix::Unfixable,
-            Expected::Unrecognized if force => append_unless(suffix, UNKNOWN_SUFFIX),
-            Expected::Text | Expected::Unrecognized => Fix::Keep,
+            Self::Suffixes(suffixes) if suffixes.contains(&suffix) => Fix::Keep,
+            Self::Suffixes(suffixes) => Fix::Append(suffixes[0]),
+            Self::Text if force => append_unless(suffix, TEXT_SUFFIX),
+            Self::Text if belongs_to_any(suffix) => Fix::Unfixable,
+            Self::Unrecognized if force => append_unless(suffix, UNKNOWN_SUFFIX),
+            Self::Text | Self::Unrecognized => Fix::Keep,
         }
     }
 }

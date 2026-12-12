@@ -519,10 +519,7 @@ fn indentation(line: &str) -> usize {
 
 /// The ids of `parent`'s path, then `id`, joined by `:`.
 fn tree_path(parent: Option<&str>, id: CaptureId) -> String {
-    match parent {
-        Some(parent) => format!("{parent}:{id}"),
-        None => id.to_string(),
-    }
+    parent.map_or_else(|| id.to_string(), |parent| format!("{parent}:{id}"))
 }
 
 fn places_path(places: &BTreeMap<CaptureId, Place>, id: CaptureId) -> PathBuf {

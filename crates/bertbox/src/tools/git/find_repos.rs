@@ -25,7 +25,7 @@ impl Tool for FindRepos {
                         .path()
                         .parent()
                         .filter(|repo| !repo.as_os_str().is_empty());
-                    println!("{}", repo.unwrap_or(Path::new(".")).display());
+                    println!("{}", repo.unwrap_or_else(|| Path::new(".")).display());
                 }
                 Ok(_) => {}
                 Err(error) => {

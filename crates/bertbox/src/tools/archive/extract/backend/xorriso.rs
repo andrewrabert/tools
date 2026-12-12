@@ -32,7 +32,7 @@ pub fn contents(archive: &Path) -> Result<Contents> {
 
     let mut names = files.clone();
     for directory in directories {
-        let mut prefix = directory.clone();
+        let mut prefix = directory;
         prefix.push(b'/');
         if !files.iter().any(|file| file.starts_with(&prefix)) {
             names.insert(prefix);

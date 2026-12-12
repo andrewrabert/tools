@@ -38,11 +38,10 @@ mod convert {
     }
     impl From<&ReturnType> for syn::ReturnType {
         fn from(other: &ReturnType) -> Self {
-            use syn::ReturnType;
-            match &other.ty {
-                None => ReturnType::Default,
-                Some(x) => ReturnType::Type(default(), x.map_into()),
-            }
+            other
+                .ty
+                .as_ref()
+                .map_or_else(|| Self::Default, |x| Self::Type(default(), x.map_into()))
         }
     }
 }

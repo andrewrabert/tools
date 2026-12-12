@@ -46,7 +46,7 @@ pub enum Family {
 }
 
 impl Family {
-    pub fn file_system(self) -> &'static str {
+    pub const fn file_system(self) -> &'static str {
         match self {
             Self::Mbr => "",
             Self::Fat12 => "FAT12",
@@ -57,7 +57,7 @@ impl Family {
         }
     }
 
-    fn label_offset(self) -> Option<u64> {
+    const fn label_offset(self) -> Option<u64> {
         match self {
             Self::Fat12 | Self::Fat16 => Some(0x2b),
             Self::Fat32 => Some(0x47),
@@ -373,7 +373,7 @@ pub static RECORDS: [Record; 26] = [
 
 impl Kind {
     pub fn record(self) -> &'static Record {
-        &RECORDS[self as usize - Kind::MbrDos as usize]
+        &RECORDS[self as usize - Self::MbrDos as usize]
     }
 }
 

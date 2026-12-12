@@ -121,7 +121,7 @@ impl TryFrom<Extract> for Config {
             })
         };
 
-        Ok(Config {
+        Ok(Self {
             archives,
             action,
             credentials: if args.password {

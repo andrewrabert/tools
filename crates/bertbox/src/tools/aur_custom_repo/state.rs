@@ -78,11 +78,11 @@ impl State {
         atomic_write::replace(temp, &self.path)
     }
 
-    pub fn aur(&self) -> &BTreeSet<String> {
+    pub const fn aur(&self) -> &BTreeSet<String> {
         &self.document.aur
     }
 
-    pub fn manual(&self) -> &BTreeSet<String> {
+    pub const fn manual(&self) -> &BTreeSet<String> {
         &self.document.manual
     }
 

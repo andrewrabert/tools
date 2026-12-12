@@ -69,10 +69,10 @@ pub fn write_if_different(path: &Path, data: &[u8], log: Log) -> Result<()> {
 }
 
 pub fn sync_file(dest: &Path, data: Option<&[u8]>, log: Log) -> Result<()> {
-    match data {
-        Some(data) => write_if_different(dest, data, log),
-        None => remove_if_exists(dest),
-    }
+    data.map_or_else(
+        || remove_if_exists(dest),
+        |data| write_if_different(dest, data, log),
+    )
 }
 
 fn remove_if_exists(path: &Path) -> Result<()> {

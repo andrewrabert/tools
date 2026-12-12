@@ -59,10 +59,10 @@ pub enum AppBundle {
 }
 
 impl AppBundle {
-    fn extension(&self) -> &'static str {
+    const fn extension(&self) -> &'static str {
         match self {
-            AppBundle::Flatpak => "flatpak",
-            AppBundle::MacApp { .. } => "dmg",
+            Self::Flatpak => "flatpak",
+            Self::MacApp { .. } => "dmg",
         }
     }
 }

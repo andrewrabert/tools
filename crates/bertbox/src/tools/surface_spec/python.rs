@@ -62,7 +62,7 @@ impl FileSurface {
     }
 
     /// The surface of the file at `path` holding `nodes`, in id order, each after its parent.
-    pub(super) fn new(path: PathBuf, nodes: Vec<Node>) -> Self {
+    pub(super) const fn new(path: PathBuf, nodes: Vec<Node>) -> Self {
         Self { path, nodes }
     }
 
@@ -74,7 +74,7 @@ impl FileSurface {
         &self.path
     }
 
-    pub(super) fn is_empty(&self) -> bool {
+    pub(super) const fn is_empty(&self) -> bool {
         self.nodes.is_empty()
     }
 
@@ -244,10 +244,7 @@ impl FileSurface {
 }
 
 fn join(prefix: Option<&str>, name: &str) -> String {
-    match prefix {
-        Some(prefix) => format!("{prefix}.{name}"),
-        None => name.to_owned(),
-    }
+    prefix.map_or_else(|| name.to_owned(), |prefix| format!("{prefix}.{name}"))
 }
 
 /// A captured part of the surface. The capture's JSON maps it by an id of the capture's own and
@@ -305,7 +302,7 @@ struct Parameters {
 }
 
 impl Parameters {
-    fn is_empty(&self) -> bool {
+    const fn is_empty(&self) -> bool {
         self.posonly.is_empty()
             && self.args.is_empty()
             && self.vararg.is_none()
@@ -378,71 +375,71 @@ enum Attribute {
 enum Expr {
     BoolOp {
         op: BoolOp,
-        values: Vec<Expr>,
+        values: Vec<Self>,
     },
     Named {
-        target: Box<Expr>,
-        value: Box<Expr>,
+        target: Box<Self>,
+        value: Box<Self>,
     },
     BinOp {
-        left: Box<Expr>,
+        left: Box<Self>,
         op: Operator,
-        right: Box<Expr>,
+        right: Box<Self>,
     },
     UnaryOp {
         op: UnaryOp,
-        operand: Box<Expr>,
+        operand: Box<Self>,
     },
     Lambda {
         parameters: Box<Parameters>,
-        body: Box<Expr>,
+        body: Box<Self>,
     },
     If {
-        test: Box<Expr>,
-        body: Box<Expr>,
-        orelse: Box<Expr>,
+        test: Box<Self>,
+        body: Box<Self>,
+        orelse: Box<Self>,
     },
     Dict {
         items: Vec<DictItem>,
     },
     Set {
-        elts: Vec<Expr>,
+        elts: Vec<Self>,
     },
     ListComp {
-        elt: Box<Expr>,
+        elt: Box<Self>,
         generators: Vec<Comprehension>,
     },
     SetComp {
-        elt: Box<Expr>,
+        elt: Box<Self>,
         generators: Vec<Comprehension>,
     },
     /// `{key: value for ...}`, or `{**value for ...}` when `key` is absent.
     DictComp {
-        key: Option<Box<Expr>>,
-        value: Box<Expr>,
+        key: Option<Box<Self>>,
+        value: Box<Self>,
         generators: Vec<Comprehension>,
     },
     Generator {
-        elt: Box<Expr>,
+        elt: Box<Self>,
         generators: Vec<Comprehension>,
     },
     Await {
-        value: Box<Expr>,
+        value: Box<Self>,
     },
     Yield {
-        value: Option<Box<Expr>>,
+        value: Option<Box<Self>>,
     },
     YieldFrom {
-        value: Box<Expr>,
+        value: Box<Self>,
     },
     /// `left op right ...`, a chain of one or more comparisons.
     Compare {
-        left: Box<Expr>,
+        left: Box<Self>,
         comparisons: Vec<Comparison>,
     },
     Call {
-        func: Box<Expr>,
-        args: Vec<Expr>,
+        func: Box<Self>,
+        args: Vec<Self>,
         keywords: Vec<Keyword>,
     },
     /// An f-string's implicitly concatenated parts, as Ruff gives them.
@@ -470,29 +467,29 @@ enum Expr {
     NoneLiteral,
     EllipsisLiteral,
     Attribute {
-        value: Box<Expr>,
+        value: Box<Self>,
         attr: String,
     },
     Subscript {
-        value: Box<Expr>,
-        slice: Box<Expr>,
+        value: Box<Self>,
+        slice: Box<Self>,
     },
     Starred {
-        value: Box<Expr>,
+        value: Box<Self>,
     },
     Name {
         id: String,
     },
     List {
-        elts: Vec<Expr>,
+        elts: Vec<Self>,
     },
     Tuple {
-        elts: Vec<Expr>,
+        elts: Vec<Self>,
     },
     Slice {
-        lower: Option<Box<Expr>>,
-        upper: Option<Box<Expr>>,
-        step: Option<Box<Expr>>,
+        lower: Option<Box<Self>>,
+        upper: Option<Box<Self>>,
+        step: Option<Box<Self>>,
     },
 }
 
@@ -568,7 +565,7 @@ impl<P: Prefix> Flags<P> {
         }
     }
 
-    fn quote(&self) -> char {
+    const fn quote(&self) -> char {
         match self.quote_style {
             Quote::Single => '\'',
             Quote::Double => '"',
@@ -701,7 +698,7 @@ enum Element {
         expression: Expr,
         debug_text: Option<DebugText>,
         conversion: Conversion,
-        format_spec: Option<Vec<Element>>,
+        format_spec: Option<Vec<Self>>,
     },
 }
 
@@ -1511,7 +1508,7 @@ enum Precedence {
 }
 
 impl Precedence {
-    fn tighter(self) -> Self {
+    const fn tighter(self) -> Self {
         match self {
             Self::Yield => Self::Named,
             Self::Named => Self::Lambda,
@@ -1535,7 +1532,7 @@ impl Precedence {
 }
 
 impl Expr {
-    fn precedence(&self) -> Precedence {
+    const fn precedence(&self) -> Precedence {
         match self {
             Self::Yield { .. } | Self::YieldFrom { .. } => Precedence::Yield,
             Self::Named { .. } => Precedence::Named,
@@ -1575,14 +1572,14 @@ impl Expr {
 }
 
 impl BoolOp {
-    fn precedence(self) -> Precedence {
+    const fn precedence(self) -> Precedence {
         match self {
             Self::Or => Precedence::Or,
             Self::And => Precedence::And,
         }
     }
 
-    fn text(self) -> &'static str {
+    const fn text(self) -> &'static str {
         match self {
             Self::And => "and",
             Self::Or => "or",
@@ -1591,7 +1588,7 @@ impl BoolOp {
 }
 
 impl Operator {
-    fn precedence(self) -> Precedence {
+    const fn precedence(self) -> Precedence {
         match self {
             Self::BitOr => Precedence::BitOr,
             Self::BitXor => Precedence::BitXor,
@@ -1603,7 +1600,7 @@ impl Operator {
         }
     }
 
-    fn text(self) -> &'static str {
+    const fn text(self) -> &'static str {
         match self {
             Self::Add => "+",
             Self::Sub => "-",
@@ -1623,14 +1620,14 @@ impl Operator {
 }
 
 impl UnaryOp {
-    fn precedence(self) -> Precedence {
+    const fn precedence(self) -> Precedence {
         match self {
             Self::Not => Precedence::Not,
             Self::Invert | Self::UAdd | Self::USub => Precedence::Factor,
         }
     }
 
-    fn text(self) -> &'static str {
+    const fn text(self) -> &'static str {
         match self {
             Self::Invert => "~",
             Self::Not => "not ",
@@ -1641,7 +1638,7 @@ impl UnaryOp {
 }
 
 impl CmpOp {
-    fn text(self) -> &'static str {
+    const fn text(self) -> &'static str {
         match self {
             Self::Eq => "==",
             Self::NotEq => "!=",
@@ -1658,7 +1655,7 @@ impl CmpOp {
 }
 
 impl Conversion {
-    fn text(self) -> Option<&'static str> {
+    const fn text(self) -> Option<&'static str> {
         match self {
             Self::None => None,
             Self::Str => Some("s"),

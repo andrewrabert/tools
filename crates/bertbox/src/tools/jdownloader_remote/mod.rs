@@ -106,6 +106,7 @@ fn add(
     if !stdin.is_terminal() {
         stdin.read_to_end(&mut data).context("reading stdin")?;
     }
+    drop(stdin);
     let text = String::from_utf8_lossy(&data);
     let mut urls = Vec::new();
     for url in unique_urls(&text) {

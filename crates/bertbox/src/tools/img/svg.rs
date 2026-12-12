@@ -74,7 +74,7 @@ fn file_url(path: &Path) -> Result<String> {
 fn parent(dest: &Path) -> &Path {
     dest.parent()
         .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."))
+        .unwrap_or_else(|| Path::new("."))
 }
 
 fn chromium_to_png(

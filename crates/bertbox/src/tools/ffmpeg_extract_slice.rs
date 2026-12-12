@@ -65,7 +65,7 @@ impl FromStr for Timestamp {
         if seconds > 59 {
             bail!("seconds must be 0 to 59, got {seconds}");
         }
-        Ok(Timestamp {
+        Ok(Self {
             hours,
             minutes,
             seconds,

@@ -28,29 +28,29 @@ pub enum Format {
 }
 
 impl Format {
-    pub fn suffix(self) -> &'static str {
+    pub const fn suffix(self) -> &'static str {
         match self {
-            Format::SevenZip => ".7z",
-            Format::Cbz => ".cbz",
-            Format::Epub => ".epub",
-            Format::Iso => ".iso",
-            Format::Gz => ".gz",
-            Format::Nsz => ".nsz",
-            Format::Rvz => ".rvz",
-            Format::Tar => ".tar",
-            Format::TarGz => ".tar.gz",
-            Format::TarXz => ".tar.xz",
-            Format::TarZst | Format::SparseTarZst => ".tar.zst",
-            Format::Xz => ".xz",
-            Format::Zip => ".zip",
-            Format::Zst => ".zst",
+            Self::SevenZip => ".7z",
+            Self::Cbz => ".cbz",
+            Self::Epub => ".epub",
+            Self::Iso => ".iso",
+            Self::Gz => ".gz",
+            Self::Nsz => ".nsz",
+            Self::Rvz => ".rvz",
+            Self::Tar => ".tar",
+            Self::TarGz => ".tar.gz",
+            Self::TarXz => ".tar.xz",
+            Self::TarZst | Self::SparseTarZst => ".tar.zst",
+            Self::Xz => ".xz",
+            Self::Zip => ".zip",
+            Self::Zst => ".zst",
         }
     }
 
     pub fn base_name(self, source: &Path) -> OsString {
         let name = source.file_name().unwrap_or(source.as_os_str());
         match self {
-            Format::Nsz => {
+            Self::Nsz => {
                 let is_nsp = source
                     .extension()
                     .is_some_and(|extension| extension.eq_ignore_ascii_case("nsp"));
@@ -63,7 +63,7 @@ impl Format {
         }
     }
 
-    pub fn protects_with_password(self) -> bool {
-        matches!(self, Format::SevenZip)
+    pub const fn protects_with_password(self) -> bool {
+        matches!(self, Self::SevenZip)
     }
 }

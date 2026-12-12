@@ -58,7 +58,7 @@ impl FromStr for HexDigits {
                 .with_context(|| format!("not a hexadecimal digit: {c:?}"))?;
             nibbles.push(u8::try_from(nibble)?);
         }
-        Ok(HexDigits(nibbles))
+        Ok(Self(nibbles))
     }
 }
 
@@ -77,7 +77,7 @@ impl FromStr for BinaryDigits {
                 _ => bail!("not a binary digit: {c:?}"),
             }
         }
-        Ok(BinaryDigits(bits))
+        Ok(Self(bits))
     }
 }
 
@@ -89,7 +89,7 @@ impl From<HexDigits> for BinaryDigits {
                 bits.push(nibble >> shift & 1 == 1);
             }
         }
-        BinaryDigits(bits)
+        Self(bits)
     }
 }
 
@@ -105,7 +105,7 @@ impl From<BinaryDigits> for HexDigits {
                     .fold(0, |nibble, &bit| nibble << 1 | u8::from(bit))
             })
             .collect();
-        HexDigits(nibbles)
+        Self(nibbles)
     }
 }
 

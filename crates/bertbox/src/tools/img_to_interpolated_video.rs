@@ -86,21 +86,21 @@ enum Format {
 }
 
 impl Format {
-    fn extension(self) -> Option<&'static str> {
+    const fn extension(self) -> Option<&'static str> {
         match self {
-            Format::Gif => Some("gif"),
-            Format::Mp4 => Some("mp4"),
-            Format::Webm => Some("webm"),
-            Format::Webp => Some("webp"),
-            Format::Png => None,
+            Self::Gif => Some("gif"),
+            Self::Mp4 => Some("mp4"),
+            Self::Webm => Some("webm"),
+            Self::Webp => Some("webp"),
+            Self::Png => None,
         }
     }
 
     /// The ffmpeg output options; `-an` drops audio so players (Signal, for one) treat the
     /// output as a looping animation.
-    fn codec_args(self) -> Option<&'static [&'static str]> {
+    const fn codec_args(self) -> Option<&'static [&'static str]> {
         match self {
-            Format::Mp4 => Some(&[
+            Self::Mp4 => Some(&[
                 "-an",
                 "-c:v",
                 "libx264",
@@ -111,8 +111,8 @@ impl Format {
                 "-movflags",
                 "+faststart",
             ]),
-            Format::Webm => Some(&["-an", "-c:v", "libvpx-vp9", "-crf", "30", "-b:v", "0"]),
-            Format::Webp => Some(&[
+            Self::Webm => Some(&["-an", "-c:v", "libvpx-vp9", "-crf", "30", "-b:v", "0"]),
+            Self::Webp => Some(&[
                 "-an",
                 "-c:v",
                 "libwebp_anim",
@@ -121,7 +121,7 @@ impl Format {
                 "-quality",
                 "90",
             ]),
-            Format::Gif | Format::Png => None,
+            Self::Gif | Self::Png => None,
         }
     }
 }
@@ -243,7 +243,7 @@ fn default_output(format: Format) -> PathBuf {
 fn parent_of(path: &Path) -> &Path {
     path.parent()
         .filter(|dir| !dir.as_os_str().is_empty())
-        .unwrap_or(Path::new("."))
+        .unwrap_or_else(|| Path::new("."))
 }
 
 fn file_name(path: &Path) -> Result<&std::ffi::OsStr> {
@@ -285,7 +285,7 @@ impl Stage {
             .prefix(TEMP_PREFIX)
             .tempdir_in(parent)
             .with_context(|| format!("creating a temporary directory in {}", parent.display()))?;
-        Ok(Stage { dir })
+        Ok(Self { dir })
     }
 
     fn path(&self) -> &Path {

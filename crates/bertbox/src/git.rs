@@ -10,11 +10,11 @@ pub struct Git<'a> {
 }
 
 impl<'a> Git<'a> {
-    pub fn cwd() -> Self {
+    pub const fn cwd() -> Self {
         Self { dir: None }
     }
 
-    pub fn at(dir: &'a Path) -> Self {
+    pub const fn at(dir: &'a Path) -> Self {
         Self { dir: Some(dir) }
     }
 
@@ -88,7 +88,7 @@ impl<'a> Git<'a> {
 
     pub fn working_tree_files(&self, paths: &[PathBuf], ignored: Ignored) -> Result<Vec<PathBuf>> {
         let mut ls_files = vec!["ls-files", "-z", "--cached", "--others"];
-        if let Ignored::Exclude = ignored {
+        if matches!(ignored, Ignored::Exclude) {
             ls_files.push("--exclude-standard");
         }
         let listed = self.capture(
@@ -115,9 +115,7 @@ pub enum Ignored {
 }
 
 fn pathspec(paths: &[PathBuf]) -> impl Iterator<Item = OsString> {
-    [OsString::from("--")]
-        .into_iter()
-        .chain(paths.iter().map(OsString::from))
+    std::iter::once(OsString::from("--")).chain(paths.iter().map(OsString::from))
 }
 
 fn nul_separated(listed: &str) -> Vec<PathBuf> {

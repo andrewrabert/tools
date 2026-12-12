@@ -48,28 +48,28 @@ impl Previewer {
             | "application/x-zstd-compressed-tar"
             | "application/zip"
             | "application/zlib"
-            | "application/zstd" => Previewer::Archive,
-            "application/x-cue" => Previewer::CueSheet,
-            "application/java-archive" => Previewer::JavaArchive,
+            | "application/zstd" => Self::Archive,
+            "application/x-cue" => Self::CueSheet,
+            "application/java-archive" => Self::JavaArchive,
             // xdg-mime reports go.mod files as audio/x-mod
-            "audio/x-mod" | "audio/x-mpegurl" => Previewer::Text,
-            "video/matroska" | "video/x-matroska" => Previewer::Matroska,
-            "application/epub+zip" => Previewer::Epub,
+            "audio/x-mod" | "audio/x-mpegurl" => Self::Text,
+            "video/matroska" | "video/x-matroska" => Self::Matroska,
+            "application/epub+zip" => Self::Epub,
             "application/vnd.microsoft.portable-executable"
             | "application/x-dosexec"
             | "application/x-ms-dos-executable"
-            | "application/x-msdownload" => Previewer::Executable,
+            | "application/x-msdownload" => Self::Executable,
             "application/pdf" | "image/gif" | "image/x-canon-cr2" | "image/x-canon-cr3" => {
-                Previewer::Exif
+                Self::Exif
             }
-            "application/vnd.iccprofile" => Previewer::IccProfile,
-            "image/jxl" => Previewer::Jxl,
-            "image/tiff" => Previewer::Tiff,
-            "image/x-portable-pixmap" | "image/vnd.microsoft.icon" => Previewer::BareImage,
-            "application/octet-stream" | "" => Previewer::for_unrecognized(file),
-            other if other.starts_with("audio/") || other.starts_with("video/") => Previewer::Media,
-            other if other.starts_with("image/") => Previewer::Image,
-            _ => Previewer::Text,
+            "application/vnd.iccprofile" => Self::IccProfile,
+            "image/jxl" => Self::Jxl,
+            "image/tiff" => Self::Tiff,
+            "image/x-portable-pixmap" | "image/vnd.microsoft.icon" => Self::BareImage,
+            "application/octet-stream" | "" => Self::for_unrecognized(file),
+            other if other.starts_with("audio/") || other.starts_with("video/") => Self::Media,
+            other if other.starts_with("image/") => Self::Image,
+            _ => Self::Text,
         }
     }
 
@@ -78,9 +78,9 @@ impl Previewer {
             .extension()
             .map(|extension| extension.to_string_lossy().to_lowercase());
         match extension.as_deref() {
-            Some("rvz") => Previewer::Archive,
-            Some("umx") => Previewer::Media,
-            _ => Previewer::Binary,
+            Some("rvz") => Self::Archive,
+            Some("umx") => Self::Media,
+            _ => Self::Binary,
         }
     }
 }

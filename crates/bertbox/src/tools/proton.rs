@@ -44,11 +44,11 @@ impl Parse {
     fn parser(self) -> ValueParser {
         use clap::builder::TypedValueParser;
         match self {
-            Parse::Text => ValueParser::string(),
-            Parse::Integer => {
+            Self::Text => ValueParser::string(),
+            Self::Integer => {
                 ValueParser::new(clap::value_parser!(i64).map(|value| value.to_string()))
             }
-            Parse::Float => {
+            Self::Float => {
                 ValueParser::new(|value: &str| value.parse::<f64>().map(|value| value.to_string()))
             }
         }
@@ -216,7 +216,7 @@ const GAMESCOPE_VALUES: &[GamescopeValue] = &[
 impl EnvOption {
     fn augment(&self, command: ClapCommand) -> ClapCommand {
         match *self {
-            EnvOption::Toggle {
+            Self::Toggle {
                 on,
                 off,
                 var,
@@ -239,7 +239,7 @@ impl EnvOption {
                         .help(format!("Set {var}=0"))
                         .help_heading(heading),
                 ),
-            EnvOption::Value {
+            Self::Value {
                 flag,
                 var,
                 value_name,
@@ -260,7 +260,7 @@ impl EnvOption {
     /// The variable and value this option sets, if it was given.
     fn setting(&self, matches: &ArgMatches) -> Option<(&'static str, String)> {
         match *self {
-            EnvOption::Toggle { on, off, var, .. } => {
+            Self::Toggle { on, off, var, .. } => {
                 if matches.get_flag(on) {
                     Some((var, "1".into()))
                 } else if matches.get_flag(off) {
@@ -269,7 +269,7 @@ impl EnvOption {
                     None
                 }
             }
-            EnvOption::Value { flag, var, .. } => matches
+            Self::Value { flag, var, .. } => matches
                 .get_one::<String>(flag)
                 .map(|value| (var, value.clone())),
         }
@@ -283,10 +283,10 @@ enum Winearch {
 }
 
 impl Winearch {
-    fn as_str(self) -> &'static str {
+    const fn as_str(self) -> &'static str {
         match self {
-            Winearch::Win32 => "win32",
-            Winearch::Win64 => "win64",
+            Self::Win32 => "win32",
+            Self::Win64 => "win64",
         }
     }
 }
@@ -304,7 +304,7 @@ impl FromStr for Resolution {
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         let parse = || {
             let (width, height) = value.split_once('x')?;
-            Some(Resolution {
+            Some(Self {
                 width: width.parse().ok()?,
                 height: height.parse().ok()?,
             })
@@ -325,9 +325,9 @@ impl FromStr for PrefixSpec {
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         Ok(if value.contains('/') {
-            PrefixSpec::Path(value.into())
+            Self::Path(value.into())
         } else {
-            PrefixSpec::Name(value.to_owned())
+            Self::Name(value.to_owned())
         })
     }
 }
@@ -335,10 +335,10 @@ impl FromStr for PrefixSpec {
 impl PrefixSpec {
     fn resolve(&self, root: &Path) -> Result<PathBuf> {
         match self {
-            PrefixSpec::Path(path) => {
+            Self::Path(path) => {
                 path::absolute(path).with_context(|| format!("resolving {}", path.display()))
             }
-            PrefixSpec::Name(name) => Ok(root.join(name)),
+            Self::Name(name) => Ok(root.join(name)),
         }
     }
 }
@@ -393,7 +393,7 @@ impl FromArgMatches for Proton {
                 gamescope.extend([option.gamescope_flag.to_owned(), value.clone()]);
             }
         }
-        Ok(Proton {
+        Ok(Self {
             core: Core::from_arg_matches(matches)?,
             env: ENV_OPTIONS
                 .iter()
@@ -404,7 +404,7 @@ impl FromArgMatches for Proton {
     }
 
     fn update_from_arg_matches(&mut self, matches: &ArgMatches) -> Result<(), clap::Error> {
-        *self = Proton::from_arg_matches(matches)?;
+        *self = Self::from_arg_matches(matches)?;
         Ok(())
     }
 }
@@ -438,7 +438,7 @@ impl Args for Proton {
     }
 
     fn augment_args_for_update(command: ClapCommand) -> ClapCommand {
-        Proton::augment_args(command)
+        Self::augment_args(command)
     }
 }
 
@@ -461,12 +461,12 @@ struct Runner {
 }
 
 impl Runner {
-    fn wine(program: PathBuf) -> Runner {
-        Runner { program, args: &[] }
+    const fn wine(program: PathBuf) -> Self {
+        Self { program, args: &[] }
     }
 
-    fn proton(program: PathBuf) -> Runner {
-        Runner {
+    const fn proton(program: PathBuf) -> Self {
+        Self {
             program,
             args: &["run"],
         }
@@ -672,8 +672,7 @@ fn run(proton: &Proton) -> Result<ExitCode> {
     create_prefix(&prefix)?;
 
     let mut cwd = None;
-    let mut program_args: Vec<OsString> = core.args.clone();
-    if let Some((dir, exe)) = first
+    let mut program_args: Vec<OsString> = if let Some((dir, exe)) = first
         .to_str()
         .and_then(|first| windows_path(&prefix.join("pfx/drive_c"), first))
     {
@@ -681,10 +680,12 @@ fn run(proton: &Proton) -> Result<ExitCode> {
             bail!("no such directory: {}", dir.display());
         }
         cwd = Some(dir);
-        program_args = std::iter::once(exe.into_os_string())
+        std::iter::once(exe.into_os_string())
             .chain(rest.iter().cloned())
-            .collect();
-    }
+            .collect()
+    } else {
+        core.args.clone()
+    };
     if let Some(Resolution { width, height }) = core.display.desktop {
         program_args.splice(
             0..0,
@@ -721,8 +722,9 @@ fn run(proton: &Proton) -> Result<ExitCode> {
         }
     }
 
-    let mut command = match gamescope_args(proton) {
-        Some(args) => {
+    let mut command = gamescope_args(proton).map_or_else(
+        || runner.command(),
+        |args| {
             let mut command = Command::new("gamescope");
             command
                 .args(args)
@@ -730,9 +732,8 @@ fn run(proton: &Proton) -> Result<ExitCode> {
                 .arg(&runner.program)
                 .args(runner.args);
             command
-        }
-        None => runner.command(),
-    };
+        },
+    );
     command
         .args(&program_args)
         .envs(env.iter().map(|(k, v)| (k, v)));
@@ -805,7 +806,7 @@ fn wine_environment(
 fn create_prefix(prefix: &Path) -> Result<()> {
     if !prefix.is_dir() {
         fs::create_dir_all(prefix).with_context(|| format!("creating {}", prefix.display()))?;
-        if let Casefold::Unsupported = casefold(prefix)? {
+        if matches!(casefold(prefix)?, Casefold::Unsupported) {
             println!("Casefold not supported. Ignoring");
         }
     }

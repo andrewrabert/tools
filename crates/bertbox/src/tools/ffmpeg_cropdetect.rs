@@ -47,7 +47,7 @@ struct Crop {
 impl Crop {
     fn parse(value: &str) -> Option<Self> {
         let mut parts = value.split(':').map(str::parse);
-        let crop = Crop {
+        let crop = Self {
             width: parts.next()?.ok()?,
             height: parts.next()?.ok()?,
             x: parts.next()?.ok()?,
@@ -57,8 +57,8 @@ impl Crop {
     }
 
     /// The smallest crop that contains both.
-    fn union(self, other: Crop) -> Crop {
-        Crop {
+    fn union(self, other: Self) -> Self {
+        Self {
             width: self.width.max(other.width),
             height: self.height.max(other.height),
             x: self.x.min(other.x),

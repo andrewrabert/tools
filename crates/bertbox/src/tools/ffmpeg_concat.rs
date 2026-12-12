@@ -83,7 +83,7 @@ fn destination(output: Option<&Path>) -> Result<PathBuf> {
             let parent = output
                 .parent()
                 .filter(|parent| !parent.as_os_str().is_empty())
-                .unwrap_or(Path::new("."));
+                .unwrap_or_else(|| Path::new("."));
             if output.extension() != Some(OsStr::new(EXTENSION)) || !parent.is_dir() {
                 bail!(
                     "{} is neither a directory nor a .{EXTENSION} file in one",

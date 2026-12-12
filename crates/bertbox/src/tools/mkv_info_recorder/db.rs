@@ -41,7 +41,7 @@ pub struct MkvInfoDb {
 impl MkvInfoDb {
     /// Opens the database at `path`, runs `body` on it, and always closes it.
     /// `path` must be absolute and normalized.
-    pub fn with<R>(path: &Path, body: impl FnOnce(&MkvInfoDb) -> Result<R>) -> Result<R> {
+    pub fn with<R>(path: &Path, body: impl FnOnce(&Self) -> Result<R>) -> Result<R> {
         let db = Self::open(path)?;
         let result = body(&db);
         finish(result, db.close())
@@ -59,7 +59,7 @@ impl MkvInfoDb {
             .execute_batch("PRAGMA foreign_keys = ON")
             .and_then(|()| db.connection.execute_batch(SCHEMA))
             .with_context(|| format!("opening {}", path.display()))?;
-        Ok(MkvInfoDb {
+        Ok(Self {
             root: root.to_path_buf(),
             db,
         })

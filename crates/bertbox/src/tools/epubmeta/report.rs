@@ -30,13 +30,13 @@ pub struct Report {
 
 impl Report {
     pub fn read(epub: &Path) -> Result<Self> {
-        Ok(Report::from(PackageDocument::read(epub)?))
+        Ok(Self::from(PackageDocument::read(epub)?))
     }
 }
 
 impl From<PackageDocument> for Report {
     fn from(package: PackageDocument) -> Self {
-        let mut report = Report {
+        let mut report = Self {
             version: package.package.version,
             unique_identifier: package.package.unique_identifier,
             identifiers: Vec::new(),
@@ -103,7 +103,7 @@ impl From<PackageDocument> for Report {
                         .identifier_type
                         .as_ref()
                         .map(|identifier_type| identifier_type.scheme.clone()),
-                    of: refined.source_of.clone(),
+                    of: refined.source_of,
                     text: element.text,
                 }),
                 Term::Type => {

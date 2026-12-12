@@ -78,6 +78,7 @@ fn run(filter: fn(&[u8]) -> Vec<u8>, args: Args) -> Result<()> {
         data
     };
 
+    drop(stdin);
     let mut stdout = io::stdout().lock();
     stdout.write_all(&filter(&data))?;
     stdout.flush()?;

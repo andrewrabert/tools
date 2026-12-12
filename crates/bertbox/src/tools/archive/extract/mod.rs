@@ -132,7 +132,7 @@ fn run(args: Extract) -> Result<ExitCode> {
             continue;
         }
         let backend = detect::backend(archive)?;
-        if let Diagnostics::Debug = config.diagnostics {
+        if matches!(config.diagnostics, Diagnostics::Debug) {
             eprintln!("Using {backend:?} for {}", archive.display());
         }
         backend.check()?;
@@ -156,7 +156,7 @@ fn run(args: Extract) -> Result<ExitCode> {
                 continue;
             }
         };
-        if let Action::Volumes = config.action {
+        if matches!(config.action, Action::Volumes) {
             let mut listed: Vec<&[u8]> = volumes
                 .iter()
                 .map(|volume| volume.as_os_str().as_bytes())
@@ -254,7 +254,7 @@ fn extract(
     password: Option<&Password>,
     on_error: &OnError,
 ) -> Result<()> {
-    if let Progress::Announced = extraction.progress {
+    if matches!(extraction.progress, Progress::Announced) {
         println!("Extracting {}", job.archive.display());
     }
     let work = Work {
@@ -279,7 +279,7 @@ fn extract(
         }
     }
 
-    if let ArchiveFate::Remove = extraction.archive_fate {
+    if matches!(extraction.archive_fate, ArchiveFate::Remove) {
         for volume in &job.volumes {
             fs::remove_file(volume).with_context(|| format!("removing {}", volume.display()))?;
         }

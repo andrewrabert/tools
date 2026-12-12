@@ -26,17 +26,17 @@ pub enum Direction {
 }
 
 impl Direction {
-    fn verb(self) -> &'static str {
+    const fn verb(self) -> &'static str {
         match self {
-            Direction::Decrypt => "Decrypting",
-            Direction::Encrypt => "Encrypting",
+            Self::Decrypt => "Decrypting",
+            Self::Encrypt => "Encrypting",
         }
     }
 
-    fn tag(self) -> &'static str {
+    const fn tag(self) -> &'static str {
         match self {
-            Direction::Decrypt => "decrypted",
-            Direction::Encrypt => "encrypted",
+            Self::Decrypt => "decrypted",
+            Self::Encrypt => "encrypted",
         }
     }
 }

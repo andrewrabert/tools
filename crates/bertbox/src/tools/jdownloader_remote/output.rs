@@ -51,7 +51,7 @@ impl From<bool> for Cell {
     }
 }
 
-impl<T: Into<Cell>> From<Option<T>> for Cell {
+impl<T: Into<Self>> From<Option<T>> for Cell {
     fn from(value: Option<T>) -> Self {
         value.map_or(Self::Empty, Into::into)
     }
@@ -60,11 +60,11 @@ impl<T: Into<Cell>> From<Option<T>> for Cell {
 impl fmt::Display for Cell {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Cell::Text(text) => f.write_str(text),
-            Cell::Int(value) => write!(f, "{value}"),
-            Cell::Bool(true) => f.write_str("True"),
-            Cell::Bool(false) => f.write_str("False"),
-            Cell::Empty => Ok(()),
+            Self::Text(text) => f.write_str(text),
+            Self::Int(value) => write!(f, "{value}"),
+            Self::Bool(true) => f.write_str("True"),
+            Self::Bool(false) => f.write_str("False"),
+            Self::Empty => Ok(()),
         }
     }
 }
@@ -76,7 +76,7 @@ pub struct Table {
 }
 
 impl Table {
-    pub fn new(headers: &'static [&'static str], rows: Vec<Vec<Cell>>) -> Self {
+    pub const fn new(headers: &'static [&'static str], rows: Vec<Vec<Cell>>) -> Self {
         Self {
             headers,
             rows,

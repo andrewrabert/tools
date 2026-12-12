@@ -56,7 +56,7 @@ impl Ncch {
         }
         let mut keyy = [0; 16];
         keyy.copy_from_slice(&header[..16]);
-        Ok(Some(Ncch {
+        Ok(Some(Self {
             keyy: KeyY::from(keyy),
             title_id: le::u64_at(&header, TITLE_ID_AT),
             flags: Flags::parse(&header[FLAGS_AT..]),
@@ -93,14 +93,14 @@ impl Flags {
     pub fn parse(bytes: &[u8]) -> Self {
         let mut flags = [0; FLAGS_LEN];
         flags.copy_from_slice(&bytes[..FLAGS_LEN]);
-        Flags(flags)
+        Self(flags)
     }
 
-    pub fn is_plain(self) -> bool {
+    pub const fn is_plain(self) -> bool {
         self.0[BITS] & NO_CRYPTO != 0
     }
 
-    pub fn fixed_key(self) -> bool {
+    pub const fn fixed_key(self) -> bool {
         self.0[BITS] & FIXED_KEY != 0
     }
 
@@ -118,22 +118,22 @@ impl Flags {
         Ok(Crypto::Keyslot(slot))
     }
 
-    pub fn decrypted(self) -> Self {
+    pub const fn decrypted(self) -> Self {
         let mut flags = self.0;
         flags[METHOD] = 0x00;
         flags[BITS] = (flags[BITS] & !(FIXED_KEY | NEW_KEYY)) | NO_CRYPTO;
-        Flags(flags)
+        Self(flags)
     }
 
-    pub fn encrypted(self, card_info: Flags, primary: bool) -> Self {
+    pub const fn encrypted(self, card_info: Self, primary: bool) -> Self {
         let mut flags = self.0;
         flags[METHOD] = if primary { card_info.0[METHOD] } else { 0x00 };
         flags[BITS] = (flags[BITS] & !(FIXED_KEY | NEW_KEYY | NO_CRYPTO))
             | (card_info.0[BITS] & (FIXED_KEY | NEW_KEYY));
-        Flags(flags)
+        Self(flags)
     }
 
-    pub fn to_bytes(self) -> [u8; FLAGS_LEN] {
+    pub const fn to_bytes(self) -> [u8; FLAGS_LEN] {
         self.0
     }
 }
@@ -145,13 +145,13 @@ pub enum Crypto {
 }
 
 impl Crypto {
-    pub fn keys(self, keyset: KeySet, keyy: KeyY) -> Keys {
+    pub const fn keys(self, keyset: KeySet, keyy: KeyY) -> Keys {
         match self {
-            Crypto::FixedKey => Keys::Single(NormalKey::ZERO),
-            Crypto::Keyslot(Keyslot::Slot2C) => {
+            Self::FixedKey => Keys::Single(NormalKey::ZERO),
+            Self::Keyslot(Keyslot::Slot2C) => {
                 Keys::Single(keyset.normal_key(Keyslot::Slot2C, keyy))
             }
-            Crypto::Keyslot(slot) => Keys::Layered {
+            Self::Keyslot(slot) => Keys::Layered {
                 base: keyset.normal_key(Keyslot::Slot2C, keyy),
                 content: keyset.normal_key(slot, keyy),
             },
@@ -162,8 +162,8 @@ impl Crypto {
 impl fmt::Display for Crypto {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Crypto::FixedKey => f.write_str("Zero Key"),
-            Crypto::Keyslot(slot) => write!(f, "Key {slot}"),
+            Self::FixedKey => f.write_str("Zero Key"),
+            Self::Keyslot(slot) => write!(f, "Key {slot}"),
         }
     }
 }
@@ -175,15 +175,15 @@ pub enum Keys {
 }
 
 impl Keys {
-    pub fn base(self) -> NormalKey {
+    pub const fn base(self) -> NormalKey {
         match self {
-            Keys::Single(key) | Keys::Layered { base: key, .. } => key,
+            Self::Single(key) | Self::Layered { base: key, .. } => key,
         }
     }
 
-    pub fn content(self) -> NormalKey {
+    pub const fn content(self) -> NormalKey {
         match self {
-            Keys::Single(key) | Keys::Layered { content: key, .. } => key,
+            Self::Single(key) | Self::Layered { content: key, .. } => key,
         }
     }
 }

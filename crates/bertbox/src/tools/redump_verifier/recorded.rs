@@ -33,7 +33,7 @@ pub struct Content {
 
 impl From<FileRecord> for Recorded {
     fn from(record: FileRecord) -> Self {
-        Recorded {
+        Self {
             stamp: RecordedStamp {
                 mtime: record.fingerprint.stamp.mtime,
                 size: record.fingerprint.stamp.size,
@@ -66,8 +66,8 @@ impl Db {
     /// The database recording `path`, if there is one.
     pub fn for_path(&self, path: &Path) -> Result<Option<PathBuf>> {
         match self {
-            Db::Nearest => file_hash_recorder::database_above(path),
-            Db::At(db) => Ok(Some(db.clone())),
+            Self::Nearest => file_hash_recorder::database_above(path),
+            Self::At(db) => Ok(Some(db.clone())),
         }
     }
 }
@@ -87,19 +87,19 @@ impl Records {
         let text = fs::read(path).with_context(|| format!("reading {}", path.display()))?;
         let listing = serde_json::from_slice(&text)
             .with_context(|| format!("decoding {}", path.display()))?;
-        Ok(Records::Listing(listing))
+        Ok(Self::Listing(listing))
     }
 
     /// The record of the file at `path`, unless it is missing or the file changed since.
     pub fn current(&self, path: &Path) -> Result<Option<Recorded>> {
         let path = path::absolute(path).with_context(|| format!("resolving {}", path.display()))?;
         let recorded = match self {
-            Records::Database(db) => match db.for_path(&path)? {
+            Self::Database(db) => match db.for_path(&path)? {
                 Some(db) => file_hash_recorder::record_in(&db, &path)?.map(Recorded::from),
                 None => None,
             },
-            Records::Listing(listing) => listing.get(&path).cloned(),
-            Records::None => return Ok(None),
+            Self::Listing(listing) => listing.get(&path).cloned(),
+            Self::None => return Ok(None),
         };
         let metadata = fs::metadata(&path).with_context(|| format!("stat {}", path.display()))?;
         let stamp = Stamp::try_from(&metadata)?;

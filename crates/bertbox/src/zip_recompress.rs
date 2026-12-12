@@ -267,7 +267,7 @@ fn shrink(entry: &Entry) -> Result<Compressed> {
     Ok(best)
 }
 
-fn deflated(data: Vec<u8>) -> Compressed {
+const fn deflated(data: Vec<u8>) -> Compressed {
     Compressed {
         data,
         method: METHOD_DEFLATE,
@@ -391,11 +391,11 @@ fn find_end(input: &[u8]) -> Result<usize> {
         .context("end of central directory not found")
 }
 
-fn read_u16(input: &[u8], offset: usize) -> u16 {
+const fn read_u16(input: &[u8], offset: usize) -> u16 {
     u16::from_le_bytes([input[offset], input[offset + 1]])
 }
 
-fn read_u32(input: &[u8], offset: usize) -> u32 {
+const fn read_u32(input: &[u8], offset: usize) -> u32 {
     u32::from_le_bytes([
         input[offset],
         input[offset + 1],

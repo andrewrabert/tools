@@ -8,13 +8,13 @@ use zip::ZipArchive;
 /// Reads a whole download, showing its progress.
 pub fn receive(download: Download) -> Result<Vec<u8>> {
     let url = download.url().clone();
-    let progress = match download.content_length() {
-        Some(size) => ProgressBar::new(size),
-        None => ProgressBar::new_spinner(),
-    };
-    progress.set_style(ProgressStyle::with_template(
-        "Downloading {bar:40} {bytes}/{total_bytes} {bytes_per_sec} {eta}",
-    )?);
+    let progress = download
+        .content_length()
+        .map_or_else(ProgressBar::new_spinner, ProgressBar::new);
+    progress.set_style(ProgressStyle::with_template(concat!(
+        "Downloading ",
+        "{bar:40} {bytes}/{total_bytes} {bytes_per_sec} {eta}"
+    ))?);
     let mut body = Vec::new();
     progress
         .wrap_read(download)

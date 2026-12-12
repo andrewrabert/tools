@@ -49,7 +49,7 @@ impl FromStr for Define {
         } else {
             (s, Value::from(true))
         };
-        Ok(Define {
+        Ok(Self {
             name: name.to_owned(),
             value,
         })

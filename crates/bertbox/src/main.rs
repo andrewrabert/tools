@@ -103,7 +103,7 @@ struct Alone {
 
 impl Alone {
     fn of<T: Tool>(name: &'static str, aliases: Vec<String>) -> Self {
-        Alone {
+        Self {
             name,
             command: T::augment_args(Command::new(name)).aliases(aliases),
             run: |matches| T::from_arg_matches_mut(matches).map(Tool::run),
@@ -115,7 +115,7 @@ fn standalone_aliases(name: &str) -> Vec<String> {
     vec![format!("{APP_NAME}-{name}")]
 }
 
-fn no_aliases(_name: &str) -> Vec<String> {
+const fn no_aliases(_name: &str) -> Vec<String> {
     Vec::new()
 }
 
@@ -310,8 +310,8 @@ impl AnyTool {
 
     fn run(self) -> ExitCode {
         match self {
-            AnyTool::Tool(tool) => tool.run(),
-            AnyTool::Internal(tool) => tool.run(),
+            Self::Tool(tool) => tool.run(),
+            Self::Internal(tool) => tool.run(),
         }
     }
 
@@ -378,7 +378,7 @@ enum Cli {
 
 impl Cli {
     fn command_with_flags() -> Command {
-        Cli::command()
+        Self::command()
             // mut_subcommand would move `bertbox` last.
             .mut_subcommands(|command| {
                 if command.get_name() == APP_NAME {
@@ -432,10 +432,10 @@ fn main() -> ExitCode {
         }
     };
     let args: Vec<OsString> = env::args_os().collect();
-    match Invocation::of(as_bertbox, &args) {
-        Some(invocation) => invocation.run(&args),
-        None => run_any(as_bertbox, &args),
-    }
+    Invocation::of(as_bertbox, &args).map_or_else(
+        || run_any(as_bertbox, &args),
+        |invocation| invocation.run(&args),
+    )
 }
 
 /// Logging for the libraries a tool uses, set up only once a tool is about to run.
@@ -500,15 +500,13 @@ impl Invocation {
         if program == APP_NAME {
             return tool_name().map(Invocation::Bertbox);
         }
-        Tools::alone(program).map(|alone| Invocation::Standalone(alone.name))
+        Tools::alone(program).map(|alone| Self::Standalone(alone.name))
     }
 
     /// The command and runner of the tool this invocation names.
     fn tool(&self) -> Alone {
         let name = match self {
-            Invocation::Standalone(name)
-            | Invocation::Bertbox(name)
-            | Invocation::AsBertbox(name) => name,
+            Self::Standalone(name) | Self::Bertbox(name) | Self::AsBertbox(name) => name,
         };
         AnyTool::alone(name).expect("an invocation names a known tool")
     }
@@ -518,13 +516,13 @@ impl Invocation {
             command: tool, run, ..
         } = self.tool();
         let command = match self {
-            Invocation::Standalone(_) => multicall_root()
+            Self::Standalone(_) => multicall_root()
                 .subcommand(tool)
                 .mut_subcommands(env_file::with_flag),
-            Invocation::Bertbox(_) => {
+            Self::Bertbox(_) => {
                 multicall_root().subcommand(env_file::with_flag(bertbox_root().subcommand(tool)))
             }
-            Invocation::AsBertbox(_) => env_file::with_flag(bertbox_root().subcommand(tool)),
+            Self::AsBertbox(_) => env_file::with_flag(bertbox_root().subcommand(tool)),
         };
         (command, run)
     }
@@ -540,8 +538,8 @@ impl Invocation {
             .try_get_matches_from_mut(args)
             .unwrap_or_else(|error| error.exit());
         let depth = match self {
-            Invocation::Standalone(_) | Invocation::AsBertbox(_) => 1,
-            Invocation::Bertbox(_) => 2,
+            Self::Standalone(_) | Self::AsBertbox(_) => 1,
+            Self::Bertbox(_) => 2,
         };
         for _ in 0..depth {
             matches = matches

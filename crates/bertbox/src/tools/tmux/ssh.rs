@@ -48,7 +48,7 @@ impl History {
                 return Err(error).with_context(|| format!("reading {}", path.display()));
             }
         };
-        Ok(History { path, hosts })
+        Ok(Self { path, hosts })
     }
 
     fn contains(&self, host: &str) -> bool {

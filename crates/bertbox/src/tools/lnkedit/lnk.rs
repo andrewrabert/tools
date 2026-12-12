@@ -42,10 +42,10 @@ pub enum LnkError {
 impl fmt::Display for LnkError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            LnkError::Truncated => "the shortcut ends early",
-            LnkError::NotShortcut => "not a Windows shortcut",
-            LnkError::StringTooLong => "a string is longer than 65535 characters",
-            LnkError::TargetTooLong => "the target is longer than 259 characters",
+            Self::Truncated => "the shortcut ends early",
+            Self::NotShortcut => "not a Windows shortcut",
+            Self::StringTooLong => "a string is longer than 65535 characters",
+            Self::TargetTooLong => "the target is longer than 259 characters",
         })
     }
 }
@@ -140,7 +140,7 @@ impl ShellLink {
             let data = reader.bytes(size - 8)?.to_vec();
             extra.push(ExtraBlock { signature, data });
         }
-        Ok(ShellLink {
+        Ok(Self {
             header,
             id_list,
             link_info,
@@ -311,7 +311,7 @@ struct Reader<'a> {
 }
 
 impl<'a> Reader<'a> {
-    fn remaining(&self) -> usize {
+    const fn remaining(&self) -> usize {
         self.data.len() - self.pos
     }
 

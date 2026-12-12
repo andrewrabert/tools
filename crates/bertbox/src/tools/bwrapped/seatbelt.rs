@@ -70,7 +70,7 @@ impl Sandbox for Seatbelt {
             .context("creating the sandbox's temporary directory")?;
         let scratch_path = fs::canonicalize(scratch.path())
             .context("resolving the sandbox's temporary directory")?;
-        let mut sandbox = Seatbelt {
+        let mut sandbox = Self {
             rules: PREAMBLE
                 .iter()
                 .map(|rule| rule.as_bytes().to_vec())

@@ -54,11 +54,11 @@ enum Kind {
 }
 
 impl Kind {
-    fn of(path: &Path) -> Option<Kind> {
+    fn of(path: &Path) -> Option<Self> {
         if path.is_dir() {
-            Some(Kind::Dir)
+            Some(Self::Dir)
         } else if path.is_file() {
-            Some(Kind::File)
+            Some(Self::File)
         } else {
             None
         }
@@ -77,9 +77,9 @@ impl From<Operation> for Transform {
             Operation {
                 replace: Some(replacement),
                 ..
-            } => Transform::Replace(replacement.into_vec()),
-            Operation { lower: true, .. } => Transform::Lower,
-            Operation { .. } => Transform::Upper,
+            } => Self::Replace(replacement.into_vec()),
+            Operation { lower: true, .. } => Self::Lower,
+            Operation { .. } => Self::Upper,
         }
     }
 }
@@ -88,9 +88,9 @@ impl Transform {
     fn apply(&self, regex: &Regex, name: &OsStr) -> OsString {
         let name = name.as_bytes();
         let renamed = match self {
-            Transform::Replace(replacement) => regex.replace_all(name, replacement.as_slice()),
-            Transform::Lower => regex.replace_all(name, |found: &Captures| lower(&found[0])),
-            Transform::Upper => regex.replace_all(name, |found: &Captures| upper(&found[0])),
+            Self::Replace(replacement) => regex.replace_all(name, replacement.as_slice()),
+            Self::Lower => regex.replace_all(name, |found: &Captures| lower(&found[0])),
+            Self::Upper => regex.replace_all(name, |found: &Captures| upper(&found[0])),
         };
         OsString::from_vec(renamed.into_owned())
     }
@@ -105,15 +105,15 @@ enum Plan {
 }
 
 impl Plan {
-    fn resolve(path: &Path, new_path: &Path, force: bool) -> Result<Plan, TargetExists> {
+    fn resolve(path: &Path, new_path: &Path, force: bool) -> Result<Self, TargetExists> {
         let Ok(target) = fs::symlink_metadata(new_path) else {
-            return Ok(Plan::Direct);
+            return Ok(Self::Direct);
         };
         let same_file = fs::symlink_metadata(path).is_ok_and(|source| same_file(&source, &target));
         if same_file {
-            Ok(Plan::ViaTemp)
+            Ok(Self::ViaTemp)
         } else if force {
-            Ok(Plan::Overwrite)
+            Ok(Self::Overwrite)
         } else {
             Err(TargetExists)
         }
@@ -121,13 +121,13 @@ impl Plan {
 
     fn execute(&self, path: &Path, new_path: &Path) -> Result<()> {
         match self {
-            Plan::Direct => fs::rename(path, new_path)?,
-            Plan::Overwrite => {
+            Self::Direct => fs::rename(path, new_path)?,
+            Self::Overwrite => {
                 fs::remove_file(new_path)?;
                 fs::rename(path, new_path)?;
             }
-            Plan::ViaTemp => {
-                let dir = path.parent().unwrap_or(Path::new(""));
+            Self::ViaTemp => {
+                let dir = path.parent().unwrap_or_else(|| Path::new(""));
                 let reserved = tempfile::Builder::new().prefix(".tmp_").tempfile_in(dir)?;
                 let temp = reserved.path().to_path_buf();
                 reserved.close()?;
@@ -248,17 +248,17 @@ fn same_file(a: &Metadata, b: &Metadata) -> bool {
 }
 
 fn lower(bytes: &[u8]) -> Vec<u8> {
-    match str::from_utf8(bytes) {
-        Ok(text) => text.to_lowercase().into_bytes(),
-        Err(_) => bytes.to_ascii_lowercase(),
-    }
+    str::from_utf8(bytes).map_or_else(
+        |_| bytes.to_ascii_lowercase(),
+        |text| text.to_lowercase().into_bytes(),
+    )
 }
 
 fn upper(bytes: &[u8]) -> Vec<u8> {
-    match str::from_utf8(bytes) {
-        Ok(text) => text.to_uppercase().into_bytes(),
-        Err(_) => bytes.to_ascii_uppercase(),
-    }
+    str::from_utf8(bytes).map_or_else(
+        |_| bytes.to_ascii_uppercase(),
+        |text| text.to_uppercase().into_bytes(),
+    )
 }
 
 #[derive(clap::Args)]

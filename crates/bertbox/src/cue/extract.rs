@@ -38,7 +38,7 @@ pub enum Mode2 {
 }
 
 impl Mode2 {
-    pub fn from_flags(raw: bool, psx: bool) -> Self {
+    pub const fn from_flags(raw: bool, psx: bool) -> Self {
         if raw {
             Self::Raw
         } else if psx {
@@ -207,7 +207,7 @@ fn parse_cue(cue: &[u8], options: Options) -> Result<Vec<Track>> {
     Ok(tracks)
 }
 
-fn track_for_mode(num: i32, modes: &[u8], options: Options) -> Track {
+const fn track_for_mode(num: i32, modes: &[u8], options: Options) -> Track {
     let (bstart, bsize, audio, extension) = if modes.eq_ignore_ascii_case(b"MODE1/2352") {
         (16, 2048, false, "iso")
     } else if modes.eq_ignore_ascii_case(b"MODE2/2352") {

@@ -5,10 +5,10 @@ use std::thread;
 use anyhow::{Context, Result};
 
 pub fn jobs(num_procs: usize) -> Result<NonZeroUsize> {
-    match NonZeroUsize::new(num_procs) {
-        Some(jobs) => Ok(jobs),
-        None => thread::available_parallelism().context("counting cpus"),
-    }
+    NonZeroUsize::new(num_procs).map_or_else(
+        || thread::available_parallelism().context("counting cpus"),
+        Ok,
+    )
 }
 
 pub fn run<J, T>(

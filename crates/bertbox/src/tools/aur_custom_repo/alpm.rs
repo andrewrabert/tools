@@ -115,7 +115,7 @@ impl Db {
     }
 
     /// The entries that don't parse, by package name.
-    pub fn unreadable(&self) -> &BTreeMap<String, EntryName> {
+    pub const fn unreadable(&self) -> &BTreeMap<String, EntryName> {
         &self.unreadable
     }
 

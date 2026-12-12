@@ -67,14 +67,16 @@ impl Agents {
     }
 
     fn text(&self) -> String {
-        match &self.host {
-            Some(host) => format!(
-                "{}\n\n{}",
-                self.shared.trim_end_matches('\n'),
-                host.trim_start_matches('\n')
-            ),
-            None => self.shared.clone(),
-        }
+        self.host.as_ref().map_or_else(
+            || self.shared.clone(),
+            |host| {
+                format!(
+                    "{}\n\n{}",
+                    self.shared.trim_end_matches('\n'),
+                    host.trim_start_matches('\n')
+                )
+            },
+        )
     }
 }
 

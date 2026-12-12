@@ -55,14 +55,14 @@ pub struct FileInfoDb {
 }
 
 impl FileInfoDb {
-    pub fn with<R>(path: &Path, body: impl FnOnce(&mut FileInfoDb) -> Result<R>) -> Result<R> {
+    pub fn with<R>(path: &Path, body: impl FnOnce(&mut Self) -> Result<R>) -> Result<R> {
         let mut db = Self::open(path, Mode::ReadWrite)?;
         let result = body(&mut db);
         finish(result, db.close())
     }
 
     /// Runs `body` on the database opened read-only, so it is never created or changed.
-    pub fn read<R>(path: &Path, body: impl FnOnce(&FileInfoDb) -> Result<R>) -> Result<R> {
+    pub fn read<R>(path: &Path, body: impl FnOnce(&Self) -> Result<R>) -> Result<R> {
         let db = Self::open(path, Mode::ReadOnly)?;
         let result = body(&db);
         finish(result, db.close())
@@ -78,7 +78,7 @@ impl FileInfoDb {
                 .and_then(|()| db.connection.execute_batch(SCHEMA))
                 .with_context(|| format!("opening {}", path.display()))?;
         }
-        Ok(FileInfoDb {
+        Ok(Self {
             path,
             db,
             modified: false,

@@ -35,10 +35,10 @@ impl Target {
             Scheme::Implied => format!("{IMPLIED_SCHEME}{raw}"),
         };
         let url = Url::parse(&url).with_context(|| format!("parsing url {url}"))?;
-        Ok(Some(Target(url)))
+        Ok(Some(Self(url)))
     }
 
-    pub fn url(&self) -> &Url {
+    pub const fn url(&self) -> &Url {
         &self.0
     }
 
@@ -82,7 +82,7 @@ impl Targets {
         Ok(())
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub const fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 

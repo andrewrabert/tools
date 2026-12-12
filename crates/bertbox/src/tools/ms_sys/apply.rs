@@ -39,7 +39,7 @@ impl Default for Request {
 }
 
 impl Request {
-    pub fn writes_nothing(&self) -> bool {
+    pub const fn writes_nothing(&self) -> bool {
         self.record.is_none()
             && self.partition.is_none()
             && self.oem_id.is_none()

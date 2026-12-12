@@ -152,7 +152,7 @@ pub struct Device {
 }
 
 impl Device {
-    pub fn new(
+    pub const fn new(
         dbus_session_bus_address: BusAddress,
         dev_sr: SrDevice,
         generic: SgDevice,
@@ -168,15 +168,15 @@ impl Device {
         }
     }
 
-    pub fn dev_sr(&self) -> &SrDevice {
+    pub const fn dev_sr(&self) -> &SrDevice {
         &self.dev_sr
     }
 
-    pub fn filenames(&self) -> &Images {
+    pub const fn filenames(&self) -> &Images {
         &self.filenames
     }
 
-    pub fn name(&self) -> &UnitName {
+    pub const fn name(&self) -> &UnitName {
         &self.name
     }
 }

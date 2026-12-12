@@ -22,7 +22,7 @@ pub struct AudioFile(PathBuf);
 
 impl AudioFile {
     /// The file at `path`; whether it holds audio is found when its tags are read.
-    pub fn at(path: PathBuf) -> Self {
+    pub const fn at(path: PathBuf) -> Self {
         Self(path)
     }
 
@@ -167,13 +167,13 @@ impl Store {
             }
             _ => {
                 let tagged = probe.read().with_context(reading)?;
-                let tag = match tagged.primary_tag() {
-                    Some(tag) => tag.clone(),
-                    None => Tag::new(tagged.primary_tag_type()),
-                };
-                return Ok(Store::Generic(tag));
+                let tag = tagged.primary_tag().map_or_else(
+                    || Tag::new(tagged.primary_tag_type()),
+                    std::clone::Clone::clone,
+                );
+                return Ok(Self::Generic(tag));
             }
         };
-        Ok(Store::Vorbis(comments))
+        Ok(Self::Vorbis(comments))
     }
 }

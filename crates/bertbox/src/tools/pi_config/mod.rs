@@ -72,10 +72,10 @@ fn install(source: &str) -> Result<ExitStatus> {
 
 /// Replaces `path` atomically, keeping the permissions of the file it replaces.
 fn write(path: &Path, data: &[u8]) -> Result<()> {
-    let permissions = match fs::metadata(path) {
-        Ok(existing) => existing.permissions(),
-        Err(_) => Permissions::from_mode(NEW_FILE_MODE),
-    };
+    let permissions = fs::metadata(path).map_or_else(
+        |_| Permissions::from_mode(NEW_FILE_MODE),
+        |existing| existing.permissions(),
+    );
     let temp = atomic_write::sibling(TEMP_PREFIX, path)?;
     fs::write(&temp, data).with_context(|| format!("writing {}", temp.display()))?;
     fs::set_permissions(&temp, permissions)

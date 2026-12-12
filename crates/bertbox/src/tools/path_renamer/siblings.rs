@@ -46,7 +46,7 @@ impl Siblings {
         if BTreeSet::from_iter(&names).len() != names.len() {
             bail!("duplicate sources");
         }
-        Ok(Siblings { parent, names })
+        Ok(Self { parent, names })
     }
 
     pub fn names(&self) -> &[OsString] {
@@ -54,7 +54,7 @@ impl Siblings {
     }
 
     pub fn renames(&self, targets: &[OsString], collisions: &Collisions) -> Result<Vec<Rename>> {
-        if let Collisions::Reject = collisions
+        if matches!(collisions, Collisions::Reject)
             && BTreeSet::from_iter(targets).len() != targets.len()
         {
             bail!("duplicate targets");

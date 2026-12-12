@@ -117,7 +117,7 @@ pub fn run(api: Api) -> Result<()> {
     // The terminal is restored even when bracketed paste cannot be turned off.
     let disabled = execute!(io::stdout(), DisableBracketedPaste);
     ratatui::restore();
-    result.and(disabled.context("disabling bracketed paste"))
+    result.and_then(|()| disabled.context("disabling bracketed paste"))
 }
 
 pub fn centered(area: Rect, width: u16, height: u16) -> Rect {
@@ -407,11 +407,11 @@ impl App {
         });
     }
 
-    fn view(&self) -> &View {
+    const fn view(&self) -> &View {
         &self.views[self.tab.index()]
     }
 
-    fn view_mut(&mut self) -> &mut View {
+    const fn view_mut(&mut self) -> &mut View {
         &mut self.views[self.tab.index()]
     }
 
@@ -847,7 +847,7 @@ impl App {
 
     fn archives_key(&mut self, code: KeyCode) {
         use KeyCode::Char;
-        if let Char('p') = code
+        if code == Char('p')
             && let Some(Node::Archive(i)) = self.cursor()
         {
             let archive = &self.data.archives[i];
@@ -904,7 +904,7 @@ impl App {
 
     fn plugins_key(&mut self, code: KeyCode) {
         use KeyCode::Char;
-        if let Char('p') = code
+        if code == Char('p')
             && let Some(Node::Plugin(i)) = self.cursor()
         {
             let hoster = self.data.plugins[i].display_name.clone();

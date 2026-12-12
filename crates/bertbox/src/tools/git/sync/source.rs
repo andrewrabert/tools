@@ -19,28 +19,28 @@ pub enum Forge {
 }
 
 impl Forge {
-    pub const ALL: [Forge; 6] = [
-        Forge::Aur,
-        Forge::Codeberg,
-        Forge::Github,
-        Forge::Gitlab,
-        Forge::KdeInvent,
-        Forge::Nullsum,
+    pub const ALL: [Self; 6] = [
+        Self::Aur,
+        Self::Codeberg,
+        Self::Github,
+        Self::Gitlab,
+        Self::KdeInvent,
+        Self::Nullsum,
     ];
 
-    pub fn name(self) -> &'static str {
+    pub const fn name(self) -> &'static str {
         match self {
-            Forge::Aur => "aur",
-            Forge::Codeberg => "codeberg",
-            Forge::Github => "github",
-            Forge::Gitlab => "gitlab",
-            Forge::KdeInvent => "invent.kde.org",
-            Forge::Nullsum => "nullsum",
+            Self::Aur => "aur",
+            Self::Codeberg => "codeberg",
+            Self::Github => "github",
+            Self::Gitlab => "gitlab",
+            Self::KdeInvent => "invent.kde.org",
+            Self::Nullsum => "nullsum",
         }
     }
 
-    pub fn from_name(name: &str) -> Option<Forge> {
-        Forge::ALL.into_iter().find(|forge| forge.name() == name)
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|forge| forge.name() == name)
     }
 }
 
@@ -51,16 +51,16 @@ pub enum Host {
 }
 
 impl Host {
-    fn named(name: &str) -> Host {
-        Forge::from_name(name).map_or_else(|| Host::Other(name.to_owned()), Host::Forge)
+    fn named(name: &str) -> Self {
+        Forge::from_name(name).map_or_else(|| Self::Other(name.to_owned()), Host::Forge)
     }
 }
 
 impl fmt::Display for Host {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Host::Forge(forge) => f.write_str(forge.name()),
-            Host::Other(name) => f.write_str(name),
+            Self::Forge(forge) => f.write_str(forge.name()),
+            Self::Other(name) => f.write_str(name),
         }
     }
 }
@@ -98,7 +98,7 @@ impl FromStr for Source {
             let (host, path) = host_and_path
                 .parse(repo.as_str())
                 .map_err(|_: ParseError<&str, EmptyError>| anyhow!("invalid repo"))?;
-            return Ok(Source {
+            return Ok(Self {
                 host: Host::named(host),
                 path: path.to_owned(),
             });
@@ -138,7 +138,7 @@ impl FromStr for Source {
             "" => bail!("missing git host"),
             scheme => (Host::named(scheme), path.to_owned()),
         };
-        Ok(Source { host, path })
+        Ok(Self { host, path })
     }
 }
 

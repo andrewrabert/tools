@@ -12,12 +12,12 @@ const BLOCK_LEN: u64 = 0x10;
 pub struct Counter(u128);
 
 impl Counter {
-    pub fn new(value: u128) -> Self {
-        Counter(value)
+    pub const fn new(value: u128) -> Self {
+        Self(value)
     }
 
     pub fn advance(self, bytes: u64) -> Self {
-        Counter(self.0.wrapping_add(u128::from(bytes / BLOCK_LEN)))
+        Self(self.0.wrapping_add(u128::from(bytes / BLOCK_LEN)))
     }
 
     pub fn apply(self, key: NormalKey, data: &mut [u8]) {

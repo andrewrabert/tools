@@ -159,7 +159,7 @@ struct Window {
 }
 
 impl Window {
-    fn new(len: usize, rows: usize) -> Self {
+    const fn new(len: usize, rows: usize) -> Self {
         Self {
             len,
             rows,
@@ -168,7 +168,7 @@ impl Window {
         }
     }
 
-    fn index(&self) -> usize {
+    const fn index(&self) -> usize {
         self.offset + self.row
     }
 

@@ -39,11 +39,11 @@ impl Source {
     pub fn of(path: &Path) -> Option<Self> {
         let extension = path.extension()?.to_str()?.to_ascii_lowercase();
         Some(match extension.as_str() {
-            "flac" => Source::Flac,
-            "ape" => Source::Ape,
-            "m4a" => Source::M4a,
-            "wv" => Source::Wv,
-            "wav" => Source::Wav,
+            "flac" => Self::Flac,
+            "ape" => Self::Ape,
+            "m4a" => Self::M4a,
+            "wv" => Self::Wv,
+            "wav" => Self::Wav,
             _ => return None,
         })
     }
@@ -51,7 +51,7 @@ impl Source {
     /// The process (or file) whose stdout is raw WAV.
     pub fn decoder(self, path: &Path, flac_decode_through_errors: bool) -> Result<Decoder> {
         let mut command = match self {
-            Source::Flac => {
+            Self::Flac => {
                 let mut command = Command::new("flac");
                 command.args(["--stdout", "--silent", "--decode"]);
                 if flac_decode_through_errors {
@@ -60,12 +60,12 @@ impl Source {
                 command.arg("--").arg(path);
                 command
             }
-            Source::Ape => {
+            Self::Ape => {
                 let mut command = Command::new("mac");
                 command.arg(path).args(["-", "-d"]);
                 command
             }
-            Source::M4a => {
+            Self::M4a => {
                 check_alac(path)?;
                 let mut command = Command::new("ffmpeg");
                 command.arg("-i").arg(path).args([
@@ -79,12 +79,12 @@ impl Source {
                 ]);
                 command
             }
-            Source::Wv => {
+            Self::Wv => {
                 let mut command = Command::new("wvunpack");
                 command.arg("-q").arg(path).args(["-o", "-"]);
                 command
             }
-            Source::Wav => {
+            Self::Wav => {
                 let file =
                     File::open(path).with_context(|| format!("opening {}", path.display()))?;
                 return Ok(Decoder::File(file));
@@ -155,24 +155,24 @@ pub enum Target {
 }
 
 impl Target {
-    pub fn extension(self) -> &'static str {
+    pub const fn extension(self) -> &'static str {
         match self {
-            Target::Flac => "flac",
-            Target::Wav => "wav",
+            Self::Flac => "flac",
+            Self::Wav => "wav",
         }
     }
 
-    pub fn tag_type(self) -> TagType {
+    pub const fn tag_type(self) -> TagType {
         match self {
-            Target::Flac => TagType::VorbisComments,
-            Target::Wav => TagType::Id3v2,
+            Self::Flac => TagType::VorbisComments,
+            Self::Wav => TagType::Id3v2,
         }
     }
 
     /// The process that reads raw WAV on stdin and writes `dest`, if one is needed.
     pub fn encoder(self, dest: &Path) -> Option<Command> {
         match self {
-            Target::Flac => {
+            Self::Flac => {
                 let mut command = Command::new("flac");
                 command
                     .args(["--silent", "--best", "--verify", "--force", "--output-name"])
@@ -181,7 +181,7 @@ impl Target {
                     .stderr(Stdio::null());
                 Some(command)
             }
-            Target::Wav => None,
+            Self::Wav => None,
         }
     }
 }

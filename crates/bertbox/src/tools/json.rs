@@ -96,7 +96,7 @@ impl FromStr for Delimiter {
         if text.is_empty() {
             bail!("delimiter is empty");
         }
-        Ok(Delimiter(text.to_owned()))
+        Ok(Self(text.to_owned()))
     }
 }
 
@@ -123,7 +123,7 @@ impl TryFrom<&JsonRe> for Filter {
                 .build()
                 .with_context(|| format!("compiling {pattern:?}"))
         };
-        Ok(Filter {
+        Ok(Self {
             key: args.key.as_ref().map(compile).transpose()?,
             value: args.value.as_ref().map(compile).transpose()?,
             polarity: if args.invert {

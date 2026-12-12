@@ -205,7 +205,7 @@ impl Location {
             let path = output
                 .strip_prefix(&format!("Mounted {device} at "))
                 .with_context(|| format!("udisksctl error: {output}"))?;
-            return Ok(Location::Udisks {
+            return Ok(Self::Udisks {
                 path: PathBuf::from(path),
                 device,
             });
@@ -216,7 +216,7 @@ impl Location {
             .and_then(|filesystem| filesystem.get("MountPoints"))
             .and_then(|mount_points| mount_points.first().cloned());
         if let Some(path) = mount_point {
-            return Ok(Location::Udisks {
+            return Ok(Self::Udisks {
                 path: PathBuf::from(path),
                 device,
             });
@@ -233,7 +233,7 @@ impl Location {
                 .arg(&device)
                 .arg(directory.path()),
         )?;
-        Ok(Location::Root { directory })
+        Ok(Self::Root { directory })
     }
 }
 

@@ -21,7 +21,10 @@ pub fn repos(root: &Path) -> Vec<PathBuf> {
         let is_repo = fs::symlink_metadata(entry.path().join(".git")).is_ok_and(|git| git.is_dir());
         if is_repo {
             walk.skip_current_dir();
-            let relative = entry.path().strip_prefix(root).unwrap_or(entry.path());
+            let relative = entry
+                .path()
+                .strip_prefix(root)
+                .unwrap_or_else(|_| entry.path());
             repos.push(if relative.as_os_str().is_empty() {
                 PathBuf::from(".")
             } else {

@@ -27,10 +27,10 @@ pub fn run(args: &TrackExtract) -> ExitCode {
 }
 
 fn tracks(args: &TrackExtract) -> Result<Vec<PathBuf>> {
-    let bin = match &args.bin {
-        Some(bin) => bin.clone(),
-        None => args.cuefile.with_extension(BIN_EXTENSION),
-    };
+    let bin = args.bin.as_ref().map_or_else(
+        || args.cuefile.with_extension(BIN_EXTENSION),
+        std::clone::Clone::clone,
+    );
     let basename = basename(args)?;
     if let Some(outdir) = &args.outdir {
         fs::create_dir_all(outdir).with_context(|| format!("creating {}", outdir.display()))?;
@@ -65,10 +65,10 @@ fn basename(args: &TrackExtract) -> Result<OsString> {
             .file_stem()
             .with_context(|| format!("{} has no file name", args.cuefile.display()))?,
     };
-    let dir = match &args.outdir {
-        Some(outdir) => outdir.as_path(),
-        None => args.cuefile.parent().unwrap_or(Path::new("")),
-    };
+    let dir = args
+        .outdir
+        .as_deref()
+        .unwrap_or_else(|| args.cuefile.parent().unwrap_or_else(|| Path::new("")));
     Ok(dir.join(name).into_os_string())
 }
 

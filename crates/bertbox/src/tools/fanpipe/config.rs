@@ -10,9 +10,9 @@ pub enum Message {
 impl Message {
     pub fn resolve(text: Option<String>) -> Self {
         if io::stdin().is_terminal() {
-            Message::Text(text.unwrap_or_default())
+            Self::Text(text.unwrap_or_default())
         } else {
-            Message::Stdin
+            Self::Stdin
         }
     }
 }

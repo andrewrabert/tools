@@ -6,13 +6,13 @@ pub use crate::tools::surface_spec::syn_serde::{
 };
 
 impl Visibility {
-    pub(crate) fn is_inherited(&self) -> bool {
+    pub(crate) const fn is_inherited(&self) -> bool {
         matches!(self, Self::Inherited)
     }
 }
 
 impl FieldMutability {
-    pub(crate) fn is_none(&self) -> bool {
+    pub(crate) const fn is_none(&self) -> bool {
         matches!(self, Self::None)
     }
 }

@@ -29,7 +29,7 @@ mod attr {
 pub use self::attr::{AttrStyle, Attribute, Meta, MetaList, MetaNameValue};
 
 mod data;
-pub(crate) use self::data::assert_struct_semi;
+pub use self::data::assert_struct_semi;
 #[doc(hidden)]
 pub use self::data::{Field, Fields, FieldsNamed, FieldsUnnamed, Variant};
 
@@ -186,9 +186,10 @@ where
 trait RefInto<U>: Sized {
     fn ref_into<'a>(&'a self) -> U
     where
-        &'a Self: Into<U>,
+        &'a Self: TryInto<U>,
+        <&'a Self as TryInto<U>>::Error: std::fmt::Debug,
     {
-        self.into()
+        self.try_into().expect("valid syntax adapter")
     }
 }
 
@@ -269,5 +270,48 @@ impl<T, U> MapInto<U, Box<U>> for Box<T> {
         F: FnMut(&'a Self::T) -> U,
     {
         Box::new(f(self))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ImplRestriction, LitCStr, Literal};
+
+    #[test]
+    fn literal_conversion_accepts_literals_and_rejects_other_tokens() {
+        for text in ["42u8", "1.5", "'x'", "\"hello\"", "c\"hello\""] {
+            let adapter: Literal = serde_json::from_value(serde_json::json!(text)).unwrap();
+            let literal = proc_macro2::Literal::try_from(&adapter).unwrap();
+            assert_eq!(literal.to_string(), text);
+        }
+        for text in ["", "name", "42 43", "("] {
+            let adapter: Literal = serde_json::from_value(serde_json::json!(text)).unwrap();
+            assert!(proc_macro2::Literal::try_from(&adapter).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn c_string_conversion_rejects_other_literal_types() {
+        let adapter: LitCStr = serde_json::from_value(serde_json::json!(r#"c"hello""#)).unwrap();
+        assert_eq!(
+            syn::LitCStr::try_from(&adapter).unwrap().value().to_bytes(),
+            b"hello"
+        );
+        for text in ["42", r#""hello""#, "c"] {
+            let adapter: LitCStr = serde_json::from_value(serde_json::json!(text)).unwrap();
+            assert!(syn::LitCStr::try_from(&adapter).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn legacy_impl_restriction_only_accepts_absence() {
+        assert!(
+            serde_json::from_str::<Option<ImplRestriction>>("null")
+                .unwrap()
+                .is_none()
+        );
+        for value in ["null", "{}", r#""none""#] {
+            assert!(serde_json::from_str::<ImplRestriction>(value).is_err());
+        }
     }
 }

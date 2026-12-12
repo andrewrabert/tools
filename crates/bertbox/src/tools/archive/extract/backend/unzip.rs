@@ -35,7 +35,7 @@ pub fn extract(request: &Request) -> Result<()> {
         .args(ENCODINGS)
         .args(["-qq", "-d"])
         .arg(request.directory()?);
-    if let Overwrite::Replace = request.overwrite {
+    if matches!(request.overwrite, Overwrite::Replace) {
         command.arg("-o");
     }
     process::capture(command.arg(request.archive).stdin(Stdio::null()))?;

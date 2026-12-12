@@ -107,7 +107,7 @@ fn resolve_pkgbases(
         }
         for package in missing {
             warning!("  - {package}");
-            if let Unknown::Keep = unknown {
+            if matches!(unknown, Unknown::Keep) {
                 pkgbases.insert(package.clone());
             }
         }

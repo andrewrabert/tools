@@ -2,7 +2,7 @@ mod cli;
 mod config;
 mod format;
 mod members;
-pub(crate) mod report;
+pub mod report;
 mod write;
 
 use std::ffi::OsString;
@@ -106,7 +106,7 @@ fn archive(source: &Path, config: &Config) -> Result<Archived> {
         .with_context(|| format!("reading {}", dest.display()))?
         .len();
 
-    if let SourceFate::Remove = config.source_fate {
+    if matches!(config.source_fate, SourceFate::Remove) {
         let removed = if source.is_dir() {
             fs::remove_dir_all(source)
         } else {

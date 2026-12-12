@@ -104,11 +104,11 @@ enum Action {
 }
 
 impl Action {
-    fn name(&self) -> &'static str {
+    const fn name(&self) -> &'static str {
         match self {
-            Action::Mount => "mount",
-            Action::Unmount => "unmount",
-            Action::Detach => "detach",
+            Self::Mount => "mount",
+            Self::Unmount => "unmount",
+            Self::Detach => "detach",
         }
     }
 }

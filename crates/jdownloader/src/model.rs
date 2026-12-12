@@ -116,7 +116,7 @@ pub enum DupesAction {
 
 #[derive(Clone, Copy, Serialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub(crate) enum CleanupSelection {
+pub enum CleanupSelection {
     Selected,
     All,
 }
@@ -181,7 +181,7 @@ pub struct DownloadLink {
 
 impl DownloadLink {
     #[must_use]
-    pub fn percent(&self) -> i64 {
+    pub const fn percent(&self) -> i64 {
         percent(self.bytes_loaded, self.bytes_total)
     }
 
@@ -219,15 +219,15 @@ pub enum LinkState {
 impl LinkState {
     /// The state of a package from its own running flag and the states of its links.
     #[must_use]
-    pub fn of_package(running: bool, links: &[LinkState]) -> Self {
-        if running || links.contains(&LinkState::Running) {
-            LinkState::Running
-        } else if links.contains(&LinkState::Error) {
-            LinkState::Error
-        } else if !links.is_empty() && links.iter().all(|&state| state == LinkState::Complete) {
-            LinkState::Complete
+    pub fn of_package(running: bool, links: &[Self]) -> Self {
+        if running || links.contains(&Self::Running) {
+            Self::Running
+        } else if links.contains(&Self::Error) {
+            Self::Error
+        } else if !links.is_empty() && links.iter().all(|&state| state == Self::Complete) {
+            Self::Complete
         } else {
-            LinkState::NotRunning
+            Self::NotRunning
         }
     }
 }
@@ -282,32 +282,32 @@ impl FinalLinkState {
     /// Whether the link ended in failure, going by each state's name.
     ///
     /// `JDownloader`'s own `isFinished` swaps the two WHIRLPOOL states.
-    fn is_failed(self) -> bool {
+    const fn is_failed(self) -> bool {
         match self {
-            FinalLinkState::Finished
-            | FinalLinkState::FinishedMirror
-            | FinalLinkState::FinishedCrc32
-            | FinalLinkState::FinishedMd5
-            | FinalLinkState::FinishedSha1
-            | FinalLinkState::FinishedSha224
-            | FinalLinkState::FinishedSha256
-            | FinalLinkState::FinishedSha384
-            | FinalLinkState::FinishedSha512
-            | FinalLinkState::FinishedWhirlpool
-            | FinalLinkState::Unknown => false,
-            FinalLinkState::Failed
-            | FinalLinkState::FailedCrc32
-            | FinalLinkState::FailedMd5
-            | FinalLinkState::FailedSha1
-            | FinalLinkState::FailedSha224
-            | FinalLinkState::FailedSha256
-            | FinalLinkState::FailedSha384
-            | FinalLinkState::FailedSha512
-            | FinalLinkState::FailedWhirlpool
-            | FinalLinkState::FailedExists
-            | FinalLinkState::Offline
-            | FinalLinkState::FailedFatal
-            | FinalLinkState::PluginDefect => true,
+            Self::Finished
+            | Self::FinishedMirror
+            | Self::FinishedCrc32
+            | Self::FinishedMd5
+            | Self::FinishedSha1
+            | Self::FinishedSha224
+            | Self::FinishedSha256
+            | Self::FinishedSha384
+            | Self::FinishedSha512
+            | Self::FinishedWhirlpool
+            | Self::Unknown => false,
+            Self::Failed
+            | Self::FailedCrc32
+            | Self::FailedMd5
+            | Self::FailedSha1
+            | Self::FailedSha224
+            | Self::FailedSha256
+            | Self::FailedSha384
+            | Self::FailedSha512
+            | Self::FailedWhirlpool
+            | Self::FailedExists
+            | Self::Offline
+            | Self::FailedFatal
+            | Self::PluginDefect => true,
         }
     }
 }
@@ -361,12 +361,12 @@ pub struct FilePackage {
 
 impl FilePackage {
     #[must_use]
-    pub fn percent(&self) -> i64 {
+    pub const fn percent(&self) -> i64 {
         percent(self.bytes_loaded, self.bytes_total)
     }
 }
 
-fn percent(loaded: i64, total: i64) -> i64 {
+const fn percent(loaded: i64, total: i64) -> i64 {
     if total <= 0 {
         return 0;
     }

@@ -81,43 +81,43 @@ pub enum System {
 }
 
 impl System {
-    pub const ALL: [System; 15] = [
-        System::Cdi,
-        System::Dc,
-        System::Gc,
-        System::Mac,
-        System::Mcd,
-        System::Palm,
-        System::Pc,
-        System::Ps2,
-        System::Ps3,
-        System::Psp,
-        System::Psx,
-        System::Ss,
-        System::Wii,
-        System::Xbox,
-        System::Xbox360,
+    pub const ALL: [Self; 15] = [
+        Self::Cdi,
+        Self::Dc,
+        Self::Gc,
+        Self::Mac,
+        Self::Mcd,
+        Self::Palm,
+        Self::Pc,
+        Self::Ps2,
+        Self::Ps3,
+        Self::Psp,
+        Self::Psx,
+        Self::Ss,
+        Self::Wii,
+        Self::Xbox,
+        Self::Xbox360,
     ];
 
     /// The name redump.org gives the system in its URLs.
     #[must_use]
-    pub fn slug(self) -> &'static str {
+    pub const fn slug(self) -> &'static str {
         match self {
-            System::Cdi => "cdi",
-            System::Dc => "dc",
-            System::Gc => "gc",
-            System::Mac => "mac",
-            System::Mcd => "mcd",
-            System::Palm => "palm",
-            System::Pc => "pc",
-            System::Ps2 => "ps2",
-            System::Ps3 => "ps3",
-            System::Psp => "psp",
-            System::Psx => "psx",
-            System::Ss => "ss",
-            System::Wii => "wii",
-            System::Xbox => "xbox",
-            System::Xbox360 => "xbox360",
+            Self::Cdi => "cdi",
+            Self::Dc => "dc",
+            Self::Gc => "gc",
+            Self::Mac => "mac",
+            Self::Mcd => "mcd",
+            Self::Palm => "palm",
+            Self::Pc => "pc",
+            Self::Ps2 => "ps2",
+            Self::Ps3 => "ps3",
+            Self::Psp => "psp",
+            Self::Psx => "psx",
+            Self::Ss => "ss",
+            Self::Wii => "wii",
+            Self::Xbox => "xbox",
+            Self::Xbox360 => "xbox360",
         }
     }
 }

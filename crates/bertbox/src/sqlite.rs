@@ -17,7 +17,7 @@ pub struct Db {
 }
 
 impl Db {
-    pub fn open(path: &Path, mode: Mode) -> Result<Db> {
+    pub fn open(path: &Path, mode: Mode) -> Result<Self> {
         let connection = match mode {
             Mode::ReadWrite => Connection::open(path).and_then(|connection| {
                 connection.pragma_update(None, "journal_mode", "DELETE")?;
@@ -29,7 +29,7 @@ impl Db {
             ),
         }
         .with_context(|| format!("opening {}", path.display()))?;
-        Ok(Db {
+        Ok(Self {
             connection,
             path: path.to_path_buf(),
         })

@@ -22,48 +22,48 @@ pub enum Tab {
 }
 
 impl Tab {
-    pub const ALL: [Tab; 8] = [
-        Tab::Downloads,
-        Tab::Grabber,
-        Tab::Captchas,
-        Tab::Accounts,
-        Tab::Archives,
-        Tab::Config,
-        Tab::Plugins,
-        Tab::Info,
+    pub const ALL: [Self; 8] = [
+        Self::Downloads,
+        Self::Grabber,
+        Self::Captchas,
+        Self::Accounts,
+        Self::Archives,
+        Self::Config,
+        Self::Plugins,
+        Self::Info,
     ];
 
-    pub fn index(self) -> usize {
+    pub const fn index(self) -> usize {
         self as usize
     }
 
-    pub fn title(self) -> &'static str {
+    pub const fn title(self) -> &'static str {
         match self {
-            Tab::Downloads => "Downloads",
-            Tab::Grabber => "Grabber",
-            Tab::Captchas => "Captchas",
-            Tab::Accounts => "Accounts",
-            Tab::Archives => "Archives",
-            Tab::Config => "Config",
-            Tab::Plugins => "Plugins",
-            Tab::Info => "Info",
+            Self::Downloads => "Downloads",
+            Self::Grabber => "Grabber",
+            Self::Captchas => "Captchas",
+            Self::Accounts => "Accounts",
+            Self::Archives => "Archives",
+            Self::Config => "Config",
+            Self::Plugins => "Plugins",
+            Self::Info => "Info",
         }
     }
 
     /// Whether the tab polls for changes while it is open.
-    pub fn live(self) -> bool {
-        !matches!(self, Tab::Config | Tab::Plugins | Tab::Info)
+    pub const fn live(self) -> bool {
+        !matches!(self, Self::Config | Self::Plugins | Self::Info)
     }
 
     /// Whether rows of the tab can be marked for a bulk action.
-    pub fn markable(self) -> bool {
-        matches!(self, Tab::Downloads | Tab::Grabber | Tab::Accounts)
+    pub const fn markable(self) -> bool {
+        matches!(self, Self::Downloads | Self::Grabber | Self::Accounts)
     }
 
     pub fn headers(self, columns: Columns) -> &'static [&'static str] {
         match self {
-            Tab::Downloads if columns == Columns::Compact => &["", "name", "size"],
-            Tab::Downloads => &[
+            Self::Downloads if columns == Columns::Compact => &["", "name", "size"],
+            Self::Downloads => &[
                 "",
                 "%",
                 "size",
@@ -74,23 +74,23 @@ impl Tab {
                 "name",
                 "host / folder",
             ],
-            Tab::Grabber => &["availability", "size", "variant", "host", "name", "url"],
-            Tab::Captchas => &["id", "hoster", "type", "remaining", "explain"],
-            Tab::Accounts => &[
+            Self::Grabber => &["availability", "size", "variant", "host", "name", "url"],
+            Self::Captchas => &["id", "hoster", "type", "remaining", "explain"],
+            Self::Accounts => &[
                 "hoster", "username", "enabled", "valid", "traffic", "until", "error",
             ],
-            Tab::Archives => &["id", "status", "type", "name"],
-            Tab::Config => &["interface", "key", "type", "value"],
-            Tab::Plugins => &["name", "version", "class"],
-            Tab::Info => &[],
+            Self::Archives => &["id", "status", "type", "name"],
+            Self::Config => &["interface", "key", "type", "value"],
+            Self::Plugins => &["name", "version", "class"],
+            Self::Info => &[],
         }
     }
 
     pub fn widths(self, columns: Columns) -> Vec<Constraint> {
         use Constraint::{Fill, Length};
         match self {
-            Tab::Downloads if columns == Columns::Compact => vec![Length(1), Fill(1), Length(10)],
-            Tab::Downloads => vec![
+            Self::Downloads if columns == Columns::Compact => vec![Length(1), Fill(1), Length(10)],
+            Self::Downloads => vec![
                 Length(1),
                 Length(4),
                 Length(19),
@@ -101,7 +101,7 @@ impl Tab {
                 Fill(3),
                 Fill(1),
             ],
-            Tab::Grabber => vec![
+            Self::Grabber => vec![
                 Length(12),
                 Length(9),
                 Length(12),
@@ -109,8 +109,8 @@ impl Tab {
                 Fill(2),
                 Fill(2),
             ],
-            Tab::Captchas => vec![Length(14), Length(16), Length(20), Length(10), Fill(1)],
-            Tab::Accounts => vec![
+            Self::Captchas => vec![Length(14), Length(16), Length(20), Length(10), Fill(1)],
+            Self::Accounts => vec![
                 Length(18),
                 Fill(1),
                 Length(7),
@@ -119,10 +119,10 @@ impl Tab {
                 Length(10),
                 Fill(1),
             ],
-            Tab::Archives => vec![Fill(1), Length(20), Length(12), Fill(2)],
-            Tab::Config => vec![Fill(2), Fill(2), Length(10), Fill(2)],
-            Tab::Plugins => vec![Fill(1), Length(10), Fill(2)],
-            Tab::Info => vec![],
+            Self::Archives => vec![Fill(1), Length(20), Length(12), Fill(2)],
+            Self::Config => vec![Fill(2), Fill(2), Length(10), Fill(2)],
+            Self::Plugins => vec![Fill(1), Length(10), Fill(2)],
+            Self::Info => vec![],
         }
     }
 }
@@ -137,10 +137,10 @@ pub enum Columns {
 }
 
 impl Columns {
-    pub fn toggled(self) -> Self {
+    pub const fn toggled(self) -> Self {
         match self {
-            Columns::Compact => Columns::Full,
-            Columns::Full => Columns::Compact,
+            Self::Compact => Self::Full,
+            Self::Full => Self::Compact,
         }
     }
 }
@@ -202,17 +202,17 @@ pub enum Loaded {
 impl Loaded {
     pub fn fetch(api: &Api, tab: Tab) -> Result<Self> {
         Ok(match tab {
-            Tab::Downloads => Loaded::Downloads {
+            Tab::Downloads => Self::Downloads {
                 packages: api.packages()?,
                 links: api.downloads()?,
             },
-            Tab::Grabber => Loaded::Grabber(api.grabber_links()?),
-            Tab::Captchas => Loaded::Captchas(api.captchas()?),
-            Tab::Accounts => Loaded::Accounts(api.accounts()?),
-            Tab::Archives => Loaded::Archives(api.archives()?),
-            Tab::Config => Loaded::Config(api.config_entries(None)?),
-            Tab::Plugins => Loaded::Plugins(api.plugins()?),
-            Tab::Info => Loaded::Info {
+            Tab::Grabber => Self::Grabber(api.grabber_links()?),
+            Tab::Captchas => Self::Captchas(api.captchas()?),
+            Tab::Accounts => Self::Accounts(api.accounts()?),
+            Tab::Archives => Self::Archives(api.archives()?),
+            Tab::Config => Self::Config(api.config_entries(None)?),
+            Tab::Plugins => Self::Plugins(api.plugins()?),
+            Tab::Info => Self::Info {
                 version: api.version()?,
                 api_help: api.api_help()?,
             },
@@ -273,7 +273,7 @@ impl Data {
     }
 
     /// The number of items a tab holds; the download list counts its links.
-    pub fn len(&self, tab: Tab) -> usize {
+    pub const fn len(&self, tab: Tab) -> usize {
         match tab {
             Tab::Downloads => self.links.len(),
             Tab::Grabber => self.grabber.len(),
@@ -597,7 +597,7 @@ impl Data {
     }
 }
 
-fn state_tone(enabled: bool, state: LinkState) -> Tone {
+const fn state_tone(enabled: bool, state: LinkState) -> Tone {
     match (enabled, state) {
         (false, _) => Tone::Disabled,
         (true, LinkState::Running) => Tone::Active,
@@ -607,7 +607,7 @@ fn state_tone(enabled: bool, state: LinkState) -> Tone {
     }
 }
 
-fn arrow(fold: Fold) -> char {
+const fn arrow(fold: Fold) -> char {
     match fold {
         Fold::Open => '▾',
         Fold::Closed => '▸',
@@ -615,7 +615,7 @@ fn arrow(fold: Fold) -> char {
 }
 
 /// The letter the state column shows.
-fn glyph(state: LinkState) -> &'static str {
+const fn glyph(state: LinkState) -> &'static str {
     match state {
         LinkState::Running => "R",
         LinkState::Error => "E",

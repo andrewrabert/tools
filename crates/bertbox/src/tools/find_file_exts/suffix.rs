@@ -21,8 +21,8 @@ impl Suffix {
             },
         };
         match folding {
-            Folding::Preserve => Suffix(suffix),
-            Folding::Lowercase => Suffix(suffix.to_lowercase()),
+            Folding::Preserve => Self(suffix),
+            Folding::Lowercase => Self(suffix.to_lowercase()),
         }
     }
 

@@ -43,13 +43,13 @@ enum Tracked {
 }
 
 impl Action {
-    fn from_args(args: Sync) -> Result<Action> {
+    fn from_args(args: Sync) -> Result<Self> {
         if args.list_hosts {
-            return Ok(Action::ListHosts);
+            return Ok(Self::ListHosts);
         }
         if args.parse_url {
             let url = args.repo.context("--parse-url requires a URL argument")?;
-            return Ok(Action::ParseUrl(url));
+            return Ok(Self::ParseUrl(url));
         }
         let tracked = if args.cache.show_cache {
             Tracked::ShowCache
@@ -60,7 +60,7 @@ impl Action {
                 dry_run: args.cleanup.dry_run,
             }
         } else if args.cache.build_cache {
-            return Ok(Action::BuildCache);
+            return Ok(Self::BuildCache);
         } else {
             match args.repo {
                 None => Tracked::FetchAll,
@@ -68,7 +68,7 @@ impl Action {
                 Some(repo) => Tracked::Sync(repo),
             }
         };
-        Ok(Action::Tracked(tracked))
+        Ok(Self::Tracked(tracked))
     }
 }
 
@@ -79,9 +79,9 @@ struct Dirs {
 }
 
 impl Dirs {
-    fn locate() -> Result<Dirs> {
+    fn locate() -> Result<Self> {
         let cache_dir = dirs::cache()?;
-        Ok(Dirs {
+        Ok(Self {
             root: dirs::home()?.join("src"),
             cache: cache_dir.join("git-sync"),
             backup_cache: cache_dir.join("git-sync-backup"),
@@ -97,11 +97,11 @@ struct Target {
 }
 
 impl Target {
-    fn resolve(repo: &str, root: &Path) -> Result<Target> {
+    fn resolve(repo: &str, root: &Path) -> Result<Self> {
         let backup = repo.starts_with("backup/");
         let direct = root.join(repo);
         if direct.exists() {
-            return Ok(Target {
+            return Ok(Self {
                 entry: repo.to_owned(),
                 dir: direct,
                 source: repo.parse()?,
@@ -109,7 +109,7 @@ impl Target {
             });
         }
         let source: Source = repo.parse()?;
-        Ok(Target {
+        Ok(Self {
             entry: repo.to_lowercase(),
             dir: source.dir(root),
             source,
@@ -235,10 +235,10 @@ fn cache_entry(repo: &Path) -> String {
         .next()
         .and_then(|first| first.as_os_str().to_str())
         .and_then(Forge::from_name);
-    match forge {
-        Some(forge) => format!("{}:{}", forge.name(), components.as_path().display()),
-        None => repo.display().to_string(),
-    }
+    forge.map_or_else(
+        || repo.display().to_string(),
+        |forge| format!("{}:{}", forge.name(), components.as_path().display()),
+    )
 }
 
 fn keep_order(cached: Vec<String>, found: &[String]) -> Vec<String> {

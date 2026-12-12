@@ -6,7 +6,7 @@ pub struct MediaUnit(u64);
 
 impl MediaUnit {
     pub const fn new(bytes: u64) -> Self {
-        MediaUnit(bytes)
+        Self(bytes)
     }
 
     pub fn bytes(self, units: u32) -> u64 {
@@ -22,7 +22,7 @@ pub struct Extent {
 
 impl Extent {
     pub fn parse(bytes: &[u8], at: usize) -> Self {
-        Extent {
+        Self {
             offset: le::u32_at(bytes, at),
             len: le::u32_at(bytes, at + 4),
         }

@@ -17,7 +17,7 @@ pub struct ProcessFailed {
 
 impl ProcessFailed {
     fn new(command: &Command, status: ExitStatus, stderr: Option<String>) -> Self {
-        ProcessFailed {
+        Self {
             command: describe(command),
             status,
             stderr,

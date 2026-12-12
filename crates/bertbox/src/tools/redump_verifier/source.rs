@@ -26,34 +26,34 @@ pub struct RecordedTree {
 
 impl Source {
     /// Whether a file can be read and hashed when it has no record.
-    pub fn reads_disk(&self) -> bool {
-        matches!(self, Source::Disk(_))
+    pub const fn reads_disk(&self) -> bool {
+        matches!(self, Self::Disk(_))
     }
 
     pub fn is_dir(&self, path: &Path) -> Result<bool> {
         match self {
-            Source::Disk(_) => Ok(fs::metadata(path)
+            Self::Disk(_) => Ok(fs::metadata(path)
                 .with_context(|| format!("stat {}", path.display()))?
                 .is_dir()),
-            Source::DbOnly(tree) if tree.files.contains_key(path) => Ok(false),
-            Source::DbOnly(tree) if tree.dirs.contains_key(path) => Ok(true),
-            Source::DbOnly(_) => bail!("{} is not recorded in a file_info.db", path.display()),
+            Self::DbOnly(tree) if tree.files.contains_key(path) => Ok(false),
+            Self::DbOnly(tree) if tree.dirs.contains_key(path) => Ok(true),
+            Self::DbOnly(_) => bail!("{} is not recorded in a file_info.db", path.display()),
         }
     }
 
     /// The files directly in `dir`, by name.
     pub fn files_in(&self, dir: &Path) -> Result<BTreeMap<String, PathBuf>> {
         match self {
-            Source::Disk(_) => regular_files(dir),
-            Source::DbOnly(tree) => Ok(tree.dirs.get(dir).cloned().unwrap_or_default()),
+            Self::Disk(_) => regular_files(dir),
+            Self::DbOnly(tree) => Ok(tree.dirs.get(dir).cloned().unwrap_or_default()),
         }
     }
 
     /// What is recorded of the file at `path`; from disk, only while the file is unchanged.
     pub fn record(&self, path: &Path) -> Result<Option<Recorded>> {
         match self {
-            Source::Disk(records) => records.current(path),
-            Source::DbOnly(tree) => Ok(tree.files.get(path).cloned()),
+            Self::Disk(records) => records.current(path),
+            Self::DbOnly(tree) => Ok(tree.files.get(path).cloned()),
         }
     }
 
@@ -64,7 +64,7 @@ impl Source {
             let root =
                 path::absolute(root).with_context(|| format!("resolving {}", root.display()))?;
             match self {
-                Source::Disk(_) if root.is_dir() => {
+                Self::Disk(_) if root.is_dir() => {
                     for entry in walk::entries(&root) {
                         let entry = entry?;
                         if entry.file_type().is_dir() || entry.path().is_dir() {
@@ -72,7 +72,7 @@ impl Source {
                         }
                     }
                 }
-                Source::DbOnly(tree) if tree.dirs.contains_key(&root) => {
+                Self::DbOnly(tree) if tree.dirs.contains_key(&root) => {
                     targets.extend(
                         tree.dirs
                             .keys()
@@ -80,7 +80,7 @@ impl Source {
                             .cloned(),
                     );
                 }
-                Source::Disk(_) | Source::DbOnly(_) => {
+                Self::Disk(_) | Self::DbOnly(_) => {
                     targets.insert(root);
                 }
             }
@@ -135,7 +135,7 @@ impl RecordedTree {
                 dirs.entry(dir.to_path_buf()).or_default();
             }
         }
-        Ok(RecordedTree { files, dirs })
+        Ok(Self { files, dirs })
     }
 }
 

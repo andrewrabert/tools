@@ -62,7 +62,7 @@ pub enum Order {
     Background,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Theme {
     name: String,
     script: PathBuf,

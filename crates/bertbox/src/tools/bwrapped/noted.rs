@@ -26,14 +26,14 @@ const SERVER_CWD: &str = "/";
 pub struct Endpoint(OsString);
 
 impl Endpoint {
-    fn parse(line: &[u8]) -> Result<Endpoint> {
+    fn parse(line: &[u8]) -> Result<Self> {
         if line.len() <= SCHEME.len() || !line.starts_with(SCHEME) {
             bail!(
                 "noted server socket announced {:?}",
                 String::from_utf8_lossy(line)
             );
         }
-        Ok(Endpoint(OsString::from_vec(line.to_vec())))
+        Ok(Self(OsString::from_vec(line.to_vec())))
     }
 
     pub fn url(&self) -> &OsStr {
@@ -57,7 +57,7 @@ impl NotesServer {
     /// Starts the server in its own session with the wrapper's environment minus `NOTED_URL`, and
     /// waits for the endpoint it announces on stdout. Where the platform can arrange it, the
     /// server dies with the wrapper.
-    pub fn start(scope: &str) -> Result<NotesServer> {
+    pub fn start(scope: &str) -> Result<Self> {
         let mut command = Command::new("noted");
         command
             .args(["server", "socket"])
@@ -73,7 +73,7 @@ impl NotesServer {
         let mut child = command.spawn().context("cannot run noted")?;
         let stdout = child.stdout.take().context("noted has no stdout")?;
         match read_endpoint(stdout) {
-            Ok((stdout, endpoint)) => Ok(NotesServer {
+            Ok((stdout, endpoint)) => Ok(Self {
                 child,
                 _stdout: stdout,
                 endpoint,
@@ -85,7 +85,7 @@ impl NotesServer {
         }
     }
 
-    pub fn endpoint(&self) -> &Endpoint {
+    pub const fn endpoint(&self) -> &Endpoint {
         &self.endpoint
     }
 }

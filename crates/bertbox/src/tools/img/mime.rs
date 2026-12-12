@@ -22,53 +22,53 @@ pub enum Mime {
 
 impl Mime {
     /// The mime type string, which the optimization cache also stores.
-    pub fn as_str(self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
-            Mime::Krita => "application/x-krita",
-            Mime::Bmp => "image/bmp",
-            Mime::Gif => "image/gif",
-            Mime::Heif => "image/heif",
-            Mime::Jpeg => "image/jpeg",
-            Mime::Jxl => "image/jxl",
-            Mime::Png => "image/png",
-            Mime::Svg => "image/svg+xml",
-            Mime::Tiff => "image/tiff",
-            Mime::Webp => "image/webp",
-            Mime::Ppm => "image/x-portable-pixmap",
+            Self::Krita => "application/x-krita",
+            Self::Bmp => "image/bmp",
+            Self::Gif => "image/gif",
+            Self::Heif => "image/heif",
+            Self::Jpeg => "image/jpeg",
+            Self::Jxl => "image/jxl",
+            Self::Png => "image/png",
+            Self::Svg => "image/svg+xml",
+            Self::Tiff => "image/tiff",
+            Self::Webp => "image/webp",
+            Self::Ppm => "image/x-portable-pixmap",
         }
     }
 
     /// File name suffixes, preferred first.
-    pub fn suffixes(self) -> &'static [&'static str] {
+    pub const fn suffixes(self) -> &'static [&'static str] {
         match self {
-            Mime::Krita => &[".kra"],
-            Mime::Bmp => &[".bmp"],
-            Mime::Gif => &[".gif"],
-            Mime::Heif => &[".heic"],
-            Mime::Jpeg => &[".jpg", ".jpeg"],
-            Mime::Jxl => &[".jxl"],
-            Mime::Png => &[".png"],
-            Mime::Svg => &[".svg"],
-            Mime::Tiff => &[".tiff", ".tif"],
-            Mime::Webp => &[".webp"],
-            Mime::Ppm => &[".ppm"],
+            Self::Krita => &[".kra"],
+            Self::Bmp => &[".bmp"],
+            Self::Gif => &[".gif"],
+            Self::Heif => &[".heic"],
+            Self::Jpeg => &[".jpg", ".jpeg"],
+            Self::Jxl => &[".jxl"],
+            Self::Png => &[".png"],
+            Self::Svg => &[".svg"],
+            Self::Tiff => &[".tiff", ".tif"],
+            Self::Webp => &[".webp"],
+            Self::Ppm => &[".ppm"],
         }
     }
 
-    pub fn suffix(self) -> &'static str {
+    pub const fn suffix(self) -> &'static str {
         self.suffixes()[0]
     }
 
     /// Whether one file of this type can hold several pages (`convert --combine`).
-    pub fn is_multipage(self) -> bool {
-        matches!(self, Mime::Tiff)
+    pub const fn is_multipage(self) -> bool {
+        matches!(self, Self::Tiff)
     }
 
     /// Whether metadata is copied from a source of this type into a JPEG target.
-    pub fn carries_jpeg_metadata(self) -> bool {
+    pub const fn carries_jpeg_metadata(self) -> bool {
         matches!(
             self,
-            Mime::Heif | Mime::Jpeg | Mime::Jxl | Mime::Png | Mime::Tiff | Mime::Webp
+            Self::Heif | Self::Jpeg | Self::Jxl | Self::Png | Self::Tiff | Self::Webp
         )
     }
 }

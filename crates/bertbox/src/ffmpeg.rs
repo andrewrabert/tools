@@ -45,7 +45,7 @@ pub fn temp_beside(dest: &Path) -> Result<TempPath> {
     let dir = dest
         .parent()
         .filter(|dir| !dir.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
+        .unwrap_or_else(|| Path::new("."));
     let suffix = dest
         .extension()
         .map_or_default(|extension| format!(".{}", extension.to_string_lossy()));
@@ -70,7 +70,7 @@ impl FromStr for FrameRate {
     fn from_str(value: &str) -> Result<Self> {
         let invalid = || anyhow!("invalid frame rate {value:?}");
         let (frames, seconds) = value.split_once('/').ok_or_else(invalid)?;
-        Ok(FrameRate {
+        Ok(Self {
             frames: frames.parse().map_err(|_| invalid())?,
             seconds: seconds.parse().map_err(|_| invalid())?,
         })

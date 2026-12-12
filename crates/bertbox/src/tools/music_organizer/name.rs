@@ -6,7 +6,7 @@ use crate::tools::music_organizer::log::Log;
 const IGNORED_PATH_CHARS: [char; 11] = ['&', '/', '\\', '.', ':', '*', '?', '"', '<', '>', '|'];
 
 /// Python's `str.isprintable`, near enough: control and non-space whitespace fail.
-pub fn is_printable(c: char) -> bool {
+pub const fn is_printable(c: char) -> bool {
     !(c.is_control() || (c.is_whitespace() && c != ' '))
 }
 

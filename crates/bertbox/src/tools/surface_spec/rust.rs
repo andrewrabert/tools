@@ -66,7 +66,7 @@ enum Include {
 
 impl Include {
     /// Whether an item is included, given whether it is one of the items this includes.
-    fn keeps(self, applies: bool) -> bool {
+    const fn keeps(self, applies: bool) -> bool {
         match self {
             Self::Yes => true,
             Self::No => !applies,
@@ -106,7 +106,7 @@ impl FileSurface {
     }
 
     /// The surface of the file at `path` holding `nodes`, in id order, each after its parent.
-    pub(super) fn new(path: PathBuf, nodes: Vec<Node>) -> Self {
+    pub(super) const fn new(path: PathBuf, nodes: Vec<Node>) -> Self {
         Self { path, nodes }
     }
 
@@ -118,7 +118,7 @@ impl FileSurface {
         &self.path
     }
 
-    pub(super) fn is_empty(&self) -> bool {
+    pub(super) const fn is_empty(&self) -> bool {
         self.nodes.is_empty()
     }
 
@@ -406,10 +406,10 @@ impl FileSurface {
         let mut lines = Vec::new();
         for node in &self.nodes {
             let parent = node.parent.map(|parent| self.node(parent));
-            let (mut prefix, enclosing_mods) = match parent {
-                Some(parent) => (names[&parent.id].clone(), parent.mod_path.len()),
-                None => (String::new(), 0),
-            };
+            let (mut prefix, enclosing_mods) = parent.map_or_else(
+                || (String::new(), 0),
+                |parent| (names[&parent.id].clone(), parent.mod_path.len()),
+            );
             for module in &node.mod_path[enclosing_mods..] {
                 prefix = join(&prefix, module);
             }
@@ -522,10 +522,10 @@ impl FileSurface {
         mut field: syn::Field,
         prefix: &str,
     ) -> (String, Vec<String>) {
-        let own = match &field.ident {
-            Some(ident) => ident.to_string(),
-            None => self.field_index(node).to_string(),
-        };
+        let own = field.ident.as_ref().map_or_else(
+            || self.field_index(node).to_string(),
+            std::string::ToString::to_string,
+        );
         let name = join(prefix, &own);
         field.ident = Some(name_placeholder());
         field.colon_token = Some(syn::token::Colon::default());
@@ -594,10 +594,7 @@ fn rename(prefix: &str, ident: &mut syn::Ident) -> String {
 
 fn associated_line(name: &str, own: Option<String>, wrapper: Item) -> String {
     let line = member(&unparse(wrapper));
-    match own {
-        Some(own) => line.replace(NAME, &own),
-        None => join(name, &line),
-    }
+    own.map_or_else(|| join(name, &line), |own| line.replace(NAME, &own))
 }
 
 fn list_line(tokens: TokenStream, name: &str) -> String {
@@ -671,7 +668,7 @@ impl Holding<'_> {
 }
 
 /// Whether `parent`'s declaration renders `child` inside it.
-fn renders(parent: &Node, child: &Node) -> bool {
+const fn renders(parent: &Node, child: &Node) -> bool {
     matches!(
         (&parent.syntax, &child.syntax),
         (Syntax::ItemStruct { .. }, Syntax::Field { .. })
@@ -832,18 +829,18 @@ enum Syntax {
 }
 
 impl Syntax {
-    fn kind(&self) -> Kind {
+    const fn kind(&self) -> Kind {
         match self {
-            Syntax::ItemFn { .. }
-            | Syntax::ImplItemFn { .. }
-            | Syntax::TraitItemFn { .. }
-            | Syntax::ForeignItemFn { .. } => Kind::Fn,
-            Syntax::ItemStruct { .. } => Kind::Struct,
-            Syntax::ItemEnum { .. } => Kind::Enum,
-            Syntax::ItemTrait { .. } => Kind::Trait,
-            Syntax::InherentImpl { .. } | Syntax::TraitImpl { .. } => Kind::Impl,
-            Syntax::Field { .. } => Kind::Field,
-            Syntax::Variant { .. } => Kind::Variant,
+            Self::ItemFn { .. }
+            | Self::ImplItemFn { .. }
+            | Self::TraitItemFn { .. }
+            | Self::ForeignItemFn { .. } => Kind::Fn,
+            Self::ItemStruct { .. } => Kind::Struct,
+            Self::ItemEnum { .. } => Kind::Enum,
+            Self::ItemTrait { .. } => Kind::Trait,
+            Self::InherentImpl { .. } | Self::TraitImpl { .. } => Kind::Impl,
+            Self::Field { .. } => Kind::Field,
+            Self::Variant { .. } => Kind::Variant,
         }
     }
 }
@@ -922,10 +919,10 @@ enum Slot {
 impl fmt::Display for Slot {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Slot::Item => "item",
-            Slot::ImplItem => "impl item",
-            Slot::TraitItem => "trait item",
-            Slot::ForeignItem => "foreign item",
+            Self::Item => "item",
+            Self::ImplItem => "impl item",
+            Self::TraitItem => "trait item",
+            Self::ForeignItem => "foreign item",
         })
     }
 }
@@ -1434,7 +1431,7 @@ fn clear_fields(fields: &mut syn::Fields) {
     }
 }
 
-fn captured(item: &Item) -> bool {
+const fn captured(item: &Item) -> bool {
     matches!(
         item,
         Item::Fn(_) | Item::Struct(_) | Item::Enum(_) | Item::Trait(_) | Item::Impl(_)

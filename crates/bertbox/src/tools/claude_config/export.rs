@@ -106,10 +106,7 @@ impl Current {
 /// the current schema is not an error here: it is shown as it parses.
 fn diff_baseline(text: &str) -> Result<String> {
     let data = yaml::load(text).context("invalid YAML")?;
-    match Spec::from_value(data.clone()) {
-        Ok(spec) => spec.to_yaml(),
-        Err(_) => yaml::dump_sorted(&data),
-    }
+    Spec::from_value(data.clone()).map_or_else(|_| yaml::dump_sorted(&data), |spec| spec.to_yaml())
 }
 
 fn dump_all<T: Serialize>(documents: &BTreeMap<String, T>) -> Result<BTreeMap<String, String>> {

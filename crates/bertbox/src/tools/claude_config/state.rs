@@ -188,7 +188,7 @@ struct ModelPicker {
 
 /// `settings.json`, held in the form it is saved in. Keys this tool does not know pass through
 /// untouched.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Settings {
     data: Map<String, Value>,
 }
@@ -229,7 +229,7 @@ impl Settings {
         Ok(Self { data })
     }
 
-    pub fn data(&self) -> &Map<String, Value> {
+    pub const fn data(&self) -> &Map<String, Value> {
         &self.data
     }
 
@@ -339,7 +339,7 @@ impl KnownMarketplaces {
     }
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct MarketplaceState {
     pub source: String,
     pub source_type: String,

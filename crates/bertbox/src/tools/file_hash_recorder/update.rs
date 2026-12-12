@@ -87,7 +87,7 @@ pub fn run(
         pending,
         options.jobs,
         |pending| {
-            if let Feedback::EachFile = feedback {
+            if matches!(feedback, Feedback::EachFile) {
                 println!("Processing {}", pending.path.display());
             }
             process(pending, options.archives, &cache)

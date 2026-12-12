@@ -179,14 +179,14 @@ pub enum Format {
 }
 
 impl Format {
-    pub fn mime(self) -> Mime {
+    pub const fn mime(self) -> Mime {
         match self {
-            Format::Bmp => Mime::Bmp,
-            Format::Jpeg => Mime::Jpeg,
-            Format::Jxl => Mime::Jxl,
-            Format::Png => Mime::Png,
-            Format::Ppm => Mime::Ppm,
-            Format::Tiff => Mime::Tiff,
+            Self::Bmp => Mime::Bmp,
+            Self::Jpeg => Mime::Jpeg,
+            Self::Jxl => Mime::Jxl,
+            Self::Png => Mime::Png,
+            Self::Ppm => Mime::Ppm,
+            Self::Tiff => Mime::Tiff,
         }
     }
 }
@@ -206,17 +206,17 @@ pub enum ImageType {
 }
 
 impl ImageType {
-    pub fn mime(self) -> Mime {
+    pub const fn mime(self) -> Mime {
         match self {
-            ImageType::Bmp => Mime::Bmp,
-            ImageType::Gif => Mime::Gif,
-            ImageType::Heic => Mime::Heif,
-            ImageType::Jpeg => Mime::Jpeg,
-            ImageType::Jxl => Mime::Jxl,
-            ImageType::Png => Mime::Png,
-            ImageType::Ppm => Mime::Ppm,
-            ImageType::Svg => Mime::Svg,
-            ImageType::Tiff => Mime::Tiff,
+            Self::Bmp => Mime::Bmp,
+            Self::Gif => Mime::Gif,
+            Self::Heic => Mime::Heif,
+            Self::Jpeg => Mime::Jpeg,
+            Self::Jxl => Mime::Jxl,
+            Self::Png => Mime::Png,
+            Self::Ppm => Mime::Ppm,
+            Self::Svg => Mime::Svg,
+            Self::Tiff => Mime::Tiff,
         }
     }
 }
@@ -232,14 +232,14 @@ pub enum Kernel {
 }
 
 impl Kernel {
-    pub fn vips_name(self) -> &'static str {
+    pub const fn vips_name(self) -> &'static str {
         match self {
-            Kernel::Nearest => "nearest",
-            Kernel::Linear => "linear",
-            Kernel::Cubic => "cubic",
-            Kernel::Mitchell => "mitchell",
-            Kernel::Lanczos2 => "lanczos2",
-            Kernel::Lanczos3 => "lanczos3",
+            Self::Nearest => "nearest",
+            Self::Linear => "linear",
+            Self::Cubic => "cubic",
+            Self::Mitchell => "mitchell",
+            Self::Lanczos2 => "lanczos2",
+            Self::Lanczos3 => "lanczos3",
         }
     }
 }
@@ -252,11 +252,11 @@ pub enum ResizeMode {
 }
 
 impl ResizeMode {
-    pub fn vips_size(self) -> &'static str {
+    pub const fn vips_size(self) -> &'static str {
         match self {
-            ResizeMode::Shrink => "down",
-            ResizeMode::Grow => "up",
-            ResizeMode::Stretch => "force",
+            Self::Shrink => "down",
+            Self::Grow => "up",
+            Self::Stretch => "force",
         }
     }
 }

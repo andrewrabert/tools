@@ -42,7 +42,7 @@ pub struct ClaudeCli<'a> {
 }
 
 impl<'a> ClaudeCli<'a> {
-    pub fn new(claude: &'a ClaudeDir) -> Self {
+    pub const fn new(claude: &'a ClaudeDir) -> Self {
         Self { claude }
     }
 
@@ -165,14 +165,14 @@ impl<'a> ClaudeCli<'a> {
     }
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Addition {
     pub source: String,
     pub enabled: Vec<String>,
     pub disabled: Vec<String>,
 }
 
-#[derive(Default, Debug, PartialEq)]
+#[derive(Default, Debug, PartialEq, Eq)]
 pub struct Changes {
     pub marketplaces_to_add: Vec<Addition>,
     pub marketplaces_to_remove: Vec<String>,
@@ -205,7 +205,7 @@ impl Changes {
             upsert(&mut current_by_source, source, (name.as_str(), state));
         }
 
-        let mut changes = Changes::default();
+        let mut changes = Self::default();
         for (source, (name, _)) in &current_by_source {
             if !desired.iter().any(|(wanted, _)| wanted == source) {
                 changes.marketplaces_to_remove.push((*name).to_owned());

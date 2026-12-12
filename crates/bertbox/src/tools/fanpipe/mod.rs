@@ -57,10 +57,12 @@ pub fn publish(topic: &Topic, message: Message) -> Result<()> {
             loop {
                 let read = stdin.read(&mut chunk)?;
                 if read == 0 {
-                    return Ok(());
+                    break;
                 }
                 write_all(&mut pipes, &chunk[..read])?;
             }
+            drop(stdin);
+            Ok(())
         }
     }
 }
@@ -74,7 +76,7 @@ pub fn subscribe(topic: &Topic, until: Until, out: &mut impl Write) -> Result<()
             .with_context(|| format!("opening {}", pipe.path().display()))?;
         io::copy(&mut reader, out)?;
         out.flush()?;
-        if let Until::FirstMessage = until {
+        if matches!(until, Until::FirstMessage) {
             return Ok(());
         }
     }

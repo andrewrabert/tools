@@ -17,11 +17,11 @@ pub enum Language {
 }
 
 impl Language {
-    pub fn as_str(self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
-            Language::English => "eng",
-            Language::Undetermined => "und",
-            Language::NonLinguistic => "zxx",
+            Self::English => "eng",
+            Self::Undetermined => "und",
+            Self::NonLinguistic => "zxx",
         }
     }
 }

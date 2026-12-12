@@ -36,7 +36,7 @@ impl From<FindFileExts> for Config {
         } else {
             Folding::Preserve
         };
-        Config {
+        Self {
             roots: args.paths,
             folding,
             output,

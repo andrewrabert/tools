@@ -24,7 +24,7 @@ pub enum UnitError {
 impl fmt::Display for UnitError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            UnitError::InvalidName(name) => {
+            Self::InvalidName(name) => {
                 write!(f, "{name:?} is not of the form {TOOL_NAME}@<digits>")
             }
         }

@@ -180,11 +180,11 @@ impl clap::FromArgMatches for RecordSwitches {
 }
 
 impl Invocation {
-    pub fn selection(&self) -> Option<Selection> {
+    pub const fn selection(&self) -> Option<Selection> {
         self.records.selected
     }
 
-    pub fn writes(&self) -> bool {
+    pub const fn writes(&self) -> bool {
         self.selection().is_some()
             || self.partition
             || self.oem_id.is_some()

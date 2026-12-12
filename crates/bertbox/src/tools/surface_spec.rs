@@ -264,28 +264,28 @@ impl Language {
     }
 
     /// What starts a comment line holding a declaration's justification.
-    fn comment(self) -> &'static str {
+    const fn comment(self) -> &'static str {
         match self {
             Self::Rust => "/// ",
             Self::Python => "# ",
         }
     }
 
-    fn template(self) -> &'static str {
+    const fn template(self) -> &'static str {
         match self {
             Self::Rust => include_str!("surface_spec/templates/rust.md.j2"),
             Self::Python => include_str!("surface_spec/templates/python.md.j2"),
         }
     }
 
-    fn spec_file(self) -> &'static str {
+    const fn spec_file(self) -> &'static str {
         match self {
             Self::Rust => "rust.md",
             Self::Python => "python.md",
         }
     }
 
-    fn list_file(self) -> &'static str {
+    const fn list_file(self) -> &'static str {
         match self {
             Self::Rust => "rust.txt",
             Self::Python => "python.txt",
@@ -416,10 +416,8 @@ impl SurfaceSpec {
 
 impl SurfaceSpec {
     fn languages(&self, captured: BTreeSet<Language>) -> BTreeSet<Language> {
-        match self.language {
-            Some(language) => BTreeSet::from([language]),
-            None => captured,
-        }
+        self.language
+            .map_or(captured, |language| BTreeSet::from([language]))
     }
 
     fn spec_file(&self) -> fn(Language) -> &'static str {
@@ -969,7 +967,7 @@ struct Numbered<'a> {
 }
 
 impl<'a> Numbered<'a> {
-    fn next(&mut self) -> CaptureId {
+    const fn next(&mut self) -> CaptureId {
         self.count += 1;
         CaptureId(self.count - 1)
     }
@@ -1306,7 +1304,7 @@ impl FileChange {
         })
     }
 
-    fn language(&self) -> Language {
+    const fn language(&self) -> Language {
         self.surface().language()
     }
 
@@ -1314,7 +1312,7 @@ impl FileChange {
         self.surface().path()
     }
 
-    fn surface(&self) -> &FileSurface {
+    const fn surface(&self) -> &FileSurface {
         match self {
             Self::Added(head) | Self::Kept { head, .. } => head,
             Self::Deleted(base) => base,
@@ -1449,7 +1447,7 @@ impl FileSurface {
         })
     }
 
-    fn language(&self) -> Language {
+    const fn language(&self) -> Language {
         match self {
             Self::Rust(_) => Language::Rust,
             Self::Python(_) => Language::Python,
@@ -1470,7 +1468,7 @@ impl FileSurface {
         }
     }
 
-    fn is_empty(&self) -> bool {
+    const fn is_empty(&self) -> bool {
         match self {
             Self::Rust(file) => file.is_empty(),
             Self::Python(file) => file.is_empty(),

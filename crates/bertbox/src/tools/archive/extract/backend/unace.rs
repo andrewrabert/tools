@@ -42,7 +42,7 @@ pub fn extract(request: &Request) -> Result<()> {
     let directory = request.directory()?;
     let mut command = Command::new("unace");
     command.arg("x");
-    if let Overwrite::Replace = request.overwrite {
+    if matches!(request.overwrite, Overwrite::Replace) {
         command.arg("-o");
     }
     let mut target = OsString::from(directory);

@@ -113,13 +113,12 @@ fn execute(
 }
 
 fn describe(error: &io::Error) -> Vec<u8> {
-    match error.raw_os_error() {
-        // SAFETY: `strerror` returns a valid NUL-terminated string. It may
-        // be overwritten by a later call, so it is copied at once; no other
-        // thread of this program calls it.
-        Some(code) => unsafe { std::ffi::CStr::from_ptr(libc::strerror(code)) }
-            .to_bytes()
-            .to_vec(),
-        None => error.to_string().into_bytes(),
-    }
+    error.raw_os_error().map_or_else(
+        || error.to_string().into_bytes(),
+        |code| {
+            unsafe { std::ffi::CStr::from_ptr(libc::strerror(code)) }
+                .to_bytes()
+                .to_vec()
+        },
+    )
 }

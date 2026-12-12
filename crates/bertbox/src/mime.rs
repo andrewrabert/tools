@@ -62,17 +62,17 @@ impl MimeType {
     fn named(name: &str) -> Self {
         let name = name.to_ascii_lowercase();
         match name.as_str() {
-            TEXT => MimeType::Text,
-            BINARY => MimeType::Binary,
-            _ => MimeType::Other(name),
+            TEXT => Self::Text,
+            BINARY => Self::Binary,
+            _ => Self::Other(name),
         }
     }
 
     fn as_str(&self) -> &str {
         match self {
-            MimeType::Text => TEXT,
-            MimeType::Binary => BINARY,
-            MimeType::Other(name) => name,
+            Self::Text => TEXT,
+            Self::Binary => BINARY,
+            Self::Other(name) => name,
         }
     }
 }

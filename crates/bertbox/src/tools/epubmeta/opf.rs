@@ -122,15 +122,15 @@ impl DateEvent {
     /// The event a `dcterms:` property names.
     fn from_dcterms(property: &str) -> Option<Self> {
         Some(match property {
-            "dcterms:available" => DateEvent::Available,
-            "dcterms:created" => DateEvent::Created,
-            "dcterms:date" => DateEvent::Date,
-            "dcterms:dateAccepted" => DateEvent::DateAccepted,
-            "dcterms:dateCopyrighted" => DateEvent::DateCopyrighted,
-            "dcterms:dateSubmitted" => DateEvent::DateSubmitted,
-            "dcterms:issued" => DateEvent::Issued,
-            "dcterms:modified" => DateEvent::Modified,
-            "dcterms:valid" => DateEvent::Valid,
+            "dcterms:available" => Self::Available,
+            "dcterms:created" => Self::Created,
+            "dcterms:date" => Self::Date,
+            "dcterms:dateAccepted" => Self::DateAccepted,
+            "dcterms:dateCopyrighted" => Self::DateCopyrighted,
+            "dcterms:dateSubmitted" => Self::DateSubmitted,
+            "dcterms:issued" => Self::Issued,
+            "dcterms:modified" => Self::Modified,
+            "dcterms:valid" => Self::Valid,
             _ => return None,
         })
     }
@@ -138,25 +138,25 @@ impl DateEvent {
     /// The event the `opf:event` attribute of a `<dc:date>` names.
     fn from_opf_event(event: Option<&str>) -> Option<Self> {
         match event {
-            None => Some(DateEvent::Publication),
-            Some("publication") => Some(DateEvent::Created),
-            Some("original-publication") => Some(DateEvent::Issued),
-            Some(event) => DateEvent::from_dcterms(event),
+            None => Some(Self::Publication),
+            Some("publication") => Some(Self::Created),
+            Some("original-publication") => Some(Self::Issued),
+            Some(event) => Self::from_dcterms(event),
         }
     }
 
-    pub fn name(self) -> &'static str {
+    pub const fn name(self) -> &'static str {
         match self {
-            DateEvent::Available => "available",
-            DateEvent::Created => "created",
-            DateEvent::Date => "date",
-            DateEvent::DateAccepted => "dateAccepted",
-            DateEvent::DateCopyrighted => "dateCopyrighted",
-            DateEvent::DateSubmitted => "dateSubmitted",
-            DateEvent::Publication => "EPUB created",
-            DateEvent::Issued => "issued",
-            DateEvent::Modified => "modified",
-            DateEvent::Valid => "valid",
+            Self::Available => "available",
+            Self::Created => "created",
+            Self::Date => "date",
+            Self::DateAccepted => "dateAccepted",
+            Self::DateCopyrighted => "dateCopyrighted",
+            Self::DateSubmitted => "dateSubmitted",
+            Self::Publication => "EPUB created",
+            Self::Issued => "issued",
+            Self::Modified => "modified",
+            Self::Valid => "valid",
         }
     }
 }
@@ -194,13 +194,13 @@ enum Property {
 impl From<&str> for Property {
     fn from(property: &str) -> Self {
         match property {
-            "identifier-type" => Property::IdentifierType,
-            "title-type" => Property::TitleType,
-            "display-seq" => Property::DisplaySeq,
-            "role" => Property::Role,
-            "file-as" => Property::FileAs,
-            "source-of" => Property::SourceOf,
-            property => DateEvent::from_dcterms(property).map_or(Property::Other, Property::Date),
+            "identifier-type" => Self::IdentifierType,
+            "title-type" => Self::TitleType,
+            "display-seq" => Self::DisplaySeq,
+            "role" => Self::Role,
+            "file-as" => Self::FileAs,
+            "source-of" => Self::SourceOf,
+            property => DateEvent::from_dcterms(property).map_or(Self::Other, Property::Date),
         }
     }
 }
@@ -293,10 +293,7 @@ impl Reading {
                         .as_str(),
                 );
                 let refines = attribute(&attributes, None, "refines")
-                    .map(|refines| match refines.strip_prefix('#') {
-                        Some(fragment) => fragment.to_owned(),
-                        None => refines,
-                    })
+                    .map(|refines| refines.strip_prefix('#').unwrap_or(&refines).to_owned())
                     .filter(|id| !id.is_empty())
                     .map(ElementId);
                 let entry = self.refinements.0.entry(refines).or_default();
@@ -305,7 +302,7 @@ impl Reading {
                         self.primary_expressions.push(Date { event, text });
                     }
                     Property::IdentifierType => {
-                        entry.identifier_type.get_or_insert(IdentifierType {
+                        entry.identifier_type.get_or_insert_with(|| IdentifierType {
                             scheme: attribute(&attributes, None, "scheme").unwrap_or_default(),
                             text,
                         });

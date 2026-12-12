@@ -12,6 +12,7 @@ pub fn read(text: &[String]) -> Result<Vec<u8>> {
         }
         let mut data = Vec::new();
         stdin.read_to_end(&mut data)?;
+        drop(stdin);
         Ok(data)
     } else if text.is_empty() {
         clipboard::paste()

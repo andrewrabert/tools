@@ -43,7 +43,7 @@ fn password_flag(password: Option<&Password>) -> String {
 pub fn extract(request: &Request) -> Result<()> {
     let mut command = Command::new(program()?);
     command.args(["-bd", "-bb0"]);
-    if let Overwrite::Replace = request.overwrite {
+    if matches!(request.overwrite, Overwrite::Replace) {
         command.arg("-aoa");
     }
     match request.destination {

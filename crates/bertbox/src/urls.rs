@@ -60,7 +60,7 @@ impl<'t> Url<'t> {
         })
     }
 
-    pub fn scheme(&self) -> &Scheme {
+    pub const fn scheme(&self) -> &Scheme {
         &self.scheme
     }
 }

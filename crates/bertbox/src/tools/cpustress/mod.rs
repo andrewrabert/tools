@@ -268,7 +268,7 @@ struct Worker<'a> {
 }
 
 impl<'a> Worker<'a> {
-    fn new(cpu: u32, core: usize, work: Work<'a>) -> Self {
+    const fn new(cpu: u32, core: usize, work: Work<'a>) -> Self {
         Self {
             cpu,
             core,
@@ -510,7 +510,7 @@ impl MatrixSizes {
     }
 }
 
-fn matrix_size(budget: u64) -> usize {
+const fn matrix_size(budget: u64) -> usize {
     let mut size = MIN_MATRIX_SIZE;
     while size + MATRIX_STEP <= MAX_MATRIX_SIZE
         && (MATRIX_COUNT * VALUE_BYTES * (size + MATRIX_STEP).pow(2)) as u64 <= budget

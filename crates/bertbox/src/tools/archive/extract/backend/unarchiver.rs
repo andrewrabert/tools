@@ -65,7 +65,7 @@ pub fn extract(request: &Request) -> Result<()> {
     command
         .args(["-quiet", "-output-directory"])
         .arg(request.directory()?);
-    if let Overwrite::Replace = request.overwrite {
+    if matches!(request.overwrite, Overwrite::Replace) {
         command.arg("-force-overwrite");
     }
     process::capture(command.arg("--").arg(request.archive).stdin(Stdio::null()))?;
