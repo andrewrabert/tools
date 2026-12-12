@@ -15,7 +15,6 @@ alpm-types = "0.13"
 anstream = "1"
 anyhow = "1"
 ast-grep-config = "0.51"
-ast-grep-core = "0.51"
 ast-grep-language = { version = "0.51", default-features = false, features = ["tree-sitter-rust"] }
 base64 = { workspace = true }
 bat = { version = "0.27", default-features = false, features = ["regex-fancy"] }
@@ -54,7 +53,7 @@ linkify = "0.12"
 lzma-rs = "0.3"
 lofty = "0.26"
 mailparse = "0.19"
-md-5 = "0.11"
+md5 = { package = "md-5", version = "0.11" }
 minijinja = { version = "3", features = ["json", "loop_controls", "preserve_order", "serde", "unicode", "urlencode"] }
 minijinja-contrib = { version = "3", features = ["datetime", "html_entities", "pycompat", "rand", "timezone", "unicode_wordwrap", "wordcount"] }
 mozjpeg-sys = { version = "2", default-features = false, features = ["parallel", "unwinding"] }

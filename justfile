@@ -90,6 +90,10 @@ surface-spec-fixtures: build
 ms-sys-fixtures:
     {{justfile_directory()}}/crates/bertbox/src/tools/ms_sys/testdata/generate.sh
 
+# List unused dependencies
+machete:
+    cargo machete {{justfile_directory()}}
+
 # List outdated dependencies
 outdated:
     @cargo outdated --manifest-path {{justfile_directory()}}/Cargo.toml --workspace --root-deps-only

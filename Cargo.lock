@@ -420,7 +420,6 @@ dependencies = [
  "anstream",
  "anyhow",
  "ast-grep-config",
- "ast-grep-core",
  "ast-grep-language",
  "base64 0.23.1",
  "bat",
@@ -602,7 +601,6 @@ name = "bertbox-redump"
 version = "0.1.0-dev"
 dependencies = [
  "bertbox-http",
- "flate2",
  "quick-xml",
  "reqwest",
  "thiserror 2.0.21",
