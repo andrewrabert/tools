@@ -77,7 +77,7 @@ ruff_source_file = "=0.0.24"
 ruff_text_size = "=0.0.24"
 rusqlite = { version = "0.44", features = ["bundled", "fallible_uint"] }
 rust_decimal = { workspace = true }
-ruzstd = "0.9.1"
+ruzstd = "0.9"
 serde = { workspace = true }
 serde-saphyr = "3"
 serde_json = { workspace = true }
