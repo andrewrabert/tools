@@ -38,6 +38,10 @@ pub struct Api {
 
 impl Api {
     /// A client that authenticates to the server at `base` with `token`.
+    ///
+    /// # Errors
+    /// Returns an error if the base URL or authentication header is invalid,
+    /// or if TLS roots or the HTTP client cannot be initialized.
     pub fn new(base: Url, token: &str) -> Result<Self, Error> {
         let base = BaseUrl::new(base, &["api", "v1"])?;
         let auth = sensitive_header("the token", &format!("token {token}"))?;
@@ -53,12 +57,16 @@ impl Api {
     }
 
     /// Calls `inspect` with every successful JSON response before it is decoded.
+    #[must_use]
     pub fn inspect(mut self, inspect: impl Fn(&Value) + Send + Sync + 'static) -> Self {
         self.inspect = Some(Box::new(inspect));
         self
     }
 
     /// Lists repos page by page, stopping once `limit` repos have arrived.
+    ///
+    /// # Errors
+    /// Returns an error if the request fails or the service returns an unsuccessful status or invalid response.
     pub fn list_repos(
         &self,
         owner: Option<&str>,
@@ -89,23 +97,26 @@ impl Api {
         page: u32,
         size: usize,
     ) -> Result<Vec<ApiRepo>, Error> {
-        match owner {
-            Some(owner) => {
-                let url = self.base.join(["users", owner, "repos"]);
-                self.json(self.client.get(paged(url, page, size)))
-            }
-            None => {
-                let url = self.base.join(["repos", "search"]);
-                let search: Search = self.json(self.client.get(paged(url, page, size)))?;
-                Ok(search.data)
-            }
+        if let Some(owner) = owner {
+            let url = self.base.join(["users", owner, "repos"]);
+            self.json(self.client.get(paged(url, page, size)))
+        } else {
+            let url = self.base.join(["repos", "search"]);
+            let search: Search = self.json(self.client.get(paged(url, page, size)))?;
+            Ok(search.data)
         }
     }
 
+    ///
+    /// # Errors
+    /// Returns an error if the request fails or the service returns an unsuccessful status or invalid response.
     pub fn get_repo(&self, repo: &RepoName) -> Result<ApiRepo, Error> {
         self.json(self.client.get(self.repo_url(repo)))
     }
 
+    ///
+    /// # Errors
+    /// Returns an error if the request fails or the service returns an unsuccessful status or invalid response.
     pub fn create_repo(
         &self,
         repo: &RepoName,
@@ -127,6 +138,9 @@ impl Api {
     }
 
     /// Deletes a repo, returning false when it does not exist.
+    ///
+    /// # Errors
+    /// Returns an error if the request fails or the service returns an unsuccessful status or invalid response.
     pub fn delete_repo(&self, repo: &RepoName) -> Result<bool, Error> {
         let reply = self.fetch(self.client.delete(self.repo_url(repo)))?;
         if reply.status == StatusCode::NOT_FOUND {
@@ -137,6 +151,9 @@ impl Api {
     }
 
     /// Applies a partial update such as `{"archived": true}` to a repo.
+    ///
+    /// # Errors
+    /// Returns an error if the request fails or the service returns an unsuccessful status or invalid response.
     pub fn edit_repo(&self, repo: &RepoName, change: &Value) -> Result<ApiRepo, Error> {
         self.json(json_body(self.client.patch(self.repo_url(repo)), change)?)
     }

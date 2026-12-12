@@ -60,6 +60,9 @@ pub enum Error {
 pub const USER_AGENT: &str = concat!("bertbox/", env!("CARGO_PKG_VERSION"));
 
 /// Returns a blocking client builder sending bertbox's user agent, with TLS roots that work on every target.
+///
+/// # Errors
+/// Returns an error if the TLS root certificates cannot be loaded.
 pub fn client_builder() -> Result<ClientBuilder, Error> {
     let builder = ClientBuilder::new().user_agent(USER_AGENT);
     // rustls-platform-verifier needs a JVM on Android, which a CLI does not have.
@@ -80,6 +83,12 @@ pub struct BaseUrl(Url);
 
 impl BaseUrl {
     /// Appends `segments` to the path of `url`, dropping any trailing slash first.
+    ///
+    /// # Errors
+    /// Returns an error if `url` cannot hold a path.
+    ///
+    /// # Panics
+    /// Panics if a URL that can be a base unexpectedly has no mutable path.
     pub fn new(mut url: Url, segments: &[&str]) -> Result<Self, Error> {
         if url.cannot_be_a_base() {
             return Err(Error::CannotHoldPath { url: Box::new(url) });
@@ -92,11 +101,15 @@ impl BaseUrl {
     }
 
     /// The base URL itself.
+    #[must_use]
     pub fn url(&self) -> &Url {
         &self.0
     }
 
     /// The base URL with `segments` appended to its path.
+    ///
+    /// # Panics
+    /// Panics if the internal invariant that the base URL holds a path is broken.
     pub fn join<'a>(&self, segments: impl IntoIterator<Item = &'a str>) -> Url {
         let mut url = self.0.clone();
         url.path_segments_mut()
@@ -107,6 +120,9 @@ impl BaseUrl {
 }
 
 /// A header value hidden from debug output; `what` names it in the error.
+///
+/// # Errors
+/// Returns an error if `value` is not a valid HTTP header value.
 pub fn sensitive_header(what: &'static str, value: &str) -> Result<HeaderValue, Error> {
     let mut header =
         HeaderValue::from_str(value).map_err(|source| Error::Header { what, source })?;
@@ -115,6 +131,9 @@ pub fn sensitive_header(what: &'static str, value: &str) -> Result<HeaderValue, 
 }
 
 /// Sets `body` as the request's JSON body.
+///
+/// # Errors
+/// Returns an error if `body` cannot be serialized as JSON.
 pub fn json_body(request: RequestBuilder, body: &impl Serialize) -> Result<RequestBuilder, Error> {
     let body = serde_json::to_vec(body).map_err(Error::Encode)?;
     Ok(request.header(CONTENT_TYPE, "application/json").body(body))
@@ -132,6 +151,9 @@ pub struct Reply {
 
 impl Reply {
     /// The reply itself, or an error carrying its body when the status is not a success.
+    ///
+    /// # Errors
+    /// Returns an error if the response status is not successful.
     pub fn into_success(self) -> Result<Self, Error> {
         if !self.status.is_success() {
             return Err(Error::Status {
@@ -145,6 +167,9 @@ impl Reply {
     }
 
     /// The body decoded from JSON.
+    ///
+    /// # Errors
+    /// Returns an error if the body cannot be decoded as `T`.
     pub fn json<T: DeserializeOwned>(&self) -> Result<T, Error> {
         serde_json::from_str(&self.body).map_err(|source| Error::Decode {
             method: self.method.clone(),
@@ -155,6 +180,9 @@ impl Reply {
 }
 
 /// Sends a request and reads its whole body, whatever the status.
+///
+/// # Errors
+/// Returns an error if building or sending the request, or reading its response, fails.
 pub fn fetch(client: &Client, request: RequestBuilder) -> Result<Reply, Error> {
     let request = request.build().map_err(Error::Build)?;
     let method = request.method().clone();
@@ -188,16 +216,19 @@ pub struct Download {
 
 impl Download {
     /// The URL the body came from, after any redirects.
+    #[must_use]
     pub fn url(&self) -> &Url {
         self.response.url()
     }
 
     /// The body's size in bytes, when the server sent it.
+    #[must_use]
     pub fn content_length(&self) -> Option<u64> {
         self.response.content_length()
     }
 
     /// A response header's value, when present and text.
+    #[must_use]
     pub fn header(&self, name: &str) -> Option<&str> {
         self.response.headers().get(name)?.to_str().ok()
     }
@@ -210,6 +241,10 @@ impl Read for Download {
 }
 
 /// Sends a GET for `url` and returns its unread body, failing on a non-success status.
+///
+/// # Errors
+/// Returns an error if the request fails, the response status is not successful,
+/// or reading an unsuccessful response's body fails.
 pub fn download(client: &Client, url: Url) -> Result<Download, Error> {
     let response = client
         .get(url.clone())

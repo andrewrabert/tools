@@ -44,16 +44,15 @@ impl Database {
                 Refresh::Missing => read_if_exists(&path)?,
                 Refresh::All => None,
             };
-            let games = match cached {
-                Some(archive) => bertbox_redump::parse_archive(system, &archive)
-                    .with_context(|| format!("reading {}", path.display()))?,
-                None => {
-                    let api = match &mut api {
-                        Some(api) => api,
-                        None => api.insert(Api::new()?),
-                    };
-                    download(api, system, &path)?
-                }
+            let games = if let Some(archive) = cached {
+                bertbox_redump::parse_archive(system, &archive)
+                    .with_context(|| format!("reading {}", path.display()))?
+            } else {
+                let api = match &mut api {
+                    Some(api) => api,
+                    None => api.insert(Api::new()?),
+                };
+                download(api, system, &path)?
             };
             for game in games {
                 let mut roms: Vec<_> = game

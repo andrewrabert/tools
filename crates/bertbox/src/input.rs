@@ -4,7 +4,7 @@ use anyhow::{Result, bail};
 
 use crate::clipboard;
 
-pub fn read(text: Vec<String>) -> Result<Vec<u8>> {
+pub fn read(text: &[String]) -> Result<Vec<u8>> {
     let mut stdin = io::stdin().lock();
     if !stdin.is_terminal() {
         if !text.is_empty() {

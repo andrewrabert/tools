@@ -51,15 +51,15 @@ impl Action {
             let url = args.repo.context("--parse-url requires a URL argument")?;
             return Ok(Action::ParseUrl(url));
         }
-        let tracked = if args.show_cache {
+        let tracked = if args.cache.show_cache {
             Tracked::ShowCache
-        } else if args.show_backup_cache {
+        } else if args.cache.show_backup_cache {
             Tracked::ShowBackupCache
-        } else if args.clean_empty {
+        } else if args.cleanup.clean_empty {
             Tracked::CleanEmpty {
-                dry_run: args.dry_run,
+                dry_run: args.cleanup.dry_run,
             }
-        } else if args.build_cache {
+        } else if args.cache.build_cache {
             return Ok(Action::BuildCache);
         } else {
             match args.repo {
@@ -217,8 +217,8 @@ fn build_cache(dirs: &Dirs) -> Result<()> {
             regular.push(entry);
         }
     }
-    let regular = keep_order(cache::read_lines(&dirs.cache)?, regular);
-    let backup = keep_order(cache::read_lines(&dirs.backup_cache)?, backup);
+    let regular = keep_order(cache::read_lines(&dirs.cache)?, &regular);
+    let backup = keep_order(cache::read_lines(&dirs.backup_cache)?, &backup);
     cache::write_lines(&dirs.cache, &regular)?;
     cache::write_lines(&dirs.backup_cache, &backup)?;
     println!("Built cache with {} regular repositories", regular.len());
@@ -241,7 +241,7 @@ fn cache_entry(repo: &Path) -> String {
     }
 }
 
-fn keep_order(cached: Vec<String>, found: Vec<String>) -> Vec<String> {
+fn keep_order(cached: Vec<String>, found: &[String]) -> Vec<String> {
     let cached: Vec<String> = cached
         .into_iter()
         .filter(|entry| !entry.is_empty())

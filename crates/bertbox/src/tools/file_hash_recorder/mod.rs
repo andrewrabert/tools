@@ -71,14 +71,14 @@ fn recorded(root: &Path, config: &Config) -> Result<()> {
                         db.dir().display()
                     );
                 }
-                update::run(db, &root, records, options, config.naming, config.feedback)?;
+                update::run(db, &root, &records, options, config.naming, config.feedback)?;
             }
         }
         Ok(())
     })
 }
 
-/// The record of the file at `path` in the file_info.db at `db_path`, if it records it.
+/// The record of the file at `path` in the `file_info.db` at `db_path`, if it records it.
 pub(crate) fn record_in(db_path: &Path, path: &Path) -> Result<Option<FileRecord>> {
     let path = path::absolute(path).with_context(|| format!("resolving {}", path.display()))?;
     FileInfoDb::read(db_path, |db| {
@@ -94,7 +94,7 @@ pub(crate) fn database_above(path: &Path) -> Result<Option<PathBuf>> {
     locate::enclosing(path)
 }
 
-/// Every record in the file_info.db at `db_path`, by absolute path.
+/// Every record in the `file_info.db` at `db_path`, by absolute path.
 pub(crate) fn all_records(db_path: &Path) -> Result<Vec<(PathBuf, FileRecord)>> {
     FileInfoDb::read(db_path, |db| {
         let dir = db.dir().to_path_buf();

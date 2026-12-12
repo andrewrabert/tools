@@ -1,3 +1,4 @@
+use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::process::{Command, ExitCode, Stdio};
 
@@ -30,7 +31,7 @@ pub struct MkvLanguageStrip {
 
 impl Tool for MkvLanguageStrip {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -46,9 +47,13 @@ struct Strip {
     subtitles: Vec<u64>,
 }
 
-fn run(args: MkvLanguageStrip) -> Result<()> {
+fn run(args: &MkvLanguageStrip) -> Result<()> {
     let keep: Vec<&str> = if args.keep.is_empty() {
-        DEFAULT_LANGUAGES.iter().map(Language::as_str).collect()
+        DEFAULT_LANGUAGES
+            .iter()
+            .copied()
+            .map(Language::as_str)
+            .collect()
     } else {
         args.keep.iter().map(String::as_str).collect()
     };
@@ -101,10 +106,10 @@ fn run(args: MkvLanguageStrip) -> Result<()> {
 fn describe(strip: &Strip) -> String {
     let mut line = strip.path.display().to_string();
     if !strip.audio.is_empty() {
-        line.push_str(&format!(" (audio: {:?})", strip.audio));
+        write!(line, " (audio: {:?})", strip.audio).expect("writing to a string");
     }
     if !strip.subtitles.is_empty() {
-        line.push_str(&format!(" (subtitle: {:?})", strip.subtitles));
+        write!(line, " (subtitle: {:?})", strip.subtitles).expect("writing to a string");
     }
     line
 }

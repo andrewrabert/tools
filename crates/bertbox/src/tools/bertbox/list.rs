@@ -14,7 +14,7 @@ pub struct List {}
 
 impl Tool for List {
     fn run(self) -> ExitCode {
-        match self.list() {
+        match Self::list() {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -25,7 +25,7 @@ impl Tool for List {
 }
 
 impl List {
-    fn list(&self) -> Result<()> {
+    fn list() -> Result<()> {
         let installed = installed()?;
         let mut stdout = io::stdout().lock();
         for source in installed {

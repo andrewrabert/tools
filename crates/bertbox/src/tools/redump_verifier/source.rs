@@ -1,4 +1,4 @@
-//! Where dumps are found and their hashes read: the filesystem, or only file_info.db records.
+//! Where dumps are found and their hashes read: the filesystem, or only `file_info.db` records.
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
@@ -13,11 +13,11 @@ use crate::walk;
 pub enum Source {
     /// The filesystem, with hashes recorded by file-hash-recorder wherever still current.
     Disk(Records),
-    /// Only what file_info.db databases record; nothing they record is read from disk.
+    /// Only what `file_info.db` databases record; nothing they record is read from disk.
     DbOnly(RecordedTree),
 }
 
-/// The files file_info.db databases record under some roots, and the directories holding them.
+/// The files `file_info.db` databases record under some roots, and the directories holding them.
 pub struct RecordedTree {
     files: HashMap<PathBuf, Recorded>,
     /// The files directly in each directory under a root, by name.

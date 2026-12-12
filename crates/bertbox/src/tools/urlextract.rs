@@ -40,13 +40,12 @@ impl Tool for Urlextract {
 }
 
 fn run(file: Option<PathBuf>, host_only: bool, schemes: &[Scheme]) -> Result<()> {
-    let data = match file {
-        Some(path) => fs::read(&path).with_context(|| format!("reading {}", path.display()))?,
-        None => {
-            let mut data = Vec::new();
-            io::stdin().lock().read_to_end(&mut data)?;
-            data
-        }
+    let data = if let Some(path) = file {
+        fs::read(&path).with_context(|| format!("reading {}", path.display()))?
+    } else {
+        let mut data = Vec::new();
+        io::stdin().lock().read_to_end(&mut data)?;
+        data
     };
     let text = String::from_utf8_lossy(&data);
     let mut seen = HashSet::new();

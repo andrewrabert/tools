@@ -40,7 +40,7 @@ impl Tool for Open {
 
 pub fn open(args: &[OsString]) -> Result<()> {
     if let Some(opener) = OPENERS.into_iter().find_map(|name| which(name).next()) {
-        return detach(opener, args);
+        return detach(&opener, args);
     }
     let program = dispatch::program()?;
     let own = fs::canonicalize(&program).unwrap_or(program);
@@ -56,8 +56,8 @@ pub fn open(args: &[OsString]) -> Result<()> {
 }
 
 /// Runs `program` in its own process group with no terminal, like `nohup ... &`.
-fn detach(program: PathBuf, args: &[OsString]) -> Result<()> {
-    Command::new(&program)
+fn detach(program: &std::path::Path, args: &[OsString]) -> Result<()> {
+    Command::new(program)
         .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

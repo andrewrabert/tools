@@ -17,7 +17,7 @@ pub enum Language {
 }
 
 impl Language {
-    pub fn as_str(&self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Language::English => "eng",
             Language::Undetermined => "und",

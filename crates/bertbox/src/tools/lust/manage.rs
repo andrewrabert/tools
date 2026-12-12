@@ -45,7 +45,7 @@ enum Command {
 
 impl Tool for LustManage {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -55,7 +55,7 @@ impl Tool for LustManage {
     }
 }
 
-fn run(args: LustManage) -> Result<()> {
+fn run(args: &LustManage) -> Result<()> {
     let mut stdout = io::stdout().lock();
     match args.command {
         Command::Agents => stdout.write_all(AGENTS.as_bytes())?,

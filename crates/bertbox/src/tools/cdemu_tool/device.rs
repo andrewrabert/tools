@@ -155,13 +155,13 @@ impl Device {
     pub fn new(
         dbus_session_bus_address: BusAddress,
         dev_sr: SrDevice,
-        dev_sg: SgDevice,
+        generic: SgDevice,
         filenames: Images,
         name: UnitName,
     ) -> Self {
         Self {
             dbus_session_bus_address,
-            dev_sg,
+            dev_sg: generic,
             dev_sr,
             filenames,
             name,

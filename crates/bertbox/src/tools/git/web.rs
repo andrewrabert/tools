@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::env;
 use std::ffi::OsString;
+use std::fmt::Write as _;
 use std::fs;
 use std::io::{self, IsTerminal};
 use std::num::ParseIntError;
@@ -171,15 +172,15 @@ fn blob_url(base: String, branch: &str, relative: &Path, lines: Option<Lines>) -
         eprintln!("error: unhandled git host");
         return Ok(url);
     };
-    url.push_str(&format!("/{blob}/{branch}"));
+    write!(url, "/{blob}/{branch}").expect("writing to a string");
     for component in relative.components() {
         url.push('/');
         url.push_str(&component.as_os_str().to_string_lossy());
     }
     if let Some(Lines { start, end }) = lines.filter(|lines| lines.start != 0) {
-        url.push_str(&format!("#L{start}"));
+        write!(url, "#L{start}").expect("writing to a string");
         if let Some(end) = end {
-            url.push_str(&format!("-{end_prefix}{end}"));
+            write!(url, "-{end_prefix}{end}").expect("writing to a string");
         }
     }
     Ok(url)

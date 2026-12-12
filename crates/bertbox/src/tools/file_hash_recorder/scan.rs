@@ -9,7 +9,7 @@ use crate::tools::file_hash_recorder::walk;
 
 pub fn fingerprint(path: &Path) -> Result<Fingerprint> {
     let metadata = fs::metadata(path).with_context(|| format!("stat {}", path.display()))?;
-    fingerprint_as_of(path, Stamp::from(&metadata))
+    fingerprint_as_of(path, Stamp::try_from(&metadata)?)
 }
 
 pub fn fingerprint_as_of(path: &Path, stamp: Stamp) -> Result<Fingerprint> {

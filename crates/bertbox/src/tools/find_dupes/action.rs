@@ -10,7 +10,7 @@ use crate::tools::find_dupes::dupes::{DuplicateSets, Sha256Hex};
 
 const COLLISION_SUFFIX: &str = ".~1~";
 
-pub fn run(action: &Action, sets: DuplicateSets) -> Result<()> {
+pub fn run(action: &Action, sets: &DuplicateSets) -> Result<()> {
     match action {
         Action::Report => {
             let report: BTreeMap<&str, Vec<String>> = sets

@@ -29,40 +29,36 @@ fn run(args: PaneTitle) -> Result<()> {
             .map_err(anyhow::Error::msg)?,
     )?;
     let window = window.trim_end();
-    match args.title.filter(|title| !title.is_empty()) {
-        Some(title) => {
-            tmux::run(["set-option", "-p", "-t", pane, "@pane_label", &title])
-                .map_err(anyhow::Error::msg)?;
+    if let Some(title) = args.title.filter(|title| !title.is_empty()) {
+        tmux::run(["set-option", "-p", "-t", pane, "@pane_label", &title])
+            .map_err(anyhow::Error::msg)?;
+        tmux::run([
+            "set-option",
+            "-w",
+            "-t",
+            window,
+            "pane-border-status",
+            "top",
+        ])
+        .map_err(anyhow::Error::msg)?;
+        Ok(())
+    } else {
+        tmux::run(["set-option", "-up", "-t", pane, "@pane_label"]).map_err(anyhow::Error::msg)?;
+        let labels = String::from_utf8(
+            tmux::capture(["list-panes", "-t", window, "-F", "#{@pane_label}"])
+                .map_err(anyhow::Error::msg)?,
+        )?;
+        if labels.lines().all(str::is_empty) {
             tmux::run([
                 "set-option",
                 "-w",
                 "-t",
                 window,
                 "pane-border-status",
-                "top",
+                "off",
             ])
             .map_err(anyhow::Error::msg)?;
-            Ok(())
         }
-        None => {
-            tmux::run(["set-option", "-up", "-t", pane, "@pane_label"])
-                .map_err(anyhow::Error::msg)?;
-            let labels = String::from_utf8(
-                tmux::capture(["list-panes", "-t", window, "-F", "#{@pane_label}"])
-                    .map_err(anyhow::Error::msg)?,
-            )?;
-            if labels.lines().all(str::is_empty) {
-                tmux::run([
-                    "set-option",
-                    "-w",
-                    "-t",
-                    window,
-                    "pane-border-status",
-                    "off",
-                ])
-                .map_err(anyhow::Error::msg)?;
-            }
-            Ok(())
-        }
+        Ok(())
     }
 }

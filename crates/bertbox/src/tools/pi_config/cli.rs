@@ -55,7 +55,7 @@ impl Host {
             Some(host) if !host.is_empty() => host,
             _ => gethostname()?
                 .into_string()
-                .map_err(|name| anyhow!("hostname is not UTF-8: {name:?}"))?,
+                .map_err(|name| anyhow!("hostname is not UTF-8: {}", name.display()))?,
         };
         HostName::new(name)
     }

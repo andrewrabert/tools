@@ -29,7 +29,7 @@ type ArchiveCache = Mutex<HashMap<ContentKey, ArchiveContents>>;
 pub fn run(
     db: &mut FileInfoDb,
     root: &Path,
-    recorded: Records,
+    recorded: &Records,
     options: &UpdateOptions,
     naming: Naming,
     feedback: Feedback,
@@ -45,7 +45,7 @@ pub fn run(
             Naming::Relative => scan::relative_name(&path, db.dir())?,
         };
         let metadata = fs::metadata(&path).with_context(|| format!("stat {}", path.display()))?;
-        let stamp = Stamp::from(&metadata);
+        let stamp = Stamp::try_from(&metadata)?;
         let kind = FileKind::of(&path);
         found.insert(name.clone());
         match (recorded.get(&name), options.rehash, options.archives, kind) {

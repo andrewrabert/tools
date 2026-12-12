@@ -1,6 +1,8 @@
 use std::path::Path;
 
-const SIZE_UNITS: [&str; 6] = ["B", "KB", "MB", "GB", "TB", "PB"];
+use byte_unit::{Byte, UnitType};
+use rust_decimal::Decimal;
+
 const NO_CHANGE: &str = "-------";
 
 pub struct SizeReport {
@@ -43,8 +45,16 @@ impl SizeReport {
         }
         match saved_percent(self.before_total, self.after_total) {
             Some(percent) => {
-                let saved = self.before_total as f64 - self.after_total as f64;
-                println!("Total: {percent}% ({})", human_size(saved));
+                let saved = Byte::from_u64(self.before_total.abs_diff(self.after_total))
+                    .get_appropriate_unit(UnitType::Binary);
+                println!(
+                    "Total: {percent}% ({}{saved:.1})",
+                    if self.after_total > self.before_total {
+                        "-"
+                    } else {
+                        ""
+                    }
+                );
             }
             None => println!("Total: -"),
         }
@@ -55,24 +65,11 @@ fn saved_percent(before: u64, after: u64) -> Option<String> {
     if before == after || before == 0 {
         return None;
     }
-    let percent = (before as f64 - after as f64) / before as f64 * 100.0;
-    let text = format!("{percent:.2}");
-    if text.parse::<f64>() == Ok(0.0) {
-        Some(format!("<{text}"))
-    } else {
-        Some(text)
-    }
-}
-
-fn human_size(bytes: f64) -> String {
-    let mut size = bytes;
-    let mut unit = SIZE_UNITS[0];
-    for next in SIZE_UNITS.into_iter().skip(1) {
-        if size.abs() < 1024.0 {
-            break;
-        }
-        size /= 1024.0;
-        unit = next;
-    }
-    format!("{size:.1}{unit}")
+    let saved = Decimal::from(before) - Decimal::from(after);
+    let percent = (saved.abs() * Decimal::ONE_HUNDRED / Decimal::from(before)).round_dp(2);
+    Some(format!(
+        "{}{}{percent:.2}",
+        if percent.is_zero() { "<" } else { "" },
+        if after > before { "-" } else { "" }
+    ))
 }

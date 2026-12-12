@@ -17,6 +17,7 @@ impl Message {
     }
 }
 
+#[derive(Clone, Copy)]
 pub enum Until {
     FirstMessage,
     Forever,

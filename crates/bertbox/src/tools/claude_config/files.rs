@@ -28,7 +28,7 @@ impl Log {
         }
     }
 
-    pub fn warn(self, message: impl Display) {
+    pub fn warn(message: impl Display) {
         eprintln!("{message}");
     }
 }
@@ -240,7 +240,7 @@ pub fn yaml_dir_diff(
             Some(path) => read_text(path)?,
             None => String::new(),
         };
-        let desired = documents.get(name).map(String::as_str).unwrap_or_default();
+        let desired = documents.get(name).map_or_default(String::as_str);
         diff.push_str(&unified_diff(
             &format!("{label}/{name}{YAML_SUFFIX}"),
             &baseline,

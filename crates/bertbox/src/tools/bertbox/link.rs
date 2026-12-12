@@ -25,8 +25,13 @@ pub struct Link {
     force: bool,
 
     /// Kind of link to create
-    #[arg(short, long, value_name = "KIND", default_value = "symlink")]
-    link: LinkKind,
+    #[arg(
+        short = 'l',
+        long = "link",
+        value_name = "KIND",
+        default_value = "symlink"
+    )]
+    kind: LinkKind,
 
     /// Install only this tool, along with any other selected (repeatable). The External group
     /// is installed only when selected
@@ -102,13 +107,12 @@ impl Tool for Link {
 
 impl Link {
     fn link(&self) -> Result<bool> {
-        let dir = match &self.dir {
-            Some(dir) => dir.clone(),
-            None => {
-                let dir = packages::bin_dir()?;
-                fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
-                dir
-            }
+        let dir = if let Some(dir) = &self.dir {
+            dir.clone()
+        } else {
+            let dir = packages::bin_dir()?;
+            fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+            dir
         };
         let program = dispatch::program()?;
         let mut complete = true;
@@ -132,7 +136,7 @@ impl Link {
                 }
                 fs::remove_file(&link).with_context(|| format!("removing {}", link.display()))?;
             }
-            let linked = match self.link {
+            let linked = match self.kind {
                 LinkKind::Symlink => symlink(&program, &link),
                 LinkKind::Hardlink => fs::hard_link(&program, &link),
             };
@@ -161,7 +165,7 @@ impl Link {
     }
 
     fn links(&self, link: &Path, program: &Path) -> bool {
-        match self.link {
+        match self.kind {
             LinkKind::Symlink => fs::read_link(link).is_ok_and(|current| current == program),
             LinkKind::Hardlink => {
                 let (Ok(link), Ok(program)) = (link.symlink_metadata(), program.metadata()) else {

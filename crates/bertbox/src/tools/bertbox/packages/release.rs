@@ -122,7 +122,7 @@ pub fn deploy(
     if extracted.is_empty() {
         bail!("no {name} executable in download");
     }
-    package.install(target, version, extracted.into_iter().collect())?;
+    package.install(target, version, &extracted.into_iter().collect::<Vec<_>>())?;
     println!("Installed ({tag})");
     Ok(())
 }

@@ -28,7 +28,6 @@ macro_rules! syn_trait_impl {
         impl crate::tools::surface_spec::syn_serde::sealed::Sealed for $path::$ty {}
         impl crate::tools::surface_spec::syn_serde::Syn for $path::$ty {
             type Adapter = $ty;
-            #[allow(unreachable_code)] // For syn::ImplRestriction
             fn to_adapter(&self) -> Self::Adapter {
                 Self::Adapter::from(self)
             }

@@ -35,12 +35,6 @@ pub struct AudioTag {
     )]
     merge: bool,
     #[arg(
-        short = 'S',
-        long,
-        help = "structured output: group by directory with album/albumartist at top level"
-    )]
-    structured: bool,
-    #[arg(
         short = 's',
         long = "set",
         num_args = 2,
@@ -56,21 +50,6 @@ pub struct AudioTag {
     )]
     delete: Vec<String>,
     #[arg(
-        short = 'g',
-        long,
-        value_name = "PATTERN",
-        conflicts_with_all = ["input", "output", "merge", "structured", "set", "delete", "tui"],
-        help = "print the values of tags matching PATTERN, one per line; PATTERN is a glob (can be specified multiple times)"
-    )]
-    get: Vec<String>,
-    #[arg(
-        short = 'l',
-        long,
-        conflicts_with_all = ["input", "output", "merge", "structured", "set", "delete", "tui"],
-        help = "print tag names, one per line per file; all of them, or those matching --get"
-    )]
-    list: bool,
-    #[arg(
         short = 'T',
         long,
         help = "launch interactive TUI for browsing and editing tags"
@@ -81,6 +60,8 @@ pub struct AudioTag {
         help = "music file(s) or directory for dump/get/list/set mode"
     )]
     paths: Vec<PathBuf>,
+    #[command(flatten)]
+    pub display: DisplayOptions,
 }
 
 /// What an invocation asks for.
@@ -95,7 +76,7 @@ impl TryFrom<AudioTag> for Command {
     type Error = Error;
 
     fn try_from(args: AudioTag) -> Result<Self> {
-        let layout = if args.structured {
+        let layout = if args.display.structured {
             Layout::Structured
         } else {
             Layout::Flat
@@ -106,14 +87,14 @@ impl TryFrom<AudioTag> for Command {
             };
             return Ok(Command::Tui(App::open(&path)?));
         }
-        if args.list || !args.get.is_empty() {
+        if args.display.list || !args.display.get.is_empty() {
             if args.paths.is_empty() {
                 bail!("get mode requires file paths");
             }
             return Ok(Command::Get(Get {
                 paths: args.paths,
-                selection: Selection::new(&args.get)?,
-                output: if args.list {
+                selection: Selection::new(&args.display.get)?,
+                output: if args.display.list {
                     Output::Names
                 } else {
                     Output::Values
@@ -164,4 +145,29 @@ impl Command {
             Command::Dump(dump) => dump.run(),
         }
     }
+}
+
+#[derive(clap::Args, Debug)]
+pub struct DisplayOptions {
+    #[arg(
+        short = 'S',
+        long,
+        help = "structured output: group by directory with album/albumartist at top level"
+    )]
+    structured: bool,
+    #[arg(
+        short = 'g',
+        long,
+        value_name = "PATTERN",
+        conflicts_with_all = ["input", "output", "merge", "structured", "set", "delete", "tui"],
+        help = "print the values of tags matching PATTERN, one per line; PATTERN is a glob (can be specified multiple times)"
+    )]
+    get: Vec<String>,
+    #[arg(
+        short = 'l',
+        long,
+        conflicts_with_all = ["input", "output", "merge", "structured", "set", "delete", "tui"],
+        help = "print tag names, one per line per file; all of them, or those matching --get"
+    )]
+    list: bool,
 }

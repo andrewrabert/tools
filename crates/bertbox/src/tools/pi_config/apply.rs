@@ -55,12 +55,13 @@ impl Agents {
             .join("hosts")
             .join(host.to_string())
             .join(AGENTS_FILENAME);
-        let host = match host_path.is_file() {
-            true => Some(
+        let host = if host_path.is_file() {
+            Some(
                 fs::read_to_string(&host_path)
                     .with_context(|| format!("reading {}", host_path.display()))?,
-            ),
-            false => None,
+            )
+        } else {
+            None
         };
         Ok(Self { shared, host })
     }

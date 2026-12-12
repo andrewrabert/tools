@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-use super::*;
+use super::{
+    Attribute, Block, Box, Fields, Generics, Ident, Lifetime, MapInto, Path, PathArguments,
+    PathSegment, RefInto, Type, TypePath, TypeReference, Vec, Visibility, assert_struct_semi,
+    default, default_or_none, not,
+};
 pub use crate::tools::surface_spec::syn_serde::{
     ast_enum::{
         FnArg, ForeignItem, ImplItem, ImplRestriction, Item, StaticMutability, TraitItem, UseTree,
@@ -89,14 +93,13 @@ impl StaticMutability {
         matches!(self, Self::None)
     }
 }
-impl Default for StaticMutability {
-    fn default() -> Self {
-        Self::None
-    }
-}
 
 mod convert {
-    use super::*;
+    use super::{
+        Box, Fields, ItemStruct, MapInto, Path, PathArguments, PathSegment, Receiver, RefInto,
+        TraitItemFn, Type, TypePath, TypeReference, Vec, assert_struct_semi, default,
+        default_or_none,
+    };
 
     // ItemStruct
     syn_trait_impl!(syn::ItemStruct);

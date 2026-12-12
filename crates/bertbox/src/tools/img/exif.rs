@@ -95,7 +95,7 @@ pub fn copy_metadata(source: &Path, target: &Path) -> Result<()> {
         .stderr(Stdio::piped());
     let inserted = insert
         .spawn()
-        .and_then(|child| child.wait_with_output())
+        .and_then(std::process::Child::wait_with_output)
         .context("running exiv2")?;
     let extracted = extracting.wait_with_output().context("running exiv2")?;
     process::strict(&extract, &extracted)?;

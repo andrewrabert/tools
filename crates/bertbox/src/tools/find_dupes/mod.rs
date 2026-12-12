@@ -33,5 +33,5 @@ fn run(args: FindDupes) -> Result<()> {
         files.extend(walk::files_under(root)?);
     }
     let sets = dupes::find(files)?;
-    action::run(&config.action, sets)
+    action::run(&config.action, &sets)
 }

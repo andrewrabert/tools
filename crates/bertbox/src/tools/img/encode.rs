@@ -91,11 +91,7 @@ pub fn to_png(source: &Path, dest: &Path) -> Result<()> {
 }
 
 pub fn to_jxl(source: &Path, dest: &Path, settings: &Settings) -> Result<()> {
-    let lossless_jpeg = if settings.jxl_distance == Settings::LOSSLESS_DISTANCE {
-        1
-    } else {
-        0
-    };
+    let lossless_jpeg = i32::from(settings.jxl_distance == Settings::LOSSLESS_DISTANCE);
     let mut command = Command::new("cjxl");
     command
         .arg("--quiet")
@@ -160,7 +156,7 @@ pub fn combine(sources: &[impl AsRef<Path>], dest: &Path) -> Result<()> {
     command.arg(dest).stderr(Stdio::piped());
     let output = command
         .spawn()
-        .and_then(|child| child.wait_with_output())
+        .and_then(std::process::Child::wait_with_output)
         .context("running magick")?;
     let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
     process::check(
@@ -181,33 +177,29 @@ pub fn resize(
     scale: Option<f64>,
 ) -> Result<()> {
     let mut command = Command::new("vips");
-    match kernel {
-        Some(kernel) => {
-            let scale = match scale {
-                Some(scale) => scale,
-                None => {
-                    let (image_width, _) = probe::dimensions(source)?;
-                    f64::from(width) / f64::from(image_width)
-                }
-            };
-            command
-                .arg("resize")
-                .arg(source)
-                .arg(dest)
-                .arg(scale.to_string())
-                .arg(format!("--kernel={}", kernel.vips_name()));
+    if let Some(kernel) = kernel {
+        let scale = if let Some(scale) = scale {
+            scale
+        } else {
+            let (image_width, _) = probe::dimensions(source)?;
+            f64::from(width) / f64::from(image_width)
+        };
+        command
+            .arg("resize")
+            .arg(source)
+            .arg(dest)
+            .arg(scale.to_string())
+            .arg(format!("--kernel={}", kernel.vips_name()));
+    } else {
+        command
+            .arg("thumbnail")
+            .arg(source)
+            .arg(dest)
+            .arg(width.to_string());
+        if let Some(height) = height {
+            command.arg(format!("--height={height}"));
         }
-        None => {
-            command
-                .arg("thumbnail")
-                .arg(source)
-                .arg(dest)
-                .arg(width.to_string());
-            if let Some(height) = height {
-                command.arg(format!("--height={height}"));
-            }
-            command.arg(format!("--size={}", mode.vips_size()));
-        }
+        command.arg(format!("--size={}", mode.vips_size()));
     }
     process::run(&mut command)
 }

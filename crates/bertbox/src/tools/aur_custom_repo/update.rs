@@ -126,7 +126,7 @@ fn read_srcinfo(clone: &Path) -> Option<SourceInfoV1> {
         .ok()
 }
 
-/// Runs a VCS package's pkgver() and returns the source info makepkg then prints.
+/// Runs a VCS package's `pkgver()` and returns the source info makepkg then prints.
 fn vcs_srcinfo(repo: &Repo, pkgbase: &str) -> Result<Option<SourceInfoV1>> {
     if !repo.aur_fetch(pkgbase)? {
         return Ok(None);
@@ -198,9 +198,8 @@ fn check_updates(
         } else {
             match new.cmp(current) {
                 std::cmp::Ordering::Less => {
-                    let reason = ignored
-                        .map(|ignored| format!(" (ignored: {})", ignored.reason))
-                        .unwrap_or_default();
+                    let reason =
+                        ignored.map_or_default(|ignored| format!(" (ignored: {})", ignored.reason));
                     warning!(
                         "  {pkgbase}: AUR version {new} is older than repo version {current}{reason}"
                     );

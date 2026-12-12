@@ -23,36 +23,18 @@ const UPPER: &[u8; 16] = b"0123456789ABCDEF";
 #[derive(ClapArgs)]
 #[command(about = "Hex dump data in xxd format, or convert a hex dump back to binary")]
 pub struct Hexd {
-    /// Replace runs of zero lines with a single '*'
-    #[arg(short, long)]
-    autoskip: bool,
-    /// Dump bits instead of hex
-    #[arg(short, long, conflicts_with_all = ["little_endian", "plain"])]
-    bits: bool,
     /// Octets per line [default: 16, -b: 6, -i: 12, -p: 30]
     #[arg(short, long, value_parser = parse_size)]
     cols: Option<usize>,
-    /// Show offsets in decimal
-    #[arg(short, long)]
-    decimal: bool,
-    /// Dump groups in little-endian order
-    #[arg(short = 'e', long, conflicts_with_all = ["include", "plain", "revert"])]
-    little_endian: bool,
     /// Octets per group [default: 2, -b: 1, -e: 4]
     #[arg(short, long, value_parser = parse_size)]
     groupsize: Option<usize>,
-    /// Output a C include array
-    #[arg(short, long, conflicts_with_all = ["plain", "revert"])]
-    include: bool,
     /// Stop after this many octets
     #[arg(short, long, value_parser = parse_number)]
     len: Option<u64>,
     /// Add this to the displayed offsets
     #[arg(short, long, value_parser = parse_offset, allow_hyphen_values = true, default_value = "0")]
     offset: u64,
-    /// Output plain hex
-    #[arg(short, long, visible_aliases = ["ps", "postscript"])]
-    plain: bool,
     /// Convert a hex dump back to binary
     #[arg(short, long)]
     revert: bool,
@@ -62,13 +44,15 @@ pub struct Hexd {
     /// Start at this infile offset ('+': relative, '-': from end); with -r, add it to the offsets
     #[arg(short, long, value_parser = parse_seek, allow_hyphen_values = true)]
     seek: Option<SeekOffset>,
-    /// Use upper case hex letters
-    #[arg(short, long)]
-    uppercase: bool,
     #[arg(value_name = "INFILE", default_value = "-")]
     infile: Source,
     #[arg(value_name = "OUTFILE", default_value = "-")]
     outfile: PathBuf,
+    #[command(flatten)]
+    pub format: DumpFormat,
+
+    #[command(flatten)]
+    pub display: DisplayOptions,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -94,7 +78,7 @@ impl SeekOffset {
 
 impl Tool for Hexd {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -106,13 +90,15 @@ impl Tool for Hexd {
 
 impl Hexd {
     fn format(&self) -> Format {
-        if self.plain {
+        if self.format.plain {
             Format::Plain
-        } else if self.include {
-            Format::Include { bits: self.bits }
-        } else if self.bits {
+        } else if self.format.include {
+            Format::Include {
+                bits: self.format.encoding.bits,
+            }
+        } else if self.format.encoding.bits {
             Format::Lines(Style::Bits)
-        } else if self.little_endian {
+        } else if self.format.encoding.little_endian {
             Format::Lines(Style::LittleEndian)
         } else {
             Format::Lines(Style::Hex)
@@ -120,7 +106,7 @@ impl Hexd {
     }
 }
 
-fn run(args: Hexd) -> Result<()> {
+fn run(args: &Hexd) -> Result<()> {
     let format = args.format();
     let cols = match args.cols {
         Some(cols) if cols > 0 || matches!(format, Format::Plain) => cols,
@@ -171,7 +157,7 @@ fn run(args: Hexd) -> Result<()> {
         let input = input.take(args.len.unwrap_or(u64::MAX));
         let dumped = match format {
             Format::Plain => {
-                let digits = if args.uppercase { UPPER } else { LOWER };
+                let digits = if args.display.uppercase { UPPER } else { LOWER };
                 plain(input, &mut output, cols, digits)
             }
             Format::Include { bits } => {
@@ -179,21 +165,21 @@ fn run(args: Hexd) -> Result<()> {
                     Source::File(path) => Some(path.as_os_str().as_bytes()),
                     Source::Stdin => None,
                 };
-                include(input, &mut output, cols, args.uppercase, bits, name)
+                include(input, &mut output, cols, args.display.uppercase, bits, name)
             }
             Format::Lines(style) => Lines {
                 style,
                 cols: Columns(cols),
                 group: GroupSize(group),
-                digits: if args.uppercase { UPPER } else { LOWER },
-                address: if args.decimal {
+                digits: if args.display.uppercase { UPPER } else { LOWER },
+                address: if args.display.decimal {
                     AddressFormat::Decimal
                 } else {
                     AddressFormat::Hex
                 },
                 base: start.wrapping_add(args.offset),
                 color: use_color(args.color, to_stdout),
-                autoskip: if args.autoskip {
+                autoskip: if args.display.autoskip {
                     Autoskip::On
                 } else {
                     Autoskip::Off
@@ -683,13 +669,12 @@ fn revert<W: Write + Seek>(
         ignore_garbage = false;
 
         if kind != Revert::Plain && decoded >= cols {
-            match n1 {
-                Some(digit) => want = (want << 4) | i64::from(digit),
-                None => {
-                    decoded = 0;
-                    if kind == Revert::Bits {
-                        bit_count = 0;
-                    }
+            if let Some(digit) = n1 {
+                want = (want << 4) | i64::from(digit);
+            } else {
+                decoded = 0;
+                if kind == Revert::Bits {
+                    bit_count = 0;
                 }
             }
             continue;
@@ -763,11 +748,15 @@ fn skip_to_eol(
 }
 
 fn hex_digit(byte: u8) -> Option<u8> {
-    char::from(byte).to_digit(16).map(|digit| digit as u8)
+    char::from(byte)
+        .to_digit(16)
+        .map(|digit| u8::try_from(digit).expect("digit fits in u8"))
 }
 
 fn bin_digit(byte: u8) -> Option<u8> {
-    char::from(byte).to_digit(2).map(|digit| digit as u8)
+    char::from(byte)
+        .to_digit(2)
+        .map(|digit| u8::try_from(digit).expect("digit fits in u8"))
 }
 
 fn parse_number(value: &str) -> Result<u64, String> {
@@ -843,6 +832,42 @@ fn octal_digits<'i>(input: &mut &'i str) -> winnow::Result<Digits<'i>, EmptyErro
 fn decimal_digits<'i>(input: &mut &'i str) -> winnow::Result<Digits<'i>, EmptyError> {
     rest.map(|digits| Digits { digits, radix: 10 })
         .parse_next(input)
+}
+
+#[derive(clap::Args, Debug)]
+pub struct DumpFormat {
+    /// Output a C include array
+    #[arg(short, long, conflicts_with_all = ["plain", "revert"])]
+    include: bool,
+    /// Output plain hex
+    #[arg(short, long, visible_aliases = ["ps", "postscript"])]
+    plain: bool,
+
+    #[command(flatten)]
+    pub encoding: DumpEncoding,
+}
+
+#[derive(clap::Args, Debug)]
+pub struct DumpEncoding {
+    /// Dump bits instead of hex
+    #[arg(short, long, conflicts_with_all = ["little_endian", "plain"])]
+    bits: bool,
+    /// Dump groups in little-endian order
+    #[arg(short = 'e', long, conflicts_with_all = ["include", "plain", "revert"])]
+    little_endian: bool,
+}
+
+#[derive(clap::Args, Debug)]
+pub struct DisplayOptions {
+    /// Replace runs of zero lines with a single '*'
+    #[arg(short, long)]
+    autoskip: bool,
+    /// Show offsets in decimal
+    #[arg(short, long)]
+    decimal: bool,
+    /// Use upper case hex letters
+    #[arg(short, long)]
+    uppercase: bool,
 }
 
 #[cfg(test)]

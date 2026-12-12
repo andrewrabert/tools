@@ -107,7 +107,7 @@ impl Daemon {
                     .to_path_buf()
                     .into_os_string()
                     .into_string()
-                    .map_err(|file| anyhow!("{file:?} is not UTF-8"))
+                    .map_err(|file| anyhow!("{} is not UTF-8", file.display()))
             })
             .collect::<Result<Vec<String>>>()?;
         let parameters: HashMap<&str, Variant<'_>> = HashMap::new();

@@ -163,17 +163,14 @@ impl Document {
 
     /// Write as indented JSON to `output`, or to stdout.
     pub fn write(&self, output: Option<&Path>) -> Result<()> {
-        match output {
-            Some(path) => {
-                let mut file = std::fs::File::create(path)
-                    .with_context(|| format!("creating {}", path.display()))?;
-                serde_json::to_writer_pretty(&mut file, self)?;
-            }
-            None => {
-                let mut stdout = io::stdout().lock();
-                serde_json::to_writer_pretty(&mut stdout, self)?;
-                writeln!(stdout)?;
-            }
+        if let Some(path) = output {
+            let mut file = std::fs::File::create(path)
+                .with_context(|| format!("creating {}", path.display()))?;
+            serde_json::to_writer_pretty(&mut file, self)?;
+        } else {
+            let mut stdout = io::stdout().lock();
+            serde_json::to_writer_pretty(&mut stdout, self)?;
+            writeln!(stdout)?;
         }
         Ok(())
     }

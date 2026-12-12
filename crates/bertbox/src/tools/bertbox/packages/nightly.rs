@@ -13,7 +13,7 @@ pub struct NightlyArtifact {
     pub artifact: &'static str,
 }
 
-/// An artifact being downloaded, with the ETag that identifies its contents.
+/// An artifact being downloaded, with the `ETag` that identifies its contents.
 pub struct ArtifactDownload {
     pub etag: String,
     pub body: Download,
@@ -59,9 +59,5 @@ pub fn deploy(
 
     println!("Extracting...");
     let binary = download::sole_member(archive)?.data;
-    package.install(
-        target,
-        version,
-        vec![(PathBuf::from(package.name()), binary)],
-    )
+    package.install(target, version, &[(PathBuf::from(package.name()), binary)])
 }

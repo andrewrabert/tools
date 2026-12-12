@@ -36,19 +36,19 @@ fn report(result: Result<ExitCode>) -> ExitCode {
 
 impl Tool for Compare {
     fn run(self) -> ExitCode {
-        report(compare::run(self))
+        report(compare::run(&self))
     }
 }
 
 impl Tool for Convert {
     fn run(self) -> ExitCode {
-        report(convert::run(self))
+        report(convert::run(&self))
     }
 }
 
 impl Tool for Fixcolorspace {
     fn run(self) -> ExitCode {
-        report(fixcolorspace::run(self))
+        report(fixcolorspace::run(&self))
     }
 }
 
@@ -60,7 +60,7 @@ impl Tool for Metadata {
 
 impl Tool for Optim {
     fn run(self) -> ExitCode {
-        report(optim::run(self))
+        report(optim::run(&self))
     }
 }
 

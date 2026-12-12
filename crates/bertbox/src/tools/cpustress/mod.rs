@@ -5,6 +5,7 @@ mod memory;
 mod topology;
 
 use std::collections::HashMap;
+use std::fmt::Write as _;
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::Path;
 use std::process::ExitCode;
@@ -15,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use clap::{Args, ValueEnum};
+use rust_decimal::Decimal;
 use signal_hook::consts::{SIGINT, SIGTERM};
 
 use crate::tools::Tool;
@@ -74,7 +76,7 @@ pub struct Cpustress {
 
 impl Tool for Cpustress {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -119,12 +121,12 @@ struct Settings {
     test: TortureTest,
 }
 
-fn run(args: Cpustress) -> Result<()> {
+fn run(args: &Cpustress) -> Result<()> {
     let sysfs = Path::new(SYSFS_CPU);
     let cores = topology::read_cores(sysfs)?;
     let settings = if args.test.is_none() && io::stdin().is_terminal() {
         let stdin = io::stdin();
-        prompt_settings(&args, &cores, &mut stdin.lock(), &mut io::stdout())?
+        prompt_settings(args, &cores, &mut stdin.lock(), &mut io::stdout())?
     } else {
         Settings {
             cores: args.cores.map_or(cores.len(), |count| count as usize),
@@ -139,8 +141,12 @@ fn run(args: Cpustress) -> Result<()> {
         0
     } else {
         let available = topology::read_mem_available(Path::new(MEMINFO))?;
-        (available / 100 * u64::from(args.memory) / memory_cpus.len() as u64 / VALUE_BYTES as u64)
-            as usize
+        usize::try_from(
+            available / 100 * u64::from(args.memory)
+                / memory_cpus.len() as u64
+                / VALUE_BYTES as u64,
+        )
+        .context("memory allocation exceeds the address space")?
     };
     let matrices = (!matrix_cpus.is_empty()).then(|| {
         Matrices::new(match settings.test {
@@ -239,8 +245,7 @@ fn describe(
     }
     let name = test
         .to_possible_value()
-        .map(|value| value.get_name().to_owned())
-        .unwrap_or_default();
+        .map_or_default(|value| value.get_name().to_owned());
     format!(
         "Torture test {name} on {} CPUs: {}. Ctrl-C to stop.",
         cpus.len(),
@@ -311,7 +316,7 @@ fn monitor(
         }
         totals
     };
-    let flops = matrices.map_or(0.0, Matrices::flops);
+    let flops = Decimal::from(matrices.map_or(0, Matrices::flops));
     let mut last = (started, totals());
     loop {
         thread::sleep(POLL_INTERVAL);
@@ -328,21 +333,26 @@ fn monitor(
         }
         if now - last.0 >= STATUS_INTERVAL {
             let (products, bytes) = totals();
-            let seconds = (now - last.0).as_secs_f64();
+            let elapsed = now - last.0;
+            let seconds = Decimal::from(elapsed.as_secs())
+                + Decimal::new(i64::from(elapsed.subsec_nanos()), 9);
             let mut line = format!("{:>9}", format_duration(now - started));
             if matrices.is_some() {
-                let gflops = (products - last.1.0) as f64 * flops / seconds / 1e9;
-                line.push_str(&format!("  {gflops:8.1} GFLOP/s"));
+                let rate = Decimal::from(products - last.1.0) * flops
+                    / seconds
+                    / Decimal::from(1_000_000_000);
+                write!(line, "  {:>8.1} GFLOP/s", rate.round_dp(1)).expect("writing to a string");
             }
             if bytes > 0 || last.1.1 > 0 {
-                let gbps = (bytes - last.1.1) as f64 / seconds / 1e9;
-                line.push_str(&format!("  {gbps:6.1} GB/s memory"));
+                let rate = Decimal::from(bytes - last.1.1) / seconds / Decimal::from(1_000_000_000);
+                write!(line, "  {:>6.1} GB/s memory", rate.round_dp(1))
+                    .expect("writing to a string");
             }
             let failed = workers
                 .iter()
                 .filter(|worker| worker.failed.load(Ordering::Relaxed))
                 .count();
-            line.push_str(&format!("  {failed} failed"));
+            write!(line, "  {failed} failed").expect("writing to a string");
             eprintln!("{line}");
             last = (now, (products, bytes));
         }
@@ -607,9 +617,9 @@ mod tests {
     fn parses_durations() {
         assert_eq!(parse_duration("90"), Ok(Duration::from_secs(90)));
         assert_eq!(parse_duration("45s"), Ok(Duration::from_secs(45)));
-        assert_eq!(parse_duration("30m"), Ok(Duration::from_secs(1800)));
+        assert_eq!(parse_duration("30m"), Ok(Duration::from_mins(30)));
         assert_eq!(parse_duration("2h"), Ok(Duration::from_secs(7200)));
-        assert_eq!(parse_duration("1d"), Ok(Duration::from_secs(86400)));
+        assert_eq!(parse_duration("1d"), Ok(Duration::from_hours(24)));
         for bad in ["", "m", "0", "1x", "1hm", "-5"] {
             assert!(parse_duration(bad).is_err(), "{bad:?}");
         }

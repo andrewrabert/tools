@@ -171,7 +171,7 @@ pub fn write_items<T: Serialize>(
     out: &mut impl Write,
     format: Format,
     items: &[T],
-    table: Table,
+    table: &Table,
 ) -> Result<()> {
     match format {
         Format::Json => write_json(out, items),

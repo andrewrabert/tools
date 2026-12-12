@@ -53,7 +53,7 @@ impl From<FileRecord> for Recorded {
     }
 }
 
-/// Which file_info.db records a file.
+/// Which `file_info.db` records a file.
 #[derive(Clone)]
 pub enum Db {
     /// The one in the file's directory or the nearest above it.
@@ -74,7 +74,7 @@ impl Db {
 
 /// Where recorded hashes come from.
 pub enum Records {
-    /// A file_info.db.
+    /// A `file_info.db`.
     Database(Db),
     /// A listing written by `file-hash-recorder --list --absolute-paths`.
     Listing(HashMap<PathBuf, Recorded>),
@@ -102,9 +102,10 @@ impl Records {
             Records::None => return Ok(None),
         };
         let metadata = fs::metadata(&path).with_context(|| format!("stat {}", path.display()))?;
-        let stamp = Stamp::from(&metadata);
+        let stamp = Stamp::try_from(&metadata)?;
         Ok(recorded.filter(|recorded| {
-            recorded.stamp.size == stamp.size && recorded.stamp.mtime == stamp.mtime
+            recorded.stamp.size == stamp.size
+                && recorded.stamp.mtime.to_bits() == stamp.mtime.to_bits()
         }))
     }
 }

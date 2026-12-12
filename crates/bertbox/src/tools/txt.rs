@@ -88,13 +88,13 @@ pub struct UpperFirst {
 
 impl Tool for Alternating {
     fn run(self) -> ExitCode {
-        exit_code(clipboard_filter(alternating, self.args))
+        exit_code(clipboard_filter(alternating, &self.args))
     }
 }
 
 impl Tool for LineEnd {
     fn run(self) -> ExitCode {
-        exit_code(line_end(self))
+        exit_code(line_end(&self))
     }
 }
 
@@ -124,7 +124,7 @@ impl Tool for Upper {
 
 impl Tool for UpperFirst {
     fn run(self) -> ExitCode {
-        exit_code(clipboard_filter(upper_first, self.args))
+        exit_code(clipboard_filter(upper_first, &self.args))
     }
 }
 
@@ -138,13 +138,14 @@ fn exit_code(result: Result<()>) -> ExitCode {
     }
 }
 
+#[derive(Clone, Copy)]
 enum Case {
     Lower,
     Upper,
 }
 
 impl Case {
-    fn apply(&self, bytes: &mut [u8]) {
+    fn apply(self, bytes: &mut [u8]) {
         match self {
             Case::Lower => bytes.make_ascii_lowercase(),
             Case::Upper => bytes.make_ascii_uppercase(),
@@ -154,23 +155,20 @@ impl Case {
 
 fn run(case: Case, args: Args) -> Result<()> {
     let mut stdout = io::stdout().lock();
-    match args.text {
-        Some(text) => {
-            let mut bytes = text.into_vec();
-            case.apply(&mut bytes);
-            stdout.write_all(&bytes)?;
-        }
-        None => {
-            let mut stdin = io::stdin().lock();
-            let mut chunk = vec![0; CHUNK_SIZE];
-            loop {
-                let read = stdin.read(&mut chunk)?;
-                if read == 0 {
-                    break;
-                }
-                case.apply(&mut chunk[..read]);
-                stdout.write_all(&chunk[..read])?;
+    if let Some(text) = args.text {
+        let mut bytes = text.into_vec();
+        case.apply(&mut bytes);
+        stdout.write_all(&bytes)?;
+    } else {
+        let mut stdin = io::stdin().lock();
+        let mut chunk = vec![0; CHUNK_SIZE];
+        loop {
+            let read = stdin.read(&mut chunk)?;
+            if read == 0 {
+                break;
             }
+            case.apply(&mut chunk[..read]);
+            stdout.write_all(&chunk[..read])?;
         }
     }
     stdout.flush()?;
@@ -205,8 +203,8 @@ fn upper_first(text: &str) -> String {
     words.join(" ")
 }
 
-fn clipboard_filter(filter: fn(&str) -> String, args: ClipboardArgs) -> Result<()> {
-    let data = input::read(args.text)?;
+fn clipboard_filter(filter: fn(&str) -> String, args: &ClipboardArgs) -> Result<()> {
+    let data = input::read(&args.text)?;
     let text = String::from_utf8(data).context("input is not UTF-8")?;
     let result = filter(&text);
     clipboard::copy(result.as_bytes())?;
@@ -234,7 +232,7 @@ fn trimlines() -> Result<()> {
     Ok(())
 }
 
-fn line_end(args: LineEnd) -> Result<()> {
+fn line_end(args: &LineEnd) -> Result<()> {
     for path in &args.paths {
         println!("{}", path.display());
         rewrite_line_endings(path, args.mode)?;

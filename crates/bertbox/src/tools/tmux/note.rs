@@ -36,7 +36,7 @@ pub struct Note {
 impl Tool for Note {
     fn run(self) -> ExitCode {
         let popup = self.popup;
-        let result = run(self);
+        let result = run(&self);
         if popup && let Err(error) = &result {
             // A popup's stderr vanishes with it; show the error in tmux too.
             let _ = tmux::run(["display-message", &format!("tmux-note: {error:#}")]);
@@ -45,7 +45,7 @@ impl Tool for Note {
     }
 }
 
-fn run(args: Note) -> Result<()> {
+fn run(args: &Note) -> Result<()> {
     if tmux::current_socket()
         .map_err(anyhow::Error::msg)?
         .is_none()

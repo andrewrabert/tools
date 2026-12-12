@@ -10,19 +10,9 @@ impl Visibility {
         matches!(self, Self::Inherited)
     }
 }
-impl Default for Visibility {
-    fn default() -> Self {
-        Self::Inherited
-    }
-}
 
 impl FieldMutability {
     pub(crate) fn is_none(&self) -> bool {
         matches!(self, Self::None)
-    }
-}
-impl Default for FieldMutability {
-    fn default() -> Self {
-        Self::None
     }
 }

@@ -97,7 +97,7 @@ impl<'i> Block<'i> {
             b"Attributes" => {
                 self.is_dir |= listing::split_fields(value, 1)
                     .first()
-                    .is_some_and(|attributes| attributes.contains(&b'D'))
+                    .is_some_and(|attributes| attributes.contains(&b'D'));
             }
             // .dmg entries have an empty Size
             b"Size" if !value.is_empty() => self.size = Some(value),
@@ -361,7 +361,7 @@ mod tests {
 
     #[test]
     fn modified() {
-        let expected = mtime("2026-10-25 01:46:08").expect("valid time") + 0.1137229;
+        let expected = mtime("2026-10-25 01:46:08").expect("valid time") + 0.113_722_9;
         let actual = file_entry(fixture!("file")).mtime.expect("mtime");
         assert_close(actual, expected);
     }

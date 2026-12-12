@@ -18,11 +18,13 @@ use crate::zip_recompress;
 const TEMP_PREFIX: &str = ".archive_";
 const ISO_VOLUME_ID_LENGTH: usize = 32;
 
+#[derive(Clone, Copy)]
 enum TarFilter {
     None,
     Program(&'static str),
 }
 
+#[derive(Clone, Copy)]
 enum TarHoles {
     Stored,
     Sparse,
@@ -251,7 +253,7 @@ fn scratch_dir(dest: &Path) -> Result<tempfile::TempDir> {
     temp::dir(parent, name, TEMP_PREFIX)
 }
 
-fn tar_listing(members: &Members, archive: &Path, holes: &TarHoles) -> Command {
+fn tar_listing(members: &Members, archive: &Path, holes: TarHoles) -> Command {
     let mut command = Command::new("tar");
     command
         .arg("cf")
@@ -267,7 +269,7 @@ fn tar_listing(members: &Members, archive: &Path, holes: &TarHoles) -> Command {
 
 fn tar(source: &Path, dest: &Path, filter: TarFilter) -> Result<()> {
     let members = Members::of(source)?;
-    let mut command = tar_listing(&members, dest, &TarHoles::Stored);
+    let mut command = tar_listing(&members, dest, TarHoles::Stored);
     if let TarFilter::Program(program) = filter {
         command.args(["-I", program]);
     }
@@ -279,7 +281,7 @@ fn tar(source: &Path, dest: &Path, filter: TarFilter) -> Result<()> {
 
 fn tar_zstd(source: &Path, dest: &Path, speed: Speed, holes: TarHoles) -> Result<()> {
     let members = Members::of(source)?;
-    let mut tar = tar_listing(&members, Path::new("-"), &holes)
+    let mut tar = tar_listing(&members, Path::new("-"), holes)
         .args(["--verbatim-files-from", "--null", "-T", "-"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

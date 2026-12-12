@@ -24,7 +24,7 @@ pub struct ExitCodeTool {
 
 impl Tool for ExitCodeTool {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -34,7 +34,7 @@ impl Tool for ExitCodeTool {
     }
 }
 
-fn run(args: ExitCodeTool) -> Result<()> {
+fn run(args: &ExitCodeTool) -> Result<()> {
     let (program, rest) = args.command.split_first().context("no command given")?;
     let code = match Command::new(program).args(rest).status() {
         Ok(status) => shell_code(status),

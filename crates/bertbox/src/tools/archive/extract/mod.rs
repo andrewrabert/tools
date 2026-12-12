@@ -108,7 +108,9 @@ pub fn extract_member(archive: &Path, member: &str, output: OwnedFd) -> Result<(
         extraction: &extraction,
         password: None,
     };
-    work.extract_to(Destination::Stream(&output))
+    let result = work.extract_to(Destination::Stream(&output));
+    drop(output);
+    result
 }
 
 fn run(args: Extract) -> Result<ExitCode> {

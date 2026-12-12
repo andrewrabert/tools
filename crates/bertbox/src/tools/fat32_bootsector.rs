@@ -21,7 +21,7 @@ pub struct Fat32Bootsector {
 
 impl Tool for Fat32Bootsector {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -31,7 +31,7 @@ impl Tool for Fat32Bootsector {
     }
 }
 
-fn run(args: Fat32Bootsector) -> Result<()> {
+fn run(args: &Fat32Bootsector) -> Result<()> {
     let mut sector = [0; BootSector::LEN];
     File::open(&args.path)
         .and_then(|mut file| file.read_exact(&mut sector))

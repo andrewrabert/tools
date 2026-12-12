@@ -25,7 +25,7 @@ const DECODER: GeneralPurpose = GeneralPurpose::new(
 
 impl Tool for B64d {
     fn run(self) -> ExitCode {
-        match decode(self) {
+        match decode(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -47,8 +47,8 @@ impl Tool for B64e {
     }
 }
 
-fn decode(args: B64d) -> Result<()> {
-    let data = input::read(args.text)?;
+fn decode(args: &B64d) -> Result<()> {
+    let data = input::read(&args.text)?;
     let data = data.trim_ascii();
     let decoded = peel(data);
     if decoded == data {
@@ -58,7 +58,7 @@ fn decode(args: B64d) -> Result<()> {
 }
 
 fn encode(args: B64e) -> Result<()> {
-    let data = input::read(Vec::from_iter(args.text))?;
+    let data = input::read(&Vec::from_iter(args.text))?;
     write(STANDARD.encode(data).as_bytes())
 }
 

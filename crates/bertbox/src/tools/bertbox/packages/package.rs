@@ -65,7 +65,7 @@ impl Package {
         &self,
         target: InstallTarget,
         version: Version,
-        executables: Vec<(PathBuf, Vec<u8>)>,
+        executables: &[(PathBuf, Vec<u8>)],
     ) -> Result<()> {
         let files = executables
             .iter()
@@ -81,11 +81,11 @@ impl Package {
         files::write(&self.manifest_path(), format!("{rendered}\n").as_bytes())
     }
 
-    pub fn replace_executable(&self, executables: Vec<(PathBuf, Vec<u8>)>) -> Result<()> {
+    pub fn replace_executable(&self, executables: &[(PathBuf, Vec<u8>)]) -> Result<()> {
         let bin = self.bin();
         fs::create_dir_all(&bin).with_context(|| format!("creating {}", bin.display()))?;
         let mut keep = Vec::new();
-        for (name, data) in &executables {
+        for (name, data) in executables {
             if name.file_name() != Some(name.as_os_str()) {
                 bail!("{}: not a file name", name.display());
             }

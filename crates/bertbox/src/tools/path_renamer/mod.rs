@@ -17,7 +17,7 @@ use crate::tools::path_renamer::siblings::{Collisions, Siblings};
 
 impl Tool for PathRenamer {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -27,7 +27,7 @@ impl Tool for PathRenamer {
     }
 }
 
-fn run(args: PathRenamer) -> Result<()> {
+fn run(args: &PathRenamer) -> Result<()> {
     let collisions = if args.allow_duplicates {
         Collisions::Suffix
     } else {

@@ -42,6 +42,12 @@ pub struct Api {
 
 impl Api {
     /// A client for github.com that follows redirects, as release downloads need.
+    ///
+    /// # Errors
+    /// Returns an error if TLS roots cannot be loaded or the HTTP client cannot be built.
+    ///
+    /// # Panics
+    /// Panics if a built-in endpoint is not a valid URL.
     pub fn new() -> Result<Self, Error> {
         let endpoint = Url::parse(ENDPOINT).expect("the endpoint is a valid url");
         let base = BaseUrl::new(endpoint, &[])?;
@@ -52,6 +58,9 @@ impl Api {
     }
 
     /// The tag of the repository's latest release.
+    ///
+    /// # Errors
+    /// Returns an error if the request fails, the repository moved, or no release tag is found.
     pub fn latest_tag(&self, repository: Repository<'_>) -> Result<String, Error> {
         let url = self.releases(repository, &["latest"]);
         let request = self.client.head(url.clone());
@@ -91,6 +100,9 @@ impl Api {
     }
 
     /// Starts downloading one asset of a release.
+    ///
+    /// # Errors
+    /// Returns an error if the request fails or the service returns an unsuccessful status or invalid response.
     pub fn asset(
         &self,
         repository: Repository<'_>,
@@ -102,6 +114,9 @@ impl Api {
     }
 
     /// The SHA-256 digest of `asset`, as listed in the release's `checksums` asset.
+    ///
+    /// # Errors
+    /// Returns an error if fetching the checksums fails or no checksum is listed for the asset.
     pub fn sha256(
         &self,
         repository: Repository<'_>,

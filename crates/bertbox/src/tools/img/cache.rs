@@ -5,7 +5,6 @@
 //! the images stores paths relative to itself; the global one stores them absolute.
 
 use std::fs;
-use std::os::unix::fs::MetadataExt;
 use std::path::{self, Component, Path, PathBuf};
 
 use anyhow::{Context, Result};
@@ -46,8 +45,9 @@ impl Stamp {
         let metadata = fs::metadata(path).with_context(|| format!("stat {}", path.display()))?;
         Ok(Stamp {
             size: metadata.len(),
-            // The same arithmetic CPython uses for st_mtime, so old rows still compare equal.
-            mtime: metadata.mtime() as f64 + 1e-9 * metadata.mtime_nsec() as f64,
+            mtime: jiff::Timestamp::try_from(metadata.modified()?)?
+                .as_duration()
+                .as_secs_f64(),
         })
     }
 }
@@ -242,7 +242,7 @@ impl Cache {
         let prefix = format!("{}/", directory.display());
         let changed = self.db.connection.execute(
             "DELETE FROM paths WHERE substr(path, 1, ?1) = ?2",
-            params![prefix.chars().count() as i64, prefix.as_str()],
+            params![i64::try_from(prefix.chars().count())?, prefix.as_str()],
         )?;
         self.modified |= changed > 0;
         Ok(())

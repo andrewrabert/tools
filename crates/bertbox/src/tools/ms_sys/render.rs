@@ -91,39 +91,38 @@ pub fn report(
     }
     if let Some(outcome) = report.record {
         let record = outcome.kind.record();
-        match outcome.written {
-            Ok(()) => put!(out, record.written, " successfully written to ", path, "\n"),
-            Err(_) => put!(err, "Failed writing ", record.failed, " to ", path, "\n"),
+        if let Ok(()) = outcome.written {
+            put!(out, record.written, " successfully written to ", path, "\n");
+        } else {
+            put!(err, "Failed writing ", record.failed, " to ", path, "\n");
         }
         if let Some(checksum) = outcome.exfat_checksum {
             exfat_checksum(out, err, path, checksum);
         }
     }
     if let (Some(outcome), Some(oem_id)) = (report.oem_id, &invocation.oem_id) {
-        match outcome {
-            // The ID is cut or padded to eight bytes on disk, but reported
-            // as given.
-            Ok(()) => put!(
+        if let Ok(()) = outcome {
+            put!(
                 out,
                 "OEM ID '",
                 oem_id.as_encoded_bytes(),
                 "' successfully written to ",
                 path,
                 "\n"
-            ),
-            Err(_) => put!(err, "Failed writing OEM ID to ", path, "\n"),
+            );
+        } else {
+            put!(err, "Failed writing OEM ID to ", path, "\n");
         }
     }
     if let (Some(outcome), Some(signature)) = (report.disk_signature, invocation.disk_signature) {
-        match outcome {
-            Ok(()) => {
-                put!(
-                    out,
-                    format!("Windows Disk Signature 0x{signature:08x} successfully written to ")
-                );
-                put!(out, path, "\n");
-            }
-            Err(_) => put!(err, "Failed writing Windows Disk Signature to ", path, "\n"),
+        if let Ok(()) = outcome {
+            put!(
+                out,
+                format!("Windows Disk Signature 0x{signature:08x} successfully written to ")
+            );
+            put!(out, path, "\n");
+        } else {
+            put!(err, "Failed writing Windows Disk Signature to ", path, "\n");
         }
     }
 }
@@ -153,14 +152,15 @@ fn partition_report(
         Some(Err(_)) => put!(err, "Failed writing number of heads to ", path, "\n"),
     }
     for &(family, outcome) in &partition.drive_ids {
-        match outcome {
-            Ok(()) => put!(
+        if let Ok(()) = outcome {
+            put!(
                 out,
                 "Physical disk drive id 0x80 (C:) successfully written to ",
                 path,
                 "\n"
-            ),
-            Err(_) => put!(err, "Failed writing physical disk drive id to ", path, "\n"),
+            );
+        } else {
+            put!(err, "Failed writing physical disk drive id to ", path, "\n");
         }
         if let (Family::Exfat, Some(checksum)) = (family, partition.exfat_checksum) {
             exfat_checksum(out, err, path, checksum);
@@ -169,14 +169,15 @@ fn partition_report(
 }
 
 fn exfat_checksum(out: &mut dyn Write, err: &mut dyn Write, path: &[u8], outcome: Written) {
-    match outcome {
-        Ok(()) => put!(
+    if let Ok(()) = outcome {
+        put!(
             out,
             "EXFAT VBR checksum successfully written to ",
             path,
             "\n"
-        ),
-        Err(_) => put!(err, "Failed writing EXFAT VBR checksum to ", path, "\n"),
+        );
+    } else {
+        put!(err, "Failed writing EXFAT VBR checksum to ", path, "\n");
     }
 }
 
@@ -220,24 +221,7 @@ fn boot_record(out: &mut dyn Write, record: BootRecord) {
             );
         }
         BootRecord::Exact(kind) => {
-            let record = kind.record();
-            let target = match record.family {
-                Family::Fat12 => "floppy".to_owned(),
-                family => format!("{} partition", family.file_system()),
-            };
-            put!(
-                out,
-                "it is exactly the kind of ",
-                record.described,
-                " boot record this program\n"
-            );
-            put!(
-                out,
-                format!(
-                    "would create with the switch -{} on a {target}.\n",
-                    record.short
-                )
-            );
+            exact_record(out, kind);
         }
         BootRecord::Mbr {
             kind,
@@ -278,28 +262,7 @@ fn boot_record(out: &mut dyn Write, record: BootRecord) {
             disk_signature,
             copy_protect,
         } => {
-            let explained = match copy_protect {
-                0 => "not copy protected",
-                0x5a5a => "copy protected",
-                _ => "unknown value",
-            };
-            put!(
-                out,
-                "it is a non-bootable master boot record, almost like the one this\n"
-            );
-            put!(
-                out,
-                "program creates with the switch -z on a hard disk device but\n"
-            );
-            put!(
-                out,
-                format!("with windows disk signature 0x{disk_signature:08x}\n")
-            );
-            put!(
-                out,
-                "which this program can write with switch -S and copy protect\n"
-            );
-            put!(out, format!("bytes 0x{copy_protect:04x} ({explained}).\n"));
+            zero_mbr(out, disk_signature, copy_protect);
         }
         BootRecord::ForeignFat => {
             // UPSTREAM-BUG: the list of switches was never extended beyond
@@ -334,4 +297,50 @@ fn boot_record(out: &mut dyn Write, record: BootRecord) {
         }
         BootRecord::Unknown => put!(out, "it is an unknown boot record\n"),
     }
+}
+
+fn zero_mbr(out: &mut dyn Write, disk_signature: u32, copy_protect: u16) {
+    let explained = match copy_protect {
+        0 => "not copy protected",
+        0x5a5a => "copy protected",
+        _ => "unknown value",
+    };
+    put!(
+        out,
+        "it is a non-bootable master boot record, almost like the one this\n"
+    );
+    put!(
+        out,
+        "program creates with the switch -z on a hard disk device but\n"
+    );
+    put!(
+        out,
+        format!("with windows disk signature 0x{disk_signature:08x}\n")
+    );
+    put!(
+        out,
+        "which this program can write with switch -S and copy protect\n"
+    );
+    put!(out, format!("bytes 0x{copy_protect:04x} ({explained}).\n"));
+}
+
+fn exact_record(out: &mut dyn Write, kind: Kind) {
+    let record = kind.record();
+    let target = match record.family {
+        Family::Fat12 => "floppy".to_owned(),
+        family => format!("{} partition", family.file_system()),
+    };
+    put!(
+        out,
+        "it is exactly the kind of ",
+        record.described,
+        " boot record this program\n"
+    );
+    put!(
+        out,
+        format!(
+            "would create with the switch -{} on a {target}.\n",
+            record.short
+        )
+    );
 }

@@ -210,7 +210,9 @@ impl Form {
     fn step(&mut self, by: isize) {
         let len = self.fields.len();
         if len > 0 {
-            self.focus = (self.focus as isize + by).rem_euclid(len as isize) as usize;
+            self.focus = (isize::try_from(self.focus).expect("UI index fits in isize") + by)
+                .rem_euclid(isize::try_from(len).expect("UI index fits in isize"))
+                as usize;
         }
     }
 

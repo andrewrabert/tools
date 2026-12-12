@@ -14,7 +14,7 @@ pub use crate::tools::pathcacher::cli::Pathcacher;
 
 impl Tool for Pathcacher {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -24,13 +24,13 @@ impl Tool for Pathcacher {
     }
 }
 
-fn run(args: Pathcacher) -> Result<()> {
+fn run(args: &Pathcacher) -> Result<()> {
     let data = cached_output(&args.path, &args.name, || {
         let output = Command::new(&args.command)
             .args(&args.args)
             .stdout(Stdio::piped())
             .spawn()
-            .and_then(|child| child.wait_with_output())
+            .and_then(std::process::Child::wait_with_output)
             .with_context(|| format!("running {}", args.command.display()))?;
         if !output.status.success() {
             bail!("{} failed: {}", args.command.display(), output.status);

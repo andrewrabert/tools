@@ -15,7 +15,7 @@ use crate::tools::img::walk;
 
 const TEMP_PREFIX: &str = ".imgfixcolorspace";
 
-pub fn run(args: Fixcolorspace) -> Result<ExitCode> {
+pub fn run(args: &Fixcolorspace) -> Result<ExitCode> {
     let jobs = pool::jobs(0)?;
     let mut pngs = Vec::new();
     for path in walk::all_files(&args.paths)? {

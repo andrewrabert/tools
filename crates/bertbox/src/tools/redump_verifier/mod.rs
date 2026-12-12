@@ -37,28 +37,24 @@ enum Command {
 #[derive(ClapArgs)]
 struct Verify {
     /// Use the hashes in a listing written by `file-hash-recorder --list --absolute-paths`
-    /// instead of each file's file_info.db
+    /// instead of each file's `file_info.db`
     #[arg(long, value_name = "FILE")]
     hashes: Option<PathBuf>,
-    /// Use only what file_info.db records: find dumps among its records and never read or
+    /// Use only what `file_info.db` records: find dumps among its records and never read or
     /// hash the files themselves
     #[arg(long, conflicts_with = "hashes")]
     db_only: bool,
-    /// The file_info.db to use, instead of the nearest one above each path
+    /// The `file_info.db` to use, instead of the nearest one above each path
     #[arg(long, value_name = "FILE", conflicts_with = "hashes")]
     db: Option<PathBuf>,
-    /// Rename each dump to its redump name, and each unmatched one to "unknown <name>"
-    #[arg(long)]
-    rename: bool,
     /// Print the SHA-1 of each dump's files
     #[arg(long)]
     verbose: bool,
-    /// Leave the "redump_<system> " prefix out of names
-    #[arg(long)]
-    no_prefix: bool,
     /// Dumps, or directories to search recursively for them
     #[arg(value_name = "PATH", required = true)]
     paths: Vec<PathBuf>,
+    #[command(flatten)]
+    pub naming: NamingOptions,
 }
 
 impl Tool for RedumpVerifier {
@@ -161,10 +157,10 @@ fn verify(path: &Path, database: &Database, source: &Source, args: &Verify) -> R
     let sha1: Vec<String> = files.into_iter().map(|(_, sha1)| sha1).collect();
 
     let Some(found) = database.find(&sha1) else {
-        return no_match(path, args.rename);
+        return no_match(path, args.naming.rename);
     };
     let mut name = format!("{}{}", found.name, dump.suffix);
-    if !args.no_prefix {
+    if !args.naming.no_prefix {
         name = format!("redump_{} {name}", found.system);
     }
     if name.contains('/') {
@@ -174,7 +170,7 @@ fn verify(path: &Path, database: &Database, source: &Source, args: &Verify) -> R
     if target == path {
         return Ok(Outcome::Validated);
     }
-    if !args.rename {
+    if !args.naming.rename {
         return Ok(Outcome::Misnamed { target });
     }
     if fs::symlink_metadata(&target).is_ok() {
@@ -205,4 +201,14 @@ fn no_match(path: &Path, rename: bool) -> Result<Outcome> {
     Ok(Outcome::NoMatch {
         renamed: Some(target),
     })
+}
+
+#[derive(clap::Args, Debug)]
+pub struct NamingOptions {
+    /// Rename each dump to its redump name, and each unmatched one to "unknown <name>"
+    #[arg(long)]
+    rename: bool,
+    /// Leave the "redump_<system> " prefix out of names
+    #[arg(long)]
+    no_prefix: bool,
 }

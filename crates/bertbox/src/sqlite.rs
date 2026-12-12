@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use rusqlite::{Connection, OpenFlags};
 
+#[derive(Clone, Copy)]
 pub enum Mode {
     ReadWrite,
     ReadOnly,

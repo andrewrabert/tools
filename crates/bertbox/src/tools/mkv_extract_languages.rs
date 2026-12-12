@@ -29,7 +29,7 @@ pub struct MkvExtractLanguages {
 
 impl Tool for MkvExtractLanguages {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -40,7 +40,7 @@ impl Tool for MkvExtractLanguages {
 }
 
 /// Replaces this process with mkvextract, so returns only on failure.
-fn run(args: MkvExtractLanguages) -> Result<()> {
+fn run(args: &MkvExtractLanguages) -> Result<()> {
     // Absolute, since mkvextract accepts no `--` to end its options.
     let path =
         path::absolute(&args.path).with_context(|| format!("resolving {}", args.path.display()))?;

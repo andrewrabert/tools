@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
+use std::fmt::Write as _;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -182,6 +183,7 @@ impl AsRef<str> for Justification {
 }
 
 /// How `context` prints a node's input.
+#[derive(Clone, Copy)]
 enum Format {
     Markdown,
     Json,
@@ -341,17 +343,15 @@ impl Capture {
             Format::Markdown => {
                 let mut text = format!("# {}\n\n", place.kind);
                 if let Some((kind, justification)) = parent {
-                    text.push_str(&format!(
-                        "## Parent\n\n{kind}: {}\n\n",
-                        justification.as_ref()
-                    ));
+                    let _ = write!(text, "## Parent\n\n{kind}: {}\n\n", justification.as_ref());
                 }
                 let fence = match language {
                     None => "",
                     Some(Language::Rust) => "rust",
                     Some(Language::Python) => "python",
                 };
-                text.push_str(&format!("## Surface\n\n```{fence}\n{surface}\n```"));
+                write!(text, "## Surface\n\n```{fence}\n{surface}\n```")
+                    .expect("writing to a string");
                 text
             }
         };

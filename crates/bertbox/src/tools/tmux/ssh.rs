@@ -26,7 +26,7 @@ pub struct Ssh {
 
 impl Tool for Ssh {
     fn run(self) -> ExitCode {
-        run(self).unwrap_or_else(|error| {
+        run(&self).unwrap_or_else(|error| {
             eprintln!("Error: {error:?}");
             ExitCode::FAILURE
         })
@@ -71,7 +71,7 @@ impl History {
     }
 }
 
-fn run(args: Ssh) -> Result<ExitCode> {
+fn run(args: &Ssh) -> Result<ExitCode> {
     let history = History::load()?;
     let mut hosts = history.hosts.clone();
     hosts.sort();

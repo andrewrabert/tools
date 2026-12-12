@@ -24,7 +24,7 @@ const TEMP_PREFIX: &str = ".reencode-";
 
 impl Tool for ReencodeLossless {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(code) => code,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -34,7 +34,7 @@ impl Tool for ReencodeLossless {
     }
 }
 
-fn run(args: ReencodeLossless) -> Result<ExitCode> {
+fn run(args: &ReencodeLossless) -> Result<ExitCode> {
     let jobs = pool::jobs(args.num_procs)?;
     let mut sources = Vec::new();
     for path in &args.paths {
@@ -111,21 +111,17 @@ fn reencode(
     let tmp = temp::file(parent, name, TEMP_PREFIX)?;
     let decoder = source.decoder(path, flac_decode_through_errors)?;
     let (mut wav, mut decoding) = start_decoder(decoder)?;
-    match target.encoder(&tmp) {
-        Some(mut encoder) => {
-            let status = encoder
-                .stdin(Stdio::from(wav))
-                .status()
-                .context("running the encoder")?;
-            if !status.success() {
-                bail!("encoding failed: {status}");
-            }
+    if let Some(mut encoder) = target.encoder(&tmp) {
+        let status = encoder
+            .stdin(Stdio::from(wav))
+            .status()
+            .context("running the encoder")?;
+        if !status.success() {
+            bail!("encoding failed: {status}");
         }
-        None => {
-            let mut out =
-                File::create(&tmp).with_context(|| format!("creating {}", tmp.display()))?;
-            io::copy(&mut wav, &mut out).context("copying the audio")?;
-        }
+    } else {
+        let mut out = File::create(&tmp).with_context(|| format!("creating {}", tmp.display()))?;
+        io::copy(&mut wav, &mut out).context("copying the audio")?;
     }
     if let Some(child) = &mut decoding {
         let status = child.wait().context("waiting for the decoder")?;

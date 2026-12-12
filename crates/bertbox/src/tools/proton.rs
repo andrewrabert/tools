@@ -350,7 +350,7 @@ struct Core {
     show_versions: bool,
     #[arg(long, value_enum, default_value = "win64")]
     winearch: Winearch,
-    /// Prefix name under PROTON_PREFIX_ROOT, or a path
+    /// Prefix name under `PROTON_PREFIX_ROOT`, or a path
     #[arg(short, long, value_name = "PREFIX", default_value = "default")]
     prefix: PrefixSpec,
     /// Proton or Wine version to run with
@@ -359,24 +359,6 @@ struct Core {
     /// Change to the prefix (handled by the shell integration)
     #[arg(long)]
     cd: bool,
-    /// Disable Wayland mode (on by default in a Wayland session)
-    #[arg(long)]
-    no_wayland: bool,
-    /// Sync wine DPI to the KDE primary display scale
-    #[arg(long)]
-    auto_dpi: bool,
-    /// Run through gamescope
-    #[arg(long)]
-    gamescope: bool,
-    /// Gamescope resolution (e.g. 1920x1080)
-    #[arg(long, value_name = "WxH")]
-    resolution: Option<Resolution>,
-    /// Gamescope fullscreen mode
-    #[arg(long)]
-    fullscreen: bool,
-    /// Run in a wine virtual desktop (e.g. 800x600)
-    #[arg(long, value_name = "WxH")]
-    desktop: Option<Resolution>,
     /// Program and arguments; without them, print the prefix path
     #[arg(
         value_name = "ARGS",
@@ -384,6 +366,11 @@ struct Core {
         allow_hyphen_values = true
     )]
     args: Vec<OsString>,
+    #[command(flatten)]
+    pub display: DisplayOptions,
+
+    #[command(flatten)]
+    pub gamescope_options: GamescopeOptions,
 }
 
 /// `proton`'s arguments: the core options, plus the table-driven environment and gamescope
@@ -457,7 +444,7 @@ impl Args for Proton {
 
 impl Tool for Proton {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(code) => code,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -629,26 +616,26 @@ fn expand_home(path: &str, home: &Path) -> PathBuf {
 
 fn gamescope_args(proton: &Proton) -> Option<Vec<String>> {
     let core = &proton.core;
-    if !(core.gamescope
-        || core.resolution.is_some()
-        || core.fullscreen
+    if !(core.gamescope_options.gamescope
+        || core.gamescope_options.resolution.is_some()
+        || core.gamescope_options.fullscreen
         || !proton.gamescope.is_empty())
     {
         return None;
     }
     let mut args = Vec::new();
-    if let Some(Resolution { width, height }) = core.resolution {
+    if let Some(Resolution { width, height }) = core.gamescope_options.resolution {
         let (width, height) = (width.to_string(), height.to_string());
         args.extend(["-w", &width, "-h", &height, "-W", &width, "-H", &height].map(str::to_owned));
     }
-    if core.fullscreen {
+    if core.gamescope_options.fullscreen {
         args.push("-f".to_owned());
     }
     args.extend(proton.gamescope.iter().cloned());
     Some(args)
 }
 
-fn run(proton: Proton) -> Result<ExitCode> {
+fn run(proton: &Proton) -> Result<ExitCode> {
     let core = &proton.core;
     if core.cd {
         bail!("cd zsh integration failure");
@@ -682,12 +669,7 @@ fn run(proton: Proton) -> Result<ExitCode> {
         return Ok(ExitCode::SUCCESS);
     };
 
-    if !prefix.is_dir() {
-        fs::create_dir_all(&prefix).with_context(|| format!("creating {}", prefix.display()))?;
-        if let Casefold::Unsupported = casefold(&prefix)? {
-            println!("Casefold not supported. Ignoring");
-        }
-    }
+    create_prefix(&prefix)?;
 
     let mut cwd = None;
     let mut program_args: Vec<OsString> = core.args.clone();
@@ -703,7 +685,7 @@ fn run(proton: Proton) -> Result<ExitCode> {
             .chain(rest.iter().cloned())
             .collect();
     }
-    if let Some(Resolution { width, height }) = core.desktop {
+    if let Some(Resolution { width, height }) = core.display.desktop {
         program_args.splice(
             0..0,
             [
@@ -713,32 +695,9 @@ fn run(proton: Proton) -> Result<ExitCode> {
         );
     }
 
-    let wayland = wayland::current_display().is_some() && !core.no_wayland;
-    let mut env: Vec<(OsString, OsString)> = vec![
-        (
-            "STEAMAPPS_COMMON".into(),
-            steam_root.join("steamapps/common").into(),
-        ),
-        (
-            "STEAM_COMPAT_CLIENT_INSTALL_PATH".into(),
-            steam_root.clone().into(),
-        ),
-        ("STEAM_COMPAT_DATA_PATH".into(), prefix.clone().into()),
-        ("WINEARCH".into(), core.winearch.as_str().into()),
-        ("WINEPREFIX".into(), prefix.join("pfx").into()),
-        (
-            "PROTON_ENABLE_WAYLAND".into(),
-            if wayland { "1" } else { "0" }.into(),
-        ),
-    ];
-    env.extend(
-        proton
-            .env
-            .iter()
-            .map(|(var, value)| (var.into(), value.into())),
-    );
+    let env = wine_environment(proton, &steam_root, &prefix);
 
-    if core.auto_dpi
+    if core.display.auto_dpi
         && let Some(scale) = kde_primary_scale()?
     {
         let dpi = (BASE_DPI * scale).round_ties_even();
@@ -762,7 +721,7 @@ fn run(proton: Proton) -> Result<ExitCode> {
         }
     }
 
-    let mut command = match gamescope_args(&proton) {
+    let mut command = match gamescope_args(proton) {
         Some(args) => {
             let mut command = Command::new("gamescope");
             command
@@ -781,6 +740,77 @@ fn run(proton: Proton) -> Result<ExitCode> {
         command.current_dir(cwd);
     }
     Err(command.exec()).with_context(|| format!("running {}", command.get_program().display()))
+}
+
+#[derive(clap::Args, Debug)]
+pub struct DisplayOptions {
+    /// Disable Wayland mode (on by default in a Wayland session)
+    #[arg(long)]
+    no_wayland: bool,
+    /// Sync wine DPI to the KDE primary display scale
+    #[arg(long)]
+    auto_dpi: bool,
+    /// Run in a wine virtual desktop (e.g. 800x600)
+    #[arg(long, value_name = "WxH")]
+    desktop: Option<Resolution>,
+}
+
+#[derive(clap::Args, Debug)]
+pub struct GamescopeOptions {
+    /// Run through gamescope
+    #[arg(long)]
+    gamescope: bool,
+    /// Gamescope resolution (e.g. 1920x1080)
+    #[arg(long, value_name = "WxH")]
+    resolution: Option<Resolution>,
+    /// Gamescope fullscreen mode
+    #[arg(long)]
+    fullscreen: bool,
+}
+
+fn wine_environment(
+    proton: &Proton,
+    steam_root: &Path,
+    prefix: &Path,
+) -> Vec<(OsString, OsString)> {
+    let core = &proton.core;
+    let wayland = wayland::current_display().is_some() && !core.display.no_wayland;
+    let mut env: Vec<(OsString, OsString)> = vec![
+        (
+            "STEAMAPPS_COMMON".into(),
+            steam_root.join("steamapps/common").into(),
+        ),
+        (
+            "STEAM_COMPAT_CLIENT_INSTALL_PATH".into(),
+            steam_root.to_path_buf().into(),
+        ),
+        ("STEAM_COMPAT_DATA_PATH".into(), prefix.to_path_buf().into()),
+        ("WINEARCH".into(), core.winearch.as_str().into()),
+        ("WINEPREFIX".into(), prefix.join("pfx").into()),
+        (
+            "PROTON_ENABLE_WAYLAND".into(),
+            if wayland { "1" } else { "0" }.into(),
+        ),
+    ];
+    env.extend(
+        proton
+            .env
+            .iter()
+            .map(|(var, value)| (var.into(), value.into())),
+    );
+
+    env
+}
+
+fn create_prefix(prefix: &Path) -> Result<()> {
+    if !prefix.is_dir() {
+        fs::create_dir_all(prefix).with_context(|| format!("creating {}", prefix.display()))?;
+        if let Casefold::Unsupported = casefold(prefix)? {
+            println!("Casefold not supported. Ignoring");
+        }
+    }
+
+    Ok(())
 }
 
 #[cfg(test)]
@@ -849,7 +879,7 @@ mod tests {
     fn program_arguments_are_left_alone() {
         let proton = parse(&["game.exe", "--fsr", "-windowed"]);
         assert_eq!(proton.core.args, ["game.exe", "--fsr", "-windowed"]);
-        assert!(proton.env.is_empty());
+        assert_eq!(proton.env, [] as [(&str, std::string::String); 0]);
     }
 
     #[test]

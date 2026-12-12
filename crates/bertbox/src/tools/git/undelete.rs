@@ -37,7 +37,7 @@ pub struct Undelete {
 
 impl Tool for Undelete {
     fn run(self) -> ExitCode {
-        exit_code(run(self))
+        exit_code(run(&self))
     }
 }
 
@@ -114,7 +114,7 @@ impl History {
     }
 }
 
-fn run(args: Undelete) -> Result<()> {
+fn run(args: &Undelete) -> Result<()> {
     let start = match &args.repo {
         Some(dir) => Git::at(dir),
         None => Git::cwd(),

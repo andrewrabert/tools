@@ -134,16 +134,12 @@ pub struct Selection {
 pub struct CleanupActions {
     #[arg(long, help = "Clean up all links")]
     pub all: bool,
-    #[arg(long, help = "Clean up disabled links")]
-    pub disabled: bool,
-    #[arg(long, help = "Clean up failed links")]
-    pub failed: bool,
     #[arg(long, help = "Clean up finished links")]
     pub finished: bool,
-    #[arg(long, help = "Clean up offline links")]
-    pub offline: bool,
     #[arg(long, help = "Clean up duplicate links")]
     pub dupe: bool,
+    #[command(flatten)]
+    pub unavailable: UnavailableLinks,
 }
 
 #[derive(ClapArgs)]
@@ -438,4 +434,14 @@ pub enum Plugins {
 
 fn parse_json(value: &str) -> Result<Value, serde_json::Error> {
     serde_json::from_str(value)
+}
+
+#[derive(clap::Args, Debug)]
+pub struct UnavailableLinks {
+    #[arg(long, help = "Clean up disabled links")]
+    pub disabled: bool,
+    #[arg(long, help = "Clean up failed links")]
+    pub failed: bool,
+    #[arg(long, help = "Clean up offline links")]
+    pub offline: bool,
 }

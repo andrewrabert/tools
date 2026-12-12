@@ -52,7 +52,7 @@ pub enum System {
     Cdi,
     /// Dreamcast
     Dc,
-    /// GameCube
+    /// `GameCube`
     Gc,
     /// Macintosh
     Mac,
@@ -62,13 +62,13 @@ pub enum System {
     Palm,
     /// PC
     Pc,
-    /// PlayStation 2
+    /// `PlayStation` 2
     Ps2,
-    /// PlayStation 3
+    /// `PlayStation` 3
     Ps3,
-    /// PlayStation Portable
+    /// `PlayStation` Portable
     Psp,
-    /// PlayStation
+    /// `PlayStation`
     Psx,
     /// SEGA Saturn
     Ss,
@@ -100,6 +100,7 @@ impl System {
     ];
 
     /// The name redump.org gives the system in its URLs.
+    #[must_use]
     pub fn slug(self) -> &'static str {
         match self {
             System::Cdi => "cdi",
@@ -148,6 +149,12 @@ pub struct Api {
 
 impl Api {
     /// A client for redump.org.
+    ///
+    /// # Errors
+    /// Returns an error if TLS roots cannot be loaded or the HTTP client cannot be built.
+    ///
+    /// # Panics
+    /// Panics if a built-in endpoint is not a valid URL.
     pub fn new() -> Result<Self, Error> {
         let client = bertbox_http::client_builder()?
             .connect_timeout(CONNECT_TIMEOUT)
@@ -160,6 +167,12 @@ impl Api {
     }
 
     /// The zip archive redump.org publishes the datfile of `system` in, as downloaded.
+    ///
+    /// # Errors
+    /// Returns an error if the download fails or its body cannot be read.
+    ///
+    /// # Panics
+    /// Panics if a built-in system slug cannot be joined to the endpoint URL.
     pub fn datfile_archive(&self, system: System) -> Result<Vec<u8>, Error> {
         let url = self
             .endpoint
@@ -179,6 +192,10 @@ impl Api {
 }
 
 /// Every verified dump in a datfile archive of `system`, as `Api::datfile_archive` returns it.
+///
+/// # Errors
+/// Returns an error if the ZIP cannot be read, does not contain exactly one file,
+/// or contains invalid XML or missing or invalid game and ROM attributes.
 pub fn parse_archive(system: System, archive: &[u8]) -> Result<Vec<Game>, Error> {
     let zip_error = |source| Error::Zip { system, source };
     let mut archive = ZipArchive::new(Cursor::new(archive)).map_err(zip_error)?;
@@ -242,7 +259,7 @@ fn attribute(
         .ok_or_else(missing)?;
     value
         .normalized_value(XmlVersion::Implicit1_0)
-        .map(|value| value.into_owned())
+        .map(std::borrow::Cow::into_owned)
         .map_err(|_| missing())
 }
 

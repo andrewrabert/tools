@@ -57,6 +57,10 @@ pub struct Api {
 
 impl Api {
     /// A client that authenticates to the server at `base` with `api_key`.
+    ///
+    /// # Errors
+    /// Returns an error if the base URL or authentication header is invalid,
+    /// or if TLS roots or the HTTP client cannot be initialized.
     pub fn new(base: Url, api_key: &str) -> Result<Self, Error> {
         let base = BaseUrl::new(base, &["api"])?;
         let key = sensitive_header("the api key", api_key)?;
@@ -71,6 +75,9 @@ impl Api {
     }
 
     /// Lists every trashed asset once, in the order the server returns them.
+    ///
+    /// # Errors
+    /// Returns an error if a request fails or the response or next page number is invalid.
     pub fn trash_assets(&self) -> Result<Vec<Asset>, Error> {
         let mut seen = HashSet::new();
         let mut assets = Vec::new();
@@ -102,21 +109,33 @@ impl Api {
         Ok(assets)
     }
 
+    ///
+    /// # Errors
+    /// Returns an error if the request fails or the service returns an unsuccessful status or invalid response.
     pub fn delete_assets(&self, ids: &[&str]) -> Result<(), Error> {
         let body = json!({ "force": true, "ids": ids });
         self.send(json_body(self.client.delete(self.url(&["assets"])), &body)?)
     }
 
+    ///
+    /// # Errors
+    /// Returns an error if the request fails or the service returns an unsuccessful status or invalid response.
     pub fn restore_assets(&self, ids: &[&str]) -> Result<(), Error> {
         let body = json!({ "ids": ids });
         let url = self.url(&["trash", "restore", "assets"]);
         self.send(json_body(self.client.post(url), &body)?)
     }
 
+    ///
+    /// # Errors
+    /// Returns an error if the request fails or the service returns an unsuccessful status or invalid response.
     pub fn libraries(&self) -> Result<Vec<Library>, Error> {
         self.json(self.client.get(self.url(&["libraries"])))
     }
 
+    ///
+    /// # Errors
+    /// Returns an error if the request fails or the service returns an unsuccessful status or invalid response.
     pub fn scan_library(&self, id: &str) -> Result<(), Error> {
         self.send(self.client.post(self.url(&["libraries", id, "scan"])))
     }

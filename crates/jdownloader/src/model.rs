@@ -180,11 +180,13 @@ pub struct DownloadLink {
 }
 
 impl DownloadLink {
+    #[must_use]
     pub fn percent(&self) -> i64 {
         percent(self.bytes_loaded, self.bytes_total)
     }
 
     /// The link's state; a running link counts as running whatever else it reports.
+    #[must_use]
     pub fn state(&self) -> LinkState {
         let status = self.advanced_status.as_ref();
         let failed = status
@@ -216,6 +218,7 @@ pub enum LinkState {
 
 impl LinkState {
     /// The state of a package from its own running flag and the states of its links.
+    #[must_use]
     pub fn of_package(running: bool, links: &[LinkState]) -> Self {
         if running || links.contains(&LinkState::Running) {
             LinkState::Running
@@ -243,7 +246,7 @@ pub struct StatusEntry<T> {
     pub id: T,
 }
 
-/// JDownloader's `FinalLinkState`: how a link ended.
+/// `JDownloader`'s `FinalLinkState`: how a link ended.
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum FinalLinkState {
@@ -278,7 +281,7 @@ pub enum FinalLinkState {
 impl FinalLinkState {
     /// Whether the link ended in failure, going by each state's name.
     ///
-    /// JDownloader's own `isFinished` swaps the two WHIRLPOOL states.
+    /// `JDownloader`'s own `isFinished` swaps the two WHIRLPOOL states.
     fn is_failed(self) -> bool {
         match self {
             FinalLinkState::Finished
@@ -309,7 +312,7 @@ impl FinalLinkState {
     }
 }
 
-/// JDownloader's `SkipReason`: why a link is not being downloaded.
+/// `JDownloader`'s `SkipReason`: why a link is not being downloaded.
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum SkipReason {
@@ -357,6 +360,7 @@ pub struct FilePackage {
 }
 
 impl FilePackage {
+    #[must_use]
     pub fn percent(&self) -> i64 {
         percent(self.bytes_loaded, self.bytes_total)
     }
@@ -409,6 +413,8 @@ pub struct CaptchaImage {
 }
 
 impl CaptchaImage {
+    /// # Errors
+    /// Returns an error if the data URL payload is not valid base64.
     pub fn from_data_url(url: &str) -> Result<Self, Error> {
         let (header, payload) = url.split_once(',').unwrap_or((url, ""));
         let mime = header
@@ -445,6 +451,7 @@ pub struct Account {
 }
 
 impl Account {
+    #[must_use]
     pub fn error(&self) -> Option<&str> {
         match self.error_string.as_deref() {
             Some(error) if !error.is_empty() => Some(error),
@@ -485,6 +492,7 @@ pub struct ArchiveSettings {
 }
 
 impl ArchiveSettings {
+    #[must_use]
     pub fn with_password(mut self, password: String) -> Self {
         let mut passwords = vec![password.clone()];
         passwords.extend(self.passwords.take().unwrap_or_default());

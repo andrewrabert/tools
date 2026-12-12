@@ -63,61 +63,8 @@ pub fn backend(archive: &Path) -> Result<Backend> {
         .with_context(|| format!("reading {}", archive.display()))?;
     let starts_with = |signature: &[u8]| start.starts_with(signature);
 
-    if starts_with(b"ustar\x0000") || starts_with(b"ustar  \x00") {
-        return Ok(Backend::GnuTar);
-    }
-    if starts_with(b"Rar!\x1a\x07\x00") || starts_with(b"Rar!\x1a\x07\x01\x00") {
-        return Ok(Backend::Unrar);
-    }
-    if is_seven_zip(&start) {
-        return Ok(Backend::SevenZip);
-    }
-    if starts_with(b"PK\x03\x04") || starts_with(b"PK\x05\x06") || starts_with(b"PK\x07\x08") {
-        // 7z copes with multipart zips; unzip does not.
-        return Ok(match Backend::SevenZip.check() {
-            Ok(()) => Backend::SevenZip,
-            Err(_) => Backend::Unzip,
-        });
-    }
-    if starts_with(b"MSCF") {
-        return Ok(Backend::Cabextract);
-    }
-    if starts_with(b"ISc(") {
-        return Ok(Backend::Unshield);
-    }
-    if starts_with(b"\x04\"M\x18") {
-        return Ok(Backend::Lz4);
-    }
-    if starts_with(b"\x1f\x8b") {
-        return Ok(if last == Some("tgz") || is_tarball {
-            Backend::GnuTar
-        } else {
-            preferring(Backend::Pigz, "pigz", Backend::Gzip)
-        });
-    }
-    if starts_with(b"BZh") {
-        return Ok(if is_tarball {
-            Backend::GnuTar
-        } else {
-            preferring(Backend::Pbzip2, "pbzip2", Backend::Bzip2)
-        });
-    }
-    if starts_with(b"\xfd7zXZ\x00") {
-        return Ok(if last == Some("txz") || is_tarball {
-            Backend::GnuTar
-        } else {
-            preferring(Backend::Pixz, "pixz", Backend::Xz)
-        });
-    }
-    if starts_with(b"(\xb5/\xfd") {
-        return Ok(if is_tarball {
-            Backend::GnuTar
-        } else {
-            Backend::Zstd
-        });
-    }
-    if starts_with(b"070701") || starts_with(b"070702") || starts_with(b"070707") {
-        return Ok(Backend::Cpio);
+    if let Some(backend) = signature(&start, last, is_tarball) {
+        return Ok(backend);
     }
     if starts_with(b"MZ") {
         for installer in [Backend::Innoextract, Backend::Unzip] {
@@ -179,4 +126,65 @@ pub fn backend(archive: &Path) -> Result<Backend> {
         return Ok(Backend::SevenZip);
     }
     bail!("{} is not a supported archive", archive.display());
+}
+
+fn signature(start: &[u8], last: Option<&str>, is_tarball: bool) -> Option<Backend> {
+    let starts_with = |signature: &[u8]| start.starts_with(signature);
+    if starts_with(b"ustar\x0000") || starts_with(b"ustar  \x00") {
+        return Some(Backend::GnuTar);
+    }
+    if starts_with(b"Rar!\x1a\x07\x00") || starts_with(b"Rar!\x1a\x07\x01\x00") {
+        return Some(Backend::Unrar);
+    }
+    if is_seven_zip(start) {
+        return Some(Backend::SevenZip);
+    }
+    if starts_with(b"PK\x03\x04") || starts_with(b"PK\x05\x06") || starts_with(b"PK\x07\x08") {
+        // 7z copes with multipart zips; unzip does not.
+        return Some(match Backend::SevenZip.check() {
+            Ok(()) => Backend::SevenZip,
+            Err(_) => Backend::Unzip,
+        });
+    }
+    if starts_with(b"MSCF") {
+        return Some(Backend::Cabextract);
+    }
+    if starts_with(b"ISc(") {
+        return Some(Backend::Unshield);
+    }
+    if starts_with(b"\x04\"M\x18") {
+        return Some(Backend::Lz4);
+    }
+    if starts_with(b"\x1f\x8b") {
+        return Some(if last == Some("tgz") || is_tarball {
+            Backend::GnuTar
+        } else {
+            preferring(Backend::Pigz, "pigz", Backend::Gzip)
+        });
+    }
+    if starts_with(b"BZh") {
+        return Some(if is_tarball {
+            Backend::GnuTar
+        } else {
+            preferring(Backend::Pbzip2, "pbzip2", Backend::Bzip2)
+        });
+    }
+    if starts_with(b"\xfd7zXZ\x00") {
+        return Some(if last == Some("txz") || is_tarball {
+            Backend::GnuTar
+        } else {
+            preferring(Backend::Pixz, "pixz", Backend::Xz)
+        });
+    }
+    if starts_with(b"(\xb5/\xfd") {
+        return Some(if is_tarball {
+            Backend::GnuTar
+        } else {
+            Backend::Zstd
+        });
+    }
+    if starts_with(b"070701") || starts_with(b"070702") || starts_with(b"070707") {
+        return Some(Backend::Cpio);
+    }
+    None
 }

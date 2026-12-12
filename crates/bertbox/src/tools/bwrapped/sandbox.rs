@@ -117,7 +117,7 @@ pub enum Noted<'a> {
     Disabled,
     Enabled {
         endpoint: &'a Endpoint,
-        /// The NOTED_SOURCE the program reports.
+        /// The `NOTED_SOURCE` the program reports.
         source: &'a str,
     },
 }
@@ -297,6 +297,22 @@ pub fn build<S: Sandbox>(sandbox: &mut S, host: &Host, invocation: &Invocation) 
     for (name, value) in &settings.env {
         sandbox.setenv(OsStr::new(name), OsStr::new(value));
     }
+    configure_noted(sandbox, invocation);
+
+    sandbox.chdir(work_dir);
+    sandbox.arg(invocation.program.as_os_str());
+    if let Noted::Disabled = invocation.noted {
+        for arg in program.no_noted_args {
+            sandbox.arg(OsStr::new(arg));
+        }
+    }
+    for arg in invocation.program_args {
+        sandbox.arg(arg);
+    }
+    Ok(())
+}
+
+fn configure_noted<S: Sandbox>(sandbox: &mut S, invocation: &Invocation) {
     match invocation.noted {
         Noted::Disabled => {
             let noted = |name: &OsStr| name.as_bytes().starts_with(b"NOTED_");
@@ -310,7 +326,8 @@ pub fn build<S: Sandbox>(sandbox: &mut S, host: &Host, invocation: &Invocation) 
                         .filter(|name| noted(name)),
                 )
                 .chain(
-                    settings
+                    invocation
+                        .settings
                         .env
                         .keys()
                         .map(OsString::from)
@@ -325,16 +342,4 @@ pub fn build<S: Sandbox>(sandbox: &mut S, host: &Host, invocation: &Invocation) 
             sandbox.setenv(OsStr::new("NOTED_SOURCE"), OsStr::new(source));
         }
     }
-
-    sandbox.chdir(work_dir);
-    sandbox.arg(invocation.program.as_os_str());
-    if let Noted::Disabled = invocation.noted {
-        for arg in program.no_noted_args {
-            sandbox.arg(OsStr::new(arg));
-        }
-    }
-    for arg in invocation.program_args {
-        sandbox.arg(arg);
-    }
-    Ok(())
 }

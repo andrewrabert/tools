@@ -2,7 +2,7 @@
 
 use std::vec::Vec;
 
-use super::*;
+use super::{Attribute, FieldMutability, Ident, Type, Visibility, not};
 pub use crate::tools::surface_spec::syn_serde::{
     ast_enum::Fields,
     ast_struct::{FieldsNamed, FieldsUnnamed, Variant},

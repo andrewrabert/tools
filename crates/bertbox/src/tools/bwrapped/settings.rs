@@ -182,7 +182,7 @@ pub struct SandboxArgs {
     /// Restrict the notes server to this scope
     #[arg(long, value_name = "SCOPE")]
     noted_scope: Option<String>,
-    /// Set NOTED_SOURCE (defaults to PROGRAM)
+    /// Set `NOTED_SOURCE` (defaults to PROGRAM)
     #[arg(long, value_name = "SOURCE")]
     noted_source: Option<String>,
 }

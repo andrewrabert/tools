@@ -1,18 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! syn-serde3 0.0.1 (https://github.com/taiki-e/syn-serde), copied in so surface-spec can fix
+//! syn-serde3 0.0.1 (<https://github.com/taiki-e/syn-serde>), copied in so surface-spec can fix
 //! it: the `Ident` adapter converts raw identifiers such as `r#type` back with
 //! `proc_macro2::Ident::new_raw`, where upstream panics in `proc_macro2::Ident::new`; and the
 //! precise-capturing bound `use<..>`, C string literals, and `&raw` address expressions have
 //! adapters, where upstream hits `unreachable!()`. Licensed
 //! Apache-2.0 OR MIT; see `LICENSE-APACHE` and `LICENSE-MIT` beside this file.
-
-#![allow(
-    clippy::derivable_impls,
-    clippy::enum_glob_use,
-    clippy::used_underscore_binding,
-    clippy::wildcard_imports
-)]
 
 #[macro_use]
 mod macros;
@@ -138,7 +131,6 @@ pub use self::token_stream::{Ident, Literal, TokenStream};
 mod convert_manual;
 
 mod sealed {
-    #[allow(unknown_lints, unnameable_types)] // Not public API. unnameable_types is available on Rust 1.79+
     pub trait Sealed {}
 }
 

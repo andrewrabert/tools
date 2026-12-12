@@ -24,31 +24,16 @@ pub struct Rerename {
         help = "show what would be renamed without doing it"
     )]
     dry_run: bool,
-    #[arg(short, long, help = "recursively process directories")]
-    recursive: bool,
     #[arg(short, long, help = "case-insensitive pattern matching")]
     ignore_case: bool,
-    #[arg(
-        short = 't',
-        long = "type",
-        value_name = "TYPE",
-        value_enum,
-        default_values_t = [Kind::File, Kind::Dir],
-        help = "types to process (can be specified multiple times)"
-    )]
-    kinds: Vec<Kind>,
-    #[arg(
-        short = '0',
-        long,
-        help = "paths from stdin are null-delimited instead of newline-delimited"
-    )]
-    null: bool,
     #[command(flatten)]
     operation: Operation,
     #[arg(value_name = "PATTERN", help = "regex pattern to match")]
     pattern: String,
     #[arg(value_name = "PATH", help = "paths to rename (or read from stdin)")]
     paths: Vec<PathBuf>,
+    #[command(flatten)]
+    pub traversal: TraversalOptions,
 }
 
 #[derive(ClapArgs)]
@@ -176,12 +161,12 @@ fn run(args: Rerename) -> Result<()> {
         .build()?;
     let transform = Transform::from(args.operation);
     let roots = if args.paths.is_empty() {
-        stdin_paths(args.null)?
+        stdin_paths(args.traversal.null)?
     } else {
         args.paths
     };
 
-    for path in targets(roots, args.recursive, &args.kinds)? {
+    for path in targets(roots, args.traversal.recursive, &args.traversal.kinds)? {
         let Some(name) = path.file_name() else {
             continue;
         };
@@ -193,12 +178,9 @@ fn run(args: Rerename) -> Result<()> {
         let name = Path::new(name).display();
         let new_name = Path::new(&new_name).display();
 
-        let plan = match Plan::resolve(&path, &new_path, args.force) {
-            Ok(plan) => plan,
-            Err(TargetExists) => {
-                eprintln!("error: target exists \"{new_name}\" (original \"{name}\")");
-                continue;
-            }
+        let Ok(plan) = Plan::resolve(&path, &new_path, args.force) else {
+            eprintln!("error: target exists \"{new_name}\" (original \"{name}\")");
+            continue;
         };
         if args.dry_run {
             println!("\"{}\" -> \"{}\"", path.display(), new_path.display());
@@ -277,4 +259,25 @@ fn upper(bytes: &[u8]) -> Vec<u8> {
         Ok(text) => text.to_uppercase().into_bytes(),
         Err(_) => bytes.to_ascii_uppercase(),
     }
+}
+
+#[derive(clap::Args)]
+pub struct TraversalOptions {
+    #[arg(short, long, help = "recursively process directories")]
+    recursive: bool,
+    #[arg(
+        short = 't',
+        long = "type",
+        value_name = "TYPE",
+        value_enum,
+        default_values_t = [Kind::File, Kind::Dir],
+        help = "types to process (can be specified multiple times)"
+    )]
+    kinds: Vec<Kind>,
+    #[arg(
+        short = '0',
+        long,
+        help = "paths from stdin are null-delimited instead of newline-delimited"
+    )]
+    null: bool,
 }

@@ -1,6 +1,7 @@
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use anyhow::{Result, bail};
+use rand::{RngExt, SeedableRng, rngs::StdRng};
 
 pub struct Matrices {
     n: usize,
@@ -11,13 +12,8 @@ pub struct Matrices {
 
 impl Matrices {
     pub fn new(n: usize) -> Self {
-        let mut state = 0x9e37_79b9_7f4a_7c15_u64;
-        let mut next = || {
-            state ^= state << 13;
-            state ^= state >> 7;
-            state ^= state << 17;
-            (state >> 11) as f64 / (1_u64 << 53) as f64 * 2.0 - 1.0
-        };
+        let mut rng = StdRng::seed_from_u64(0x9e37_79b9_7f4a_7c15);
+        let mut next = || rng.random_range(-1.0..1.0);
         let a: Vec<f64> = (0..n * n).map(|_| next()).collect();
         let b: Vec<f64> = (0..n * n).map(|_| next()).collect();
         let mut reference = vec![0.0; n * n];
@@ -29,15 +25,17 @@ impl Matrices {
         self.n
     }
 
-    pub fn flops(&self) -> f64 {
-        2.0 * (self.n as f64).powi(3)
+    pub fn flops(&self) -> u64 {
+        2 * u64::try_from(self.n)
+            .expect("matrix dimension is bounded by MAX_MATRIX_SIZE")
+            .pow(3)
     }
 }
 
 /// Column-major `out = a * b` for n×n matrices, on the calling thread.
 fn multiply(n: usize, a: &[f64], b: &[f64], out: &mut [f64]) {
     assert!(a.len() == n * n && b.len() == n * n && out.len() == n * n);
-    let stride = n as isize;
+    let stride = isize::try_from(n).expect("matrix dimension fits in isize");
     // SAFETY: all three slices hold n×n values laid out column-major with column stride n and
     // row stride 1, so every index gemm touches is in bounds, and `out` aliases neither input.
     unsafe {

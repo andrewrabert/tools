@@ -38,7 +38,7 @@ pub struct Evhz {
 
 impl Tool for Evhz {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -48,7 +48,7 @@ impl Tool for Evhz {
     }
 }
 
-fn run(args: Evhz) -> Result<()> {
+fn run(args: &Evhz) -> Result<()> {
     let verbose = !args.nonverbose;
     let mut devices = open_devices(Path::new(INPUT_DIR))?;
     if devices.is_empty() {

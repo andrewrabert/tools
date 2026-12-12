@@ -85,7 +85,7 @@ pub struct Ud {
 
 impl Tool for Ud {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(code) => code,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -119,7 +119,7 @@ enum Target {
     Sshfs { mount_point: String },
 }
 
-fn run(args: Ud) -> Result<ExitCode> {
+fn run(args: &Ud) -> Result<ExitCode> {
     if args.json {
         let devices = udiskie_finish(udiskie_spawn()?)?;
         println!("{}", serde_json::to_string_pretty(&devices)?);
@@ -216,7 +216,7 @@ fn pick(options: &str) -> Result<ExitCode> {
     };
     match (action, target) {
         (Action::Mount, Target::Udiskie { device_file }) => {
-            udiskie_mount(OsStr::new(&device_file), options)?
+            udiskie_mount(OsStr::new(&device_file), options)?;
         }
         (Action::Unmount | Action::Detach, Target::Udiskie { device_file }) => status(
             Command::new("udiskie-umount").arg("-q").arg(&device_file),
@@ -243,8 +243,7 @@ fn cdemu_label(filenames: &[ImagePath]) -> String {
                 .iter()
                 .map(|path| {
                     path.file_name()
-                        .map(|name| name.to_string_lossy().into_owned())
-                        .unwrap_or_default()
+                        .map_or_default(|name| name.to_string_lossy().into_owned())
                 })
                 .collect();
             let names = match names.as_slice() {

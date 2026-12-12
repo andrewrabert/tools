@@ -71,32 +71,6 @@ pub struct SurfaceSpec {
     /// Read each path as a JSON capture printed by --json instead of as sources
     #[arg(long)]
     input_json: bool,
-    /// Print the declarations of PATH as JSON syntax trees instead of a Markdown surface spec
-    #[arg(
-        long,
-        conflicts_with_all = [
-            "additions",
-            "deletions",
-            "git",
-            "language",
-            "include_rust_private",
-            "include_rust_tests",
-        ],
-    )]
-    json: bool,
-    /// Print each declaration's justification above it
-    #[arg(
-        long,
-        requires = "input_json",
-        conflicts_with_all = ["additions", "deletions", "git", "json"],
-    )]
-    why: bool,
-    /// Print one line per declaration, as `cargo public-api` lists items, instead of a Markdown
-    /// surface spec: the file's path as the spec names the file, then the declaration named by
-    /// what encloses it as the source writes it, joined by `::` in Rust and `.` in Python; a
-    /// change prefixes deletions with `-` and additions with `+`
-    #[arg(long, conflicts_with_all = ["json", "why"])]
-    list: bool,
     #[command(flatten)]
     filter: Filter,
     #[command(flatten)]
@@ -109,6 +83,8 @@ pub struct SurfaceSpec {
     /// than one language
     #[arg(short, long, value_name = "PATH")]
     output: Option<PathBuf>,
+    #[command(flatten)]
+    pub render: RenderOptions,
 }
 
 #[derive(Clone)]
@@ -396,7 +372,7 @@ impl SurfaceSpec {
         match write_specs(
             languages,
             |language| {
-                if self.list {
+                if self.render.list {
                     Ok((FileChange::list(&changes, language, &self.rust), Vec::new()))
                 } else {
                     FileChange::spec(&changes, language, &self.rust)
@@ -411,9 +387,9 @@ impl SurfaceSpec {
     }
 
     fn print_surface(&self, selection: &Selection) -> Result<(), Errors> {
-        let (files, mut errors) = load(&self.paths, self.input_json, self.why, selection);
+        let (files, mut errors) = load(&self.paths, self.input_json, self.render.why, selection);
         let surface = CapturedSurface { files };
-        if self.json {
+        if self.render.json {
             if let Err(error) = write_capture(&surface, self.output.as_deref()) {
                 errors.push(error);
             }
@@ -423,7 +399,7 @@ impl SurfaceSpec {
         match write_specs(
             languages,
             |language| {
-                if self.list {
+                if self.render.list {
                     Ok((surface.list(language, &self.rust), Vec::new()))
                 } else {
                     surface.spec(language, &self.rust)
@@ -447,7 +423,7 @@ impl SurfaceSpec {
     }
 
     fn spec_file(&self) -> fn(Language) -> &'static str {
-        if self.list {
+        if self.render.list {
             Language::list_file
         } else {
             Language::spec_file
@@ -945,16 +921,15 @@ impl<'a> Dir<'a> {
         let Some((first, rest)) = names.split_first() else {
             return self;
         };
-        let index = match self
+        let index = if let Some(index) = self
             .entries
             .iter()
             .position(|entry| matches!(entry, Entry::Dir(name, _) if name == first))
         {
-            Some(index) => index,
-            None => {
-                self.entries.push(Entry::Dir(first.clone(), Dir::default()));
-                self.entries.len() - 1
-            }
+            index
+        } else {
+            self.entries.push(Entry::Dir(first.clone(), Dir::default()));
+            self.entries.len() - 1
         };
         match &mut self.entries[index] {
             Entry::Dir(_, dir) => dir.subdir(rest),
@@ -1533,12 +1508,12 @@ impl FileSurface {
         let mut unmatched: BTreeMap<String, usize> = BTreeMap::new();
         if let Some(other) = other {
             for part in other.parts(rust) {
-                *unmatched.entry(other.text(part)?).or_default() += 1;
+                *unmatched.entry(other.text(part)).or_default() += 1;
             }
         }
         let mut lacking = BTreeSet::new();
         for part in self.parts(rust) {
-            match unmatched.get_mut(&self.text(part)?) {
+            match unmatched.get_mut(&self.text(part)) {
                 Some(count) if *count > 0 => *count -= 1,
                 Some(_) | None => {
                     lacking.insert(part);
@@ -1576,13 +1551,13 @@ impl FileSurface {
     }
 
     /// `part` as text, inside the nodes enclosing it, which equals the text of an equal part.
-    fn text(&self, part: NodeId) -> Result<String> {
+    fn text(&self, part: NodeId) -> String {
         let parts = BTreeSet::from([part]);
         let code = match self {
             Self::Rust(file) => file.declarations(&parts),
             Self::Python(file) => file.text(&parts),
         };
-        Ok(self.code(&code).text(self))
+        self.code(&code).text(self)
     }
 
     /// The lines of `marked`, declarations this file's renderer gave, each beside the node it
@@ -1730,6 +1705,36 @@ struct Span {
 struct Position {
     line: usize,
     column: usize,
+}
+
+#[derive(clap::Args, Debug)]
+pub struct RenderOptions {
+    /// Print the declarations of PATH as JSON syntax trees instead of a Markdown surface spec
+    #[arg(
+        long,
+        conflicts_with_all = [
+            "additions",
+            "deletions",
+            "git",
+            "language",
+            "include_rust_private",
+            "include_rust_tests",
+        ],
+    )]
+    json: bool,
+    /// Print each declaration's justification above it
+    #[arg(
+        long,
+        requires = "input_json",
+        conflicts_with_all = ["additions", "deletions", "git", "json"],
+    )]
+    why: bool,
+    /// Print one line per declaration, as `cargo public-api` lists items, instead of a Markdown
+    /// surface spec: the file's path as the spec names the file, then the declaration named by
+    /// what encloses it as the source writes it, joined by `::` in Rust and `.` in Python; a
+    /// change prefixes deletions with `-` and additions with `+`
+    #[arg(long, conflicts_with_all = ["json", "why"])]
+    list: bool,
 }
 
 #[cfg(test)]

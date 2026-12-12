@@ -64,26 +64,26 @@ fn disk_signature(signature: u32) -> Request {
 }
 
 /// The report of a boot record that went in whole.
-fn record_written(kind: Kind) -> Option<RecordReport> {
-    Some(RecordReport {
+fn record_written(kind: Kind) -> RecordReport {
+    RecordReport {
         kind,
         written: Ok(()),
         exfat_checksum: None,
-    })
+    }
 }
 
-fn wrote(kind: Kind) -> Result<Report, Refusal> {
-    Ok(Report {
-        record: record_written(kind),
+fn wrote(kind: Kind) -> Report {
+    Report {
+        record: Some(record_written(kind)),
         ..Report::default()
-    })
+    }
 }
 
-fn wrote_partition(partition: PartitionReport) -> Result<Report, Refusal> {
-    Ok(Report {
+fn wrote_partition(partition: PartitionReport) -> Report {
+    Report {
         partition: Some(Ok(partition)),
         ..Report::default()
-    })
+    }
 }
 
 fn refused(kind: Kind, reason: Unsuitable) -> Result<Report, Refusal> {
@@ -211,7 +211,7 @@ fn every_record_writes_its_arrays_and_nothing_else() {
             let mut device = image.device(Profile::FILE);
             assert_eq!(
                 apply(&mut device, &forced(write(kind))),
-                wrote(kind),
+                Ok(wrote(kind)),
                 "{context:?}"
             );
             assert_image(&device.bytes, &with_record(&image.bytes, kind), context);
@@ -241,7 +241,7 @@ fn a_boot_record_keeps_the_file_system_parameters() {
             let mut device = image.device(Profile::PARTITION);
             assert_eq!(
                 apply(&mut device, &forced(write(kind))),
-                wrote(kind),
+                Ok(wrote(kind)),
                 "{kind:?}"
             );
             assert_eq!(device.bytes[0xb..code], image.bytes[0xb..code], "{kind:?}");
@@ -263,7 +263,11 @@ fn a_master_boot_record_keeps_the_partition_table() {
         .with("partition-table", 0x1be, &[0xdd; 0x40]);
     for kind in MBR_KINDS {
         let mut device = image.device(Profile::DISK);
-        assert_eq!(apply(&mut device, &write(kind)), wrote(kind), "{kind:?}");
+        assert_eq!(
+            apply(&mut device, &write(kind)),
+            Ok(wrote(kind)),
+            "{kind:?}"
+        );
         assert_ne!(device.bytes[..0x1b8], image.bytes[..0x1b8], "{kind:?}");
         let kept = if kind == Kind::MbrZero { 0x1be } else { 0x1b8 };
         assert_eq!(
@@ -305,11 +309,11 @@ fn wiping_the_label() {
         assert_eq!(&image.bytes[offset..offset + 11], label.as_bytes());
         for &kind in kinds {
             let mut kept = image.device(Profile::FILE);
-            assert_eq!(apply(&mut kept, &forced(write(kind))), wrote(kind));
+            assert_eq!(apply(&mut kept, &forced(write(kind))), Ok(wrote(kind)));
             assert_eq!(&kept.bytes[offset..offset + 11], label.as_bytes());
 
             let mut device = image.device(Profile::FILE);
-            assert_eq!(apply(&mut device, &wiped(kind)), wrote(kind));
+            assert_eq!(apply(&mut device, &wiped(kind)), Ok(wrote(kind)));
             let expected = patched(&kept.bytes, &[(offset, NO_NAME)]);
             assert_image(&device.bytes, &expected, kind);
         }
@@ -320,7 +324,7 @@ fn wiping_the_label() {
         let mut kept = image.device(Profile::FILE);
         apply(&mut kept, &forced(write(kind))).unwrap();
         let mut device = image.device(Profile::FILE);
-        assert_eq!(apply(&mut device, &wiped(kind)), wrote(kind));
+        assert_eq!(apply(&mut device, &wiped(kind)), Ok(wrote(kind)));
         assert_image(&device.bytes, &kept.bytes, kind);
     }
 }
@@ -339,7 +343,7 @@ fn a_master_boot_record_is_signed_throughout_its_sector() {
             let mut device = image.device(Profile::FILE);
             assert_eq!(
                 apply(&mut device, &with_sectors(bytes_per_sector, Kind::MbrDos)),
-                wrote(Kind::MbrDos)
+                Ok(wrote(Kind::MbrDos))
             );
             let mut payloads = vec![(0x0, p::MBR_DOS)];
             payloads.extend((0..signatures).map(|sector| (sector * 0x200 + 0x1fe, SIGNATURE)));
@@ -356,7 +360,10 @@ fn a_master_boot_record_is_signed_throughout_its_sector() {
         let mut usual = image.device(Profile::FILE);
         apply(&mut usual, &forced(write(kind))).unwrap();
         let mut device = image.device(Profile::FILE);
-        assert_eq!(apply(&mut device, &with_sectors(4096, kind)), wrote(kind));
+        assert_eq!(
+            apply(&mut device, &with_sectors(4096, kind)),
+            Ok(wrote(kind))
+        );
         assert_image(&device.bytes, &usual.bytes, kind);
     }
 }
@@ -461,7 +468,7 @@ fn partition_information_on_fat_and_ntfs() {
         let mut device = image.device(Profile::PARTITION);
         assert_eq!(
             apply(&mut device, &partition(Heads::Kernel)),
-            wrote_partition(PartitionReport {
+            Ok(wrote_partition(PartitionReport {
                 start_sector: 2048,
                 heads: Some(Ok(255)),
                 drive_ids: drive_ids
@@ -469,7 +476,7 @@ fn partition_information_on_fat_and_ntfs() {
                     .map(|&(family, _)| (family, Ok(())))
                     .collect(),
                 exfat_checksum: None,
-            }),
+            })),
             "{}",
             image.name
         );
@@ -514,12 +521,12 @@ fn the_head_count_written_with_partition_information() {
         let mut device = image.device(profile);
         assert_eq!(
             apply(&mut device, &partition(heads)),
-            wrote_partition(PartitionReport {
+            Ok(wrote_partition(PartitionReport {
                 start_sector: 2048,
                 heads: Some(written.ok_or(NotWritten)),
                 drive_ids: vec![(Family::Fat16, Ok(()))],
                 exfat_checksum: None,
-            }),
+            })),
             "{context:?}"
         );
         let count = written.map(u16::to_le_bytes);
@@ -553,12 +560,12 @@ fn the_start_sector_written_with_partition_information() {
         let mut device = image.device(profile);
         assert_eq!(
             apply(&mut device, &partition(Heads::Kernel)),
-            wrote_partition(PartitionReport {
+            Ok(wrote_partition(PartitionReport {
                 start_sector,
                 heads: Some(Ok(u16::from(heads))),
                 drive_ids: vec![(Family::Fat32, Ok(()))],
                 exfat_checksum: None,
-            }),
+            })),
             "{}",
             profile.name
         );
@@ -638,7 +645,7 @@ fn partition_information_needs_a_file_system() {
         ),
         Ok(Report {
             partition: Some(Err(NotWritten)),
-            record: record_written(Kind::Fat32),
+            record: Some(record_written(Kind::Fat32)),
             ..Report::default()
         })
     );
@@ -653,12 +660,12 @@ fn partition_information_needs_a_file_system() {
 fn partition_information_on_exfat() {
     let image = Image::fixture("exfat");
     let written = |start_sector, checksum| {
-        wrote_partition(PartitionReport {
+        Ok(wrote_partition(PartitionReport {
             start_sector,
             heads: None,
             drive_ids: vec![(Family::Exfat, Ok(()))],
             exfat_checksum: Some(checksum),
-        })
+        }))
     };
     let fields = |start_sector: u64| {
         patched(
@@ -722,7 +729,7 @@ fn partition_information_with_a_record() {
                 drive_ids: vec![(Family::Fat16, Ok(()))],
                 exfat_checksum: None,
             })),
-            record: record_written(Kind::Fat16),
+            record: Some(record_written(Kind::Fat16)),
             ..Report::default()
         })
     );
@@ -754,7 +761,7 @@ fn partition_information_with_a_record() {
                 drive_ids: vec![],
                 exfat_checksum: None,
             })),
-            record: record_written(Kind::Fat32),
+            record: Some(record_written(Kind::Fat32)),
             ..Report::default()
         })
     );
@@ -976,7 +983,7 @@ fn everything_at_once() {
                 drive_ids: vec![(Family::Fat16, Ok(()))],
                 exfat_checksum: None,
             })),
-            record: record_written(Kind::Fat16),
+            record: Some(record_written(Kind::Fat16)),
             oem_id: Some(Ok(())),
             disk_signature: Some(Ok(())),
         })
@@ -1135,7 +1142,7 @@ fn unfilled_geometry_is_read_as_zero() {
     let fat16 = Image::fixture("fat16");
     assert_eq!(
         apply(&mut fat16.device(Profile::SIZE_ONLY), &write(Kind::Mbr2000)),
-        wrote(Kind::Mbr2000)
+        Ok(wrote(Kind::Mbr2000))
     );
     assert_eq!(
         apply(&mut fat16.device(Profile::SIZE_ONLY), &write(Kind::Fat16)),
@@ -1199,7 +1206,7 @@ fn failed_writes_are_reported_one_by_one() {
         (
             (|pos| pos == 0x1e00) as fn(u64) -> bool,
             Report {
-                record: record_written(Kind::Mbr2000),
+                record: Some(record_written(Kind::Mbr2000)),
                 oem_id: Some(Ok(())),
                 disk_signature: Some(Ok(())),
                 ..Report::default()
@@ -1208,7 +1215,7 @@ fn failed_writes_are_reported_one_by_one() {
         (
             |pos| pos == 0x3,
             Report {
-                record: record_written(Kind::Mbr2000),
+                record: Some(record_written(Kind::Mbr2000)),
                 oem_id: Some(Err(NotWritten)),
                 disk_signature: Some(Ok(())),
                 ..Report::default()
@@ -1217,7 +1224,7 @@ fn failed_writes_are_reported_one_by_one() {
         (
             |pos| pos == 0x1b8,
             Report {
-                record: record_written(Kind::Mbr2000),
+                record: Some(record_written(Kind::Mbr2000)),
                 oem_id: Some(Ok(())),
                 disk_signature: Some(Err(NotWritten)),
                 ..Report::default()
@@ -1253,7 +1260,7 @@ fn partition_information_succeeds_with_its_start_sector() {
     let check = |fails: fn(u64) -> bool, partition_report, fields: &[Patch]| {
         let mut device = Faulty::new(&fat16, Profile::PARTITION, fails);
         let result = apply(&mut device, &partition(Heads::Kernel));
-        assert_eq!(result, wrote_partition(partition_report));
+        assert_eq!(result, Ok(wrote_partition(partition_report)));
         assert!(result.unwrap().succeeded());
         assert_image(
             &device.inner.bytes,
@@ -1581,7 +1588,7 @@ fn an_oem_id_is_shown_if_printable() {
 /// held nothing and on a formatted FAT32 volume. Master boot records are
 /// told with the disk signature beside them.
 ///
-/// UPSTREAM-BUG: the FAT16 ReactOS record carries its own OEM ID and is
+/// UPSTREAM-BUG: the FAT16 `ReactOS` record carries its own OEM ID and is
 /// never recognised. The FAT32 NT6.0 record carries `MSDOS5.0`, which only
 /// counts with all three sectors signed, and it signs but two of them, so
 /// it is recognised on a FAT32 volume and not on a blank one.
@@ -1598,8 +1605,7 @@ fn written_records_are_recognised() {
                 kind,
                 disk_signature: 0,
             },
-            (_, Fat16Ros) => BootRecord::Unknown,
-            (_, Fat32Nt6) => BootRecord::Unknown,
+            (_, Fat16Ros | Fat32Nt6) => BootRecord::Unknown,
             _ => BootRecord::Exact(kind),
         };
         let mut device = zeros.device(Profile::FILE);

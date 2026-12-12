@@ -1,12 +1,10 @@
 use std::collections::BTreeMap;
 use std::fs::Metadata;
-use std::os::unix::fs::MetadataExt;
 
+use anyhow::Result;
 use serde::Serialize;
 
 use crate::tools::file_hash_recorder::hash::Hashes;
-
-const NANOSECOND: f64 = 1e-9;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct Stamp {
@@ -14,12 +12,16 @@ pub struct Stamp {
     pub size: u64,
 }
 
-impl From<&Metadata> for Stamp {
-    fn from(metadata: &Metadata) -> Self {
-        Stamp {
-            mtime: metadata.mtime() as f64 + NANOSECOND * metadata.mtime_nsec() as f64,
-            size: metadata.size(),
-        }
+impl TryFrom<&Metadata> for Stamp {
+    type Error = anyhow::Error;
+
+    fn try_from(metadata: &Metadata) -> Result<Self> {
+        Ok(Stamp {
+            mtime: jiff::Timestamp::try_from(metadata.modified()?)?
+                .as_duration()
+                .as_secs_f64(),
+            size: metadata.len(),
+        })
     }
 }
 

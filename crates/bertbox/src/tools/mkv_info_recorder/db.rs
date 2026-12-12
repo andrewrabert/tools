@@ -32,7 +32,7 @@ pub struct FileInfo {
 
 pub type Languages = BTreeSet<String>;
 
-/// A mkv_info.db, which records paths relative to its directory.
+/// A `mkv_info.db`, which records paths relative to its directory.
 pub struct MkvInfoDb {
     root: PathBuf,
     db: Db,

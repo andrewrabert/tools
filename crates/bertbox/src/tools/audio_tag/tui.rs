@@ -354,12 +354,11 @@ impl App {
                         }
                     }
                 }
-                self.notice = Some(match failure {
-                    Some(error) => Notice::new(format!("{error:#}"), Level::Error),
-                    None => {
-                        let plural = if saved == 1 { "" } else { "s" };
-                        Notice::new(format!("Saved {saved} file{plural}"), Level::Info)
-                    }
+                self.notice = Some(if let Some(error) = failure {
+                    Notice::new(format!("{error:#}"), Level::Error)
+                } else {
+                    let plural = if saved == 1 { "" } else { "s" };
+                    Notice::new(format!("Saved {saved} file{plural}"), Level::Info)
                 });
             }
             KeyCode::Tab | KeyCode::BackTab => {
@@ -462,6 +461,39 @@ impl App {
         self.tags.select(first);
     }
 
+    fn hints(&self) -> Line<'static> {
+        if let Some(notice) = &self.notice {
+            let color = match notice.level {
+                Level::Info => Color::Green,
+                Level::Warning => Color::Yellow,
+                Level::Error => Color::Red,
+            };
+            Line::from(format!(" {}", notice.text)).fg(color)
+        } else {
+            let keys: &[(&str, &str)] = match self.modal {
+                Some(Modal::Edit { .. }) => &[("enter", "Save"), ("esc", "Cancel")],
+                Some(Modal::AddName { .. } | Modal::AddValue { .. }) => {
+                    &[("enter", "Next/Add"), ("tab", "Switch"), ("esc", "Cancel")]
+                }
+                None => &[
+                    ("q", "Quit"),
+                    ("a", "Add"),
+                    ("x", "Delete"),
+                    ("s", "Save"),
+                    ("S", "Save All"),
+                    ("enter", "Edit"),
+                    ("tab", "Pane"),
+                ],
+            };
+            let mut spans = Vec::new();
+            for (key, label) in keys {
+                spans.push(Span::from(format!(" {key} ")).bold().reversed());
+                spans.push(Span::from(format!(" {label}  ")));
+            }
+            Line::from(spans)
+        }
+    }
+
     fn draw(&mut self, frame: &mut Frame) {
         let [header, body, footer] = Layout::vertical([
             Constraint::Length(1),
@@ -539,39 +571,7 @@ impl App {
             }
         }
 
-        let hints = match &self.notice {
-            Some(notice) => {
-                let color = match notice.level {
-                    Level::Info => Color::Green,
-                    Level::Warning => Color::Yellow,
-                    Level::Error => Color::Red,
-                };
-                Line::from(format!(" {}", notice.text)).fg(color)
-            }
-            None => {
-                let keys: &[(&str, &str)] = match self.modal {
-                    Some(Modal::Edit { .. }) => &[("enter", "Save"), ("esc", "Cancel")],
-                    Some(Modal::AddName { .. } | Modal::AddValue { .. }) => {
-                        &[("enter", "Next/Add"), ("tab", "Switch"), ("esc", "Cancel")]
-                    }
-                    None => &[
-                        ("q", "Quit"),
-                        ("a", "Add"),
-                        ("x", "Delete"),
-                        ("s", "Save"),
-                        ("S", "Save All"),
-                        ("enter", "Edit"),
-                        ("tab", "Pane"),
-                    ],
-                };
-                let mut spans = Vec::new();
-                for (key, label) in keys {
-                    spans.push(Span::from(format!(" {key} ")).bold().reversed());
-                    spans.push(Span::from(format!(" {label}  ")));
-                }
-                Line::from(spans)
-            }
-        };
+        let hints = self.hints();
         frame.render_widget(hints, footer);
         if let Some(modal) = &self.modal {
             modal.draw(frame);

@@ -78,10 +78,10 @@ fn run(args: JdownloaderRemote) -> Result<()> {
 fn cleanup_actions(actions: &CleanupActions) -> Vec<CleanupAction> {
     let selected: Vec<CleanupAction> = [
         (actions.all, CleanupAction::All),
-        (actions.disabled, CleanupAction::Disabled),
-        (actions.failed, CleanupAction::Failed),
+        (actions.unavailable.disabled, CleanupAction::Disabled),
+        (actions.unavailable.failed, CleanupAction::Failed),
         (actions.finished, CleanupAction::Finished),
-        (actions.offline, CleanupAction::Offline),
+        (actions.unavailable.offline, CleanupAction::Offline),
         (actions.dupe, CleanupAction::Dupe),
     ]
     .into_iter()
@@ -138,7 +138,7 @@ fn add(
         .iter()
         .map(|item| vec![Cell::from(item.as_str())])
         .collect();
-    output::write_items(out, format, &added, Table::new(&["added"], rows))
+    output::write_items(out, format, &added, &Table::new(&["added"], rows))
 }
 
 fn downloads(api: &Api, format: Format, command: Downloads, out: &mut impl Write) -> Result<()> {
@@ -183,7 +183,7 @@ fn downloads(api: &Api, format: Format, command: Downloads, out: &mut impl Write
                 })
                 .collect();
             let table = Table::new(&["uuid", "name", "percent", "status", "saveTo"], rows);
-            output::write_items(out, format, &packages, table)
+            output::write_items(out, format, &packages, &table)
         }
         Downloads::Start => Ok(api.start()?),
         Downloads::Stop => Ok(api.stop()?),
@@ -260,7 +260,7 @@ fn list_downloads(
         "percent", "status", "name", "speed", "eta", "uuid", "package",
     ];
     let table = Table::new(headers, rows).text_columns(3);
-    output::write_items(out, format, &links, table)
+    output::write_items(out, format, &links, &table)
 }
 
 fn sort_links(links: &mut [DownloadLink], sort: Sort) {
@@ -290,7 +290,7 @@ fn grabber(api: &Api, format: Format, command: Grabber, out: &mut impl Write) ->
                 })
                 .collect();
             let headers = &["uuid", "package", "availability", "name", "url"];
-            output::write_items(out, format, &links, Table::new(headers, rows))
+            output::write_items(out, format, &links, &Table::new(headers, rows))
         }
         Grabber::Confirm {
             selection,
@@ -314,7 +314,7 @@ fn grabber(api: &Api, format: Format, command: Grabber, out: &mut impl Write) ->
                     ]
                 })
                 .collect();
-            output::write_items(out, format, &variants, Table::new(&["id", "name"], rows))
+            output::write_items(out, format, &variants, &Table::new(&["id", "name"], rows))
         }
         Grabber::SetVariant {
             link_id,
@@ -340,7 +340,7 @@ fn captcha(api: &Api, format: Format, command: Captcha, out: &mut impl Write) ->
                 })
                 .collect();
             let headers = &["id", "hoster", "type", "remaining", "explain"];
-            output::write_items(out, format, &captchas, Table::new(headers, rows))
+            output::write_items(out, format, &captchas, &Table::new(headers, rows))
         }
         Captcha::Image { output, captcha_id } => {
             let image = api.captcha_image(captcha_id)?;
@@ -372,7 +372,7 @@ fn account(api: &Api, format: Format, command: Account, out: &mut impl Write) ->
                 })
                 .collect();
             let headers = &["uuid", "hostname", "username", "enabled", "valid", "error"];
-            output::write_items(out, format, &accounts, Table::new(headers, rows))
+            output::write_items(out, format, &accounts, &Table::new(headers, rows))
         }
         Account::Add {
             password_stdin,
@@ -413,7 +413,7 @@ fn extract(api: &Api, format: Format, command: Extract, out: &mut impl Write) ->
                 })
                 .collect();
             let headers = &["id", "status", "type", "name"];
-            output::write_items(out, format, &archives, Table::new(headers, rows))
+            output::write_items(out, format, &archives, &Table::new(headers, rows))
         }
         Extract::Start(selection) => {
             Ok(api.start_extraction(&selection.links, &selection.packages)?)
@@ -441,7 +441,7 @@ fn config(api: &Api, format: Format, command: Config, out: &mut impl Write) -> R
                 })
                 .collect();
             let headers = &["interface", "storage", "key", "value"];
-            output::write_items(out, format, &entries, Table::new(headers, rows))
+            output::write_items(out, format, &entries, &Table::new(headers, rows))
         }
         Config::Get { interface, key } => {
             let value = api.config_get(&interface, &key)?;
@@ -479,7 +479,7 @@ fn plugins(api: &Api, format: Format, command: Plugins, out: &mut impl Write) ->
                 })
                 .collect();
             let headers = &["name", "version", "class"];
-            output::write_items(out, format, &plugins, Table::new(headers, rows))
+            output::write_items(out, format, &plugins, &Table::new(headers, rows))
         }
         Plugins::Settings { hoster } => {
             let entries = api.plugin_settings(&hoster)?;
@@ -495,7 +495,7 @@ fn plugins(api: &Api, format: Format, command: Plugins, out: &mut impl Write) ->
                 })
                 .collect();
             let headers = &["interface", "storage", "key", "value"];
-            output::write_items(out, format, &entries, Table::new(headers, rows))
+            output::write_items(out, format, &entries, &Table::new(headers, rows))
         }
     }
 }

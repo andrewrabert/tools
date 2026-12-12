@@ -129,12 +129,12 @@ impl State {
 
     /// Ignores a version, replacing any entry for the same package and version.
     pub fn add_ignored(&mut self, ignored: Ignore) -> Result<()> {
-        let ignores = &mut self.document.ignore;
-        ignores.retain(|entry| {
+        let entries = &mut self.document.ignore;
+        entries.retain(|entry| {
             !(entry.package == ignored.package && entry.version == ignored.version)
         });
-        ignores.push(ignored);
-        ignores.sort_by(|a, b| (&a.package, &a.version).cmp(&(&b.package, &b.version)));
+        entries.push(ignored);
+        entries.sort_by(|a, b| (&a.package, &a.version).cmp(&(&b.package, &b.version)));
         self.save()
     }
 
@@ -224,7 +224,7 @@ reason = "broken"
         assert_eq!(versions, ["1", "2"]);
         assert_eq!(state.remove_ignored("foo", Some("1")).unwrap(), 1);
         assert_eq!(state.remove_ignored("foo", None).unwrap(), 1);
-        assert!(state.ignores().is_empty());
+        assert_eq!(state.ignores(), []);
         assert_eq!(state.remove_ignored("foo", None).unwrap(), 0);
     }
 

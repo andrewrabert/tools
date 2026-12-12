@@ -31,7 +31,7 @@ pub struct FfmpegConcat {
 
 impl Tool for FfmpegConcat {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -41,7 +41,7 @@ impl Tool for FfmpegConcat {
     }
 }
 
-fn run(args: FfmpegConcat) -> Result<()> {
+fn run(args: &FfmpegConcat) -> Result<()> {
     let dest = destination(args.output.as_deref())?;
     if dest.exists() {
         bail!("{} already exists", dest.display());

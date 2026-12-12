@@ -182,6 +182,6 @@ fn interpolate_pair(first: &Path, second: &Path, between: &Path, model: &str) ->
         "{PROGRAM} failed {ATTEMPTS} times on {} and {}: {}",
         first.display(),
         second.display(),
-        status.map(|status| status.to_string()).unwrap_or_default()
+        status.map_or_default(|status| status.to_string())
     )
 }

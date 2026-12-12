@@ -40,7 +40,7 @@ enum Outcome {
     Interrupted,
 }
 
-pub fn run(args: Optim) -> Result<ExitCode> {
+pub fn run(args: &Optim) -> Result<ExitCode> {
     let jobs = pool::jobs(args.num_procs)?;
     let hash_jobs = match args.hash_threads {
         Some(threads) => pool::jobs(threads)?,
@@ -62,25 +62,23 @@ pub fn run(args: Optim) -> Result<ExitCode> {
         strip: args.strip,
     };
 
-    if args.no_cache {
+    if args.cache.no_cache {
         optimize_all(
-            &args,
-            jobs,
-            hash_jobs,
-            &excludes,
+            args,
+            (jobs, hash_jobs),
+            excludes.as_ref(),
             &gitignores,
             &wanted,
             level,
             None,
         )
     } else {
-        let (primary, secondary, hash_dbs) = open_cache(&args)?;
+        let (primary, secondary, hash_dbs) = open_cache(args)?;
         Broker::with(primary, secondary, hash_dbs, |broker| {
             optimize_all(
-                &args,
-                jobs,
-                hash_jobs,
-                &excludes,
+                args,
+                (jobs, hash_jobs),
+                excludes.as_ref(),
                 &gitignores,
                 &wanted,
                 level,
@@ -90,77 +88,19 @@ pub fn run(args: Optim) -> Result<ExitCode> {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 fn optimize_all(
     args: &Optim,
-    jobs: NonZero<usize>,
-    hash_jobs: NonZero<usize>,
-    excludes: &Option<Gitignore>,
+    (jobs, hash_jobs): (NonZero<usize>, NonZero<usize>),
+    excludes: Option<&Gitignore>,
     gitignores: &[Gitignore],
     wanted: &HashSet<Mime>,
     level: Level,
     mut cache: Option<&mut Broker>,
 ) -> Result<ExitCode> {
-    // Phase 1: filter, and check the path cache; content hashing is deferred.
-    let mut candidates = Vec::new();
-    let mut unknown = Vec::new();
-    for file in walk::all_files(&args.paths)? {
-        if is_excluded(excludes, gitignores, &file) {
-            continue;
-        }
-        let detected = match mime::detect(&file) {
-            Ok(Some(detected)) => detected,
-            Ok(None) => continue,
-            // A broken symlink, most likely.
-            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
-            Err(error) => {
-                return Err(error).with_context(|| format!("reading {}", file.display()));
-            }
-        };
-        if !wanted.contains(&detected.mime) {
-            continue;
-        }
-        if args.list {
-            println!("{}", file.display());
-            continue;
-        }
-        let candidate = Candidate {
-            path: file,
-            mime: detected.mime,
-            bigtiff: detected.bigtiff,
-        };
-        if let Some(cache) = &cache {
-            let stamp = Stamp::of(&candidate.path)?;
-            match cache.get(&candidate.path)? {
-                Some(record) => {
-                    if record.stamp == stamp
-                        && record.image.is_type(candidate.mime)
-                        && record.image.level.covers(level)
-                    {
-                        continue;
-                    }
-                }
-                None => {
-                    unknown.push(Unknown { candidate, stamp });
-                    continue;
-                }
-            }
-        }
-        candidates.push(candidate);
-    }
+    let (mut candidates, unknown) =
+        candidates(args, excludes, gitignores, wanted, level, cache.as_deref())?;
 
-    // Phase 2: hash the unknown files concurrently.
-    let mut hashed = Vec::with_capacity(unknown.len());
-    pool::run(
-        unknown,
-        hash_jobs,
-        |file| optimize::sha256_of(&file.candidate.path),
-        |file, sha256| {
-            hashed.push((file, sha256));
-            Ok(())
-        },
-    )?;
-    hashed.sort_by(|(a, _), (b, _)| a.candidate.path.cmp(&b.candidate.path));
+    let hashed = hash_unknown(unknown, hash_jobs)?;
 
     // Phase 3: look the hashes up, remembering the path of every known image.
     for (Unknown { candidate, stamp }, sha256) in hashed {
@@ -214,7 +154,7 @@ fn optimize_all(
                 Outcome::Done(Err(error)) => {
                     failed = true;
                     eprintln!("Error: {}: {error:#}", candidate.path.display());
-                    if args.verbose
+                    if args.report.verbose
                         && let Some(stderr) = error
                             .downcast_ref::<ProcessFailed>()
                             .and_then(ProcessFailed::stderr)
@@ -235,7 +175,7 @@ fn optimize_all(
                             cache_error = Some(error);
                         }
                     }
-                    if !args.quiet {
+                    if !args.report.quiet {
                         report.print(optimized.before, optimized.after, &candidate.path);
                     }
                 }
@@ -252,7 +192,7 @@ fn optimize_all(
     if let Some(error) = cache_error {
         return Err(error.context("recording in the cache"));
     }
-    if !args.quiet {
+    if !args.report.quiet {
         report.print_total();
     }
     Ok(if interrupted {
@@ -266,9 +206,9 @@ fn optimize_all(
 
 fn open_cache(args: &Optim) -> Result<(Cache, Option<Cache>, Vec<Cache>)> {
     let global = cache::global_path()?;
-    let cache_path = match &args.cache_path {
+    let cache_path = match &args.cache.cache_path {
         Some(path) => path.clone(),
-        None => cache::locate(&args.paths, args.mkdb)?,
+        None => cache::locate(&args.paths, args.cache.mkdb)?,
     };
     let is_local = path::absolute(&cache_path)? != path::absolute(&global)?;
     let primary = Cache::open(&cache_path, is_local)?;
@@ -278,7 +218,7 @@ fn open_cache(args: &Optim) -> Result<(Cache, Option<Cache>, Vec<Cache>)> {
         None
     };
     let mut hash_dbs = Vec::new();
-    for path in &args.hash_dbs {
+    for path in &args.cache.hash_dbs {
         require_file(path)?;
         hash_dbs.push(Cache::open_read_only(path)?);
     }
@@ -326,7 +266,7 @@ fn gitignore_matchers(paths: &[PathBuf]) -> Result<Vec<Gitignore>> {
     Ok(matchers)
 }
 
-fn is_excluded(excludes: &Option<Gitignore>, gitignores: &[Gitignore], file: &Path) -> bool {
+fn is_excluded(excludes: Option<&Gitignore>, gitignores: &[Gitignore], file: &Path) -> bool {
     if let Some(excludes) = excludes
         && excludes
             .matched_path_or_any_parents(file, false)
@@ -337,10 +277,86 @@ fn is_excluded(excludes: &Option<Gitignore>, gitignores: &[Gitignore], file: &Pa
     let absolute = path::absolute(file).unwrap_or_else(|_| file.to_path_buf());
     for gitignore in gitignores {
         match gitignore.matched_path_or_any_parents(&absolute, false) {
-            Match::None => continue,
+            Match::None => {}
             Match::Ignore(_) => return true,
             Match::Whitelist(_) => return false,
         }
     }
     false
+}
+
+fn candidates(
+    args: &Optim,
+    excludes: Option<&Gitignore>,
+    gitignores: &[Gitignore],
+    wanted: &HashSet<Mime>,
+    level: Level,
+    cache: Option<&Broker>,
+) -> Result<(Vec<Candidate>, Vec<Unknown>)> {
+    // Phase 1: filter, and check the path cache; content hashing is deferred.
+    let mut candidates = Vec::new();
+    let mut unknown = Vec::new();
+    for file in walk::all_files(&args.paths)? {
+        if is_excluded(excludes, gitignores, &file) {
+            continue;
+        }
+        let detected = match mime::detect(&file) {
+            Ok(Some(detected)) => detected,
+            Ok(None) => continue,
+            // A broken symlink, most likely.
+            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+            Err(error) => {
+                return Err(error).with_context(|| format!("reading {}", file.display()));
+            }
+        };
+        if !wanted.contains(&detected.mime) {
+            continue;
+        }
+        if args.report.list {
+            println!("{}", file.display());
+            continue;
+        }
+        let candidate = Candidate {
+            path: file,
+            mime: detected.mime,
+            bigtiff: detected.bigtiff,
+        };
+        if let Some(cache) = &cache {
+            let stamp = Stamp::of(&candidate.path)?;
+            if let Some(record) = cache.get(&candidate.path)? {
+                if record.stamp == stamp
+                    && record.image.is_type(candidate.mime)
+                    && record.image.level.covers(level)
+                {
+                    continue;
+                }
+            } else {
+                unknown.push(Unknown { candidate, stamp });
+                continue;
+            }
+        }
+        candidates.push(candidate);
+    }
+
+    Ok((candidates, unknown))
+}
+
+fn hash_unknown(
+    unknown: Vec<Unknown>,
+    hash_jobs: NonZero<usize>,
+) -> Result<Vec<(Unknown, Result<String>)>> {
+    // Phase 2: hash the unknown files concurrently.
+    let mut hashed = Vec::with_capacity(unknown.len());
+    pool::run(
+        unknown,
+        hash_jobs,
+        |file| optimize::sha256_of(&file.candidate.path),
+        |file, sha256| {
+            hashed.push((file, sha256));
+            Ok(())
+        },
+    )?;
+    hashed.sort_by(|(a, _), (b, _)| a.candidate.path.cmp(&b.candidate.path));
+
+    Ok(hashed)
 }

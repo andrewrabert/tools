@@ -4,7 +4,7 @@
 // It is not intended for manual editing.
 
 #![cfg_attr(rustfmt, rustfmt::skip)]
-use crate::tools::surface_spec::syn_serde::*;
+use crate::tools::surface_spec::syn_serde::{Serialize, Deserialize, LitStr, Punctuated, GenericArgument, not, Ident, Expr, Type, AttrStyle, Meta, Vec, Stmt, GenericParam, TypeParamBound, Box, BinOp, Pat, ReturnType, Member, Lit, Arm, RangeLimits, UnOp, Field, String, Item, Visibility, StaticMutability, Generics, ForeignItem, ImplItem, ImplRestriction, TraitItem, UseTree, MacroDelimiter, TokenStream, PathArguments, CapturedParam, FnArg, TraitBoundModifier, Fields, WherePredicate};
 /// An adapter for [`struct@syn::Abi`].
 #[derive(Serialize, Deserialize)]
 pub struct Abi {
@@ -161,15 +161,11 @@ pub struct ExprClosure {
     #[serde(rename = "const")]
     #[serde(default, skip_serializing_if = "not")]
     pub(crate) constness: bool,
-    #[serde(rename = "static")]
-    #[serde(default, skip_serializing_if = "not")]
-    pub(crate) movability: bool,
     #[serde(rename = "async")]
     #[serde(default, skip_serializing_if = "not")]
     pub(crate) asyncness: bool,
-    #[serde(rename = "move")]
-    #[serde(default, skip_serializing_if = "not")]
-    pub(crate) capture: bool,
+    #[serde(flatten)]
+    pub(crate) capture: ClosureCapture,
     pub(crate) inputs: Punctuated<Pat>,
     #[serde(default)]
     pub(crate) output: ReturnType,
@@ -1241,4 +1237,14 @@ pub struct VisRestricted {
 #[serde(transparent)]
 pub struct WhereClause {
     pub(crate) predicates: Punctuated<WherePredicate>,
+}
+
+#[derive(Default, serde::Serialize, serde::Deserialize)]
+pub struct ClosureCapture {
+    #[serde(rename = "static")]
+    #[serde(default, skip_serializing_if = "not")]
+    pub(crate) movability: bool,
+    #[serde(rename = "move")]
+    #[serde(default, skip_serializing_if = "not")]
+    pub(crate) capture: bool,
 }

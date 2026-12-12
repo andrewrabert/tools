@@ -8,7 +8,7 @@ use std::{
     vec::Vec,
 };
 
-use super::*;
+use super::{RefInto, Span};
 
 ast_struct! {
     /// An adapter for [`struct@proc_macro2::TokenStream`].
@@ -20,7 +20,7 @@ ast_struct! {
 }
 
 impl TokenStream {
-    fn _new(inner: Vec<TokenTree>) -> Self {
+    fn from_parts(inner: Vec<TokenTree>) -> Self {
         Self { inner }
     }
 }
@@ -94,26 +94,25 @@ ast_struct! {
 }
 
 impl Literal {
-    fn _new(text: String) -> Self {
+    fn from_parts(text: String) -> Self {
         Self { text }
     }
 
     pub(crate) fn u8_suffixed(n: u8) -> Self {
-        Self::_new(format!(concat!("{}", stringify!(u8)), n))
+        Self::from_parts(format!(concat!("{}", stringify!(u8)), n))
     }
 
     pub(crate) fn string(t: &str) -> Self {
         let mut s = t.chars().flat_map(char::escape_default).collect::<String>();
         s.push('"');
         s.insert(0, '"');
-        Self::_new(s)
+        Self::from_parts(s)
     }
 
     pub(crate) fn character(t: char) -> Self {
-        Self::_new(format!("'{}'", t.escape_default().collect::<String>()))
+        Self::from_parts(format!("'{}'", t.escape_default().collect::<String>()))
     }
 
-    #[allow(clippy::match_overlapping_arm)]
     pub(crate) fn byte_string(bytes: &[u8]) -> Self {
         let mut escaped = "b\"".to_owned();
         for b in bytes {
@@ -131,7 +130,7 @@ impl Literal {
             }
         }
         escaped.push('"');
-        Self::_new(escaped)
+        Self::from_parts(escaped)
     }
 }
 
@@ -149,7 +148,7 @@ mod convert {
     syn_trait_impl!(proc_macro2::TokenStream);
     impl From<&proc_macro2::TokenStream> for TokenStream {
         fn from(other: &proc_macro2::TokenStream) -> Self {
-            Self::_new(
+            Self::from_parts(
                 other
                     .clone()
                     .into_iter()
@@ -172,7 +171,7 @@ mod convert {
     syn_trait_impl!(proc_macro2::TokenTree);
     impl From<&proc_macro2::TokenTree> for TokenTree {
         fn from(other: &proc_macro2::TokenTree) -> Self {
-            use super::TokenTree::*;
+            use super::TokenTree::{Group, Ident, Literal, Punct};
             match other {
                 proc_macro2::TokenTree::Group(t) => Group(t.into()),
                 proc_macro2::TokenTree::Ident(t) => Ident(t.into()),
@@ -183,7 +182,7 @@ mod convert {
     }
     impl From<&TokenTree> for proc_macro2::TokenTree {
         fn from(other: &TokenTree) -> Self {
-            use proc_macro2::TokenTree::*;
+            use proc_macro2::TokenTree::{Group, Ident, Literal, Punct};
             match other {
                 TokenTree::Group(t) => Group(t.into()),
                 TokenTree::Ident(t) => Ident(t.into()),
@@ -213,7 +212,7 @@ mod convert {
     syn_trait_impl!(proc_macro2::Delimiter);
     impl From<&proc_macro2::Delimiter> for Delimiter {
         fn from(other: &proc_macro2::Delimiter) -> Self {
-            use super::Delimiter::*;
+            use super::Delimiter::{Brace, Bracket, None, Parenthesis};
             match other {
                 proc_macro2::Delimiter::Parenthesis => Parenthesis,
                 proc_macro2::Delimiter::Brace => Brace,
@@ -224,7 +223,7 @@ mod convert {
     }
     impl From<&Delimiter> for proc_macro2::Delimiter {
         fn from(other: &Delimiter) -> Self {
-            use proc_macro2::Delimiter::*;
+            use proc_macro2::Delimiter::{Brace, Bracket, None, Parenthesis};
             match other {
                 Delimiter::Parenthesis => Parenthesis,
                 Delimiter::Brace => Brace,
@@ -274,7 +273,7 @@ mod convert {
     syn_trait_impl!(proc_macro2::Spacing);
     impl From<&proc_macro2::Spacing> for Spacing {
         fn from(other: &proc_macro2::Spacing) -> Self {
-            use super::Spacing::*;
+            use super::Spacing::{Alone, Joint};
             match other {
                 proc_macro2::Spacing::Alone => Alone,
                 proc_macro2::Spacing::Joint => Joint,
@@ -283,7 +282,7 @@ mod convert {
     }
     impl From<&Spacing> for proc_macro2::Spacing {
         fn from(other: &Spacing) -> Self {
-            use proc_macro2::Spacing::*;
+            use proc_macro2::Spacing::{Alone, Joint};
             match other {
                 Spacing::Alone => Alone,
                 Spacing::Joint => Joint,
@@ -302,7 +301,7 @@ mod convert {
     }
     impl From<&Literal> for proc_macro2::Literal {
         fn from(other: &Literal) -> Self {
-            use proc_macro2::*;
+            use proc_macro2::{TokenStream, TokenTree};
             let stream = other.text.parse::<TokenStream>().unwrap();
             match stream.into_iter().next().unwrap() {
                 TokenTree::Literal(l) => l,

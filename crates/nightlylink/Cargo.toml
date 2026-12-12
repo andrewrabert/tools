@@ -3,6 +3,9 @@ name = "bertbox-nightlylink"
 version.workspace = true
 edition.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 bertbox-http = { workspace = true }
 reqwest = { workspace = true }

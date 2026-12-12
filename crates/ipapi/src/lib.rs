@@ -20,6 +20,12 @@ pub struct Api {
 
 impl Api {
     /// A client for the public ip-api.com endpoint.
+    ///
+    /// # Errors
+    /// Returns an error if TLS roots cannot be loaded or the HTTP client cannot be built.
+    ///
+    /// # Panics
+    /// Panics if a built-in endpoint is not a valid URL.
     pub fn new() -> Result<Self, Error> {
         let endpoint = Url::parse(ENDPOINT).expect("the endpoint is a valid url");
         let base = BaseUrl::new(endpoint, &[])?;
@@ -30,6 +36,9 @@ impl Api {
     }
 
     /// The geolocation of an IP address or domain, as the service reports it.
+    ///
+    /// # Errors
+    /// Returns an error if the request fails or the service returns an unsuccessful status or invalid response.
     pub fn lookup(&self, address: &str) -> Result<Value, Error> {
         let request = self.client.get(self.base.join([address]));
         let reply = bertbox_http::fetch(&self.client, request)?.into_success()?;

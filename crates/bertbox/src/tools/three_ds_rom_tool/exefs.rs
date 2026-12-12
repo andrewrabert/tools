@@ -1,4 +1,4 @@
-//! The ExeFS header's file table.
+//! The `ExeFS` header's file table.
 use crate::tools::three_ds_rom_tool::le;
 
 pub const HEADER_LEN: u64 = 0x200;

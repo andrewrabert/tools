@@ -14,7 +14,7 @@ const TOPIC: &str = "lmk";
 
 impl Tool for Lmk {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -24,7 +24,7 @@ impl Tool for Lmk {
     }
 }
 
-fn run(args: Lmk) -> Result<()> {
+fn run(args: &Lmk) -> Result<()> {
     let topic: Topic = TOPIC.parse()?;
     if args.command.is_empty() {
         return fanpipe::publish(&topic, Message::resolve(None));

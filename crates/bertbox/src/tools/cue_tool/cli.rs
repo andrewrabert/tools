@@ -218,12 +218,10 @@ pub struct TrackExtract {
                 bytes at offset 24"
     )]
     pub psx: bool,
-    #[arg(long, help = "write audio tracks as WAV instead of headerless CDR")]
-    pub wav: bool,
-    #[arg(long, help = "swap the byte order of audio samples")]
-    pub swap_audio: bool,
     #[arg(short, long, help = "overwrite track files that exist")]
     pub force: bool,
+    #[command(flatten)]
+    pub audio: AudioOptions,
 }
 
 #[derive(ClapArgs)]
@@ -248,4 +246,12 @@ pub struct FlacSplit {
         help = "what becomes of the gap from the INDEX 00 of a track to its INDEX 01"
     )]
     pub gaps: Gaps,
+}
+
+#[derive(clap::Args, Debug)]
+pub struct AudioOptions {
+    #[arg(long, help = "write audio tracks as WAV instead of headerless CDR")]
+    pub wav: bool,
+    #[arg(long, help = "swap the byte order of audio samples")]
+    pub swap_audio: bool,
 }

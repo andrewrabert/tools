@@ -48,8 +48,7 @@ pub fn temp_beside(dest: &Path) -> Result<TempPath> {
         .unwrap_or(Path::new("."));
     let suffix = dest
         .extension()
-        .map(|extension| format!(".{}", extension.to_string_lossy()))
-        .unwrap_or_default();
+        .map_or_default(|extension| format!(".{}", extension.to_string_lossy()));
     Ok(Builder::new()
         .prefix(".bertbox-ffmpeg")
         .suffix(&suffix)

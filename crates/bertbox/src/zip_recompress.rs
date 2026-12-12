@@ -81,7 +81,7 @@ pub fn recompress_bytes(input: &[u8], workers: NonZeroUsize) -> Result<Vec<u8>> 
         },
     )?;
     let compressed: Vec<Compressed> = compressed.into_iter().flatten().collect();
-    Ok(write(&archive.entries, &compressed))
+    write(&archive.entries, &compressed)
 }
 
 /// The fields of a central directory record that survive recompression.
@@ -304,11 +304,11 @@ fn libdeflate(input: &[u8]) -> Option<Vec<u8>> {
     Some(output)
 }
 
-fn write(entries: &[Entry], compressed: &[Compressed]) -> Vec<u8> {
+fn write(entries: &[Entry], compressed: &[Compressed]) -> Result<Vec<u8>> {
     let mut out = Vec::new();
     let mut local_offsets = Vec::with_capacity(entries.len());
     for (entry, compressed) in entries.iter().zip(compressed) {
-        local_offsets.push(out.len() as u32);
+        local_offsets.push(u32::try_from(out.len()).context("ZIP field exceeds its size limit")?);
         write_u32(&mut out, LOCAL_SIGNATURE);
         out.push(compressed.version_needed);
         out.push(entry.os_needed_to_extract);
@@ -317,14 +317,20 @@ fn write(entries: &[Entry], compressed: &[Compressed]) -> Vec<u8> {
         write_u16(&mut out, entry.time);
         write_u16(&mut out, entry.date);
         write_u32(&mut out, entry.crc32);
-        write_u32(&mut out, compressed.data.len() as u32);
+        write_u32(
+            &mut out,
+            u32::try_from(compressed.data.len()).context("ZIP field exceeds its size limit")?,
+        );
         write_u32(&mut out, entry.uncompressed_size);
-        write_u16(&mut out, entry.name.len() as u16);
+        write_u16(
+            &mut out,
+            u16::try_from(entry.name.len()).context("ZIP field exceeds its size limit")?,
+        );
         write_u16(&mut out, 0);
         out.extend_from_slice(entry.name);
         out.extend_from_slice(&compressed.data);
     }
-    let central_offset = out.len() as u32;
+    let central_offset = u32::try_from(out.len()).context("ZIP field exceeds its size limit")?;
     for ((entry, compressed), local_offset) in entries.iter().zip(compressed).zip(local_offsets) {
         write_u32(&mut out, CENTRAL_SIGNATURE);
         write_u16(&mut out, entry.version_made_by);
@@ -335,9 +341,15 @@ fn write(entries: &[Entry], compressed: &[Compressed]) -> Vec<u8> {
         write_u16(&mut out, entry.time);
         write_u16(&mut out, entry.date);
         write_u32(&mut out, entry.crc32);
-        write_u32(&mut out, compressed.data.len() as u32);
+        write_u32(
+            &mut out,
+            u32::try_from(compressed.data.len()).context("ZIP field exceeds its size limit")?,
+        );
         write_u32(&mut out, entry.uncompressed_size);
-        write_u16(&mut out, entry.name.len() as u16);
+        write_u16(
+            &mut out,
+            u16::try_from(entry.name.len()).context("ZIP field exceeds its size limit")?,
+        );
         write_u16(&mut out, 0);
         write_u16(&mut out, 0);
         write_u16(&mut out, UNIQUE_DISK);
@@ -346,16 +358,23 @@ fn write(entries: &[Entry], compressed: &[Compressed]) -> Vec<u8> {
         write_u32(&mut out, local_offset);
         out.extend_from_slice(entry.name);
     }
-    let central_size = out.len() as u32 - central_offset;
+    let central_size =
+        u32::try_from(out.len()).context("ZIP field exceeds its size limit")? - central_offset;
     write_u32(&mut out, END_SIGNATURE);
     write_u16(&mut out, UNIQUE_DISK);
     write_u16(&mut out, UNIQUE_DISK);
-    write_u16(&mut out, entries.len() as u16);
-    write_u16(&mut out, entries.len() as u16);
+    write_u16(
+        &mut out,
+        u16::try_from(entries.len()).context("ZIP field exceeds its size limit")?,
+    );
+    write_u16(
+        &mut out,
+        u16::try_from(entries.len()).context("ZIP field exceeds its size limit")?,
+    );
     write_u32(&mut out, central_size);
     write_u32(&mut out, central_offset);
     write_u16(&mut out, 0);
-    out
+    Ok(out)
 }
 
 /// Offset of the end of central directory record, searched backwards past any comment.
@@ -461,7 +480,7 @@ mod tests {
             assert_eq!(data, after_data);
         }
         let reopened = ZipArchive::new(Cursor::new(&output)).unwrap();
-        assert!(reopened.comment().is_empty());
+        assert_eq!(reopened.comment(), b"");
         let text = ZipArchive::new(Cursor::new(&output))
             .unwrap()
             .by_name("text.txt")

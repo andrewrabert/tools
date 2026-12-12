@@ -18,7 +18,7 @@ const ENDPOINT_TIMEOUT: Duration = Duration::from_secs(10);
 const SERVER_GRACE: Duration = Duration::from_secs(5);
 const SERVER_POLL: Duration = Duration::from_millis(50);
 /// The working directory of the server, so no `.notedenv` at or above the invocation directory
-/// is read and the root comes from the wrapper's own NOTED_DIR or noted.env.
+/// is read and the root comes from the wrapper's own `NOTED_DIR` or noted.env.
 const SERVER_CWD: &str = "/";
 
 /// The `unix://<path>` URL the server announced.
@@ -54,7 +54,7 @@ pub struct NotesServer {
 }
 
 impl NotesServer {
-    /// Starts the server in its own session with the wrapper's environment minus NOTED_URL, and
+    /// Starts the server in its own session with the wrapper's environment minus `NOTED_URL`, and
     /// waits for the endpoint it announces on stdout. Where the platform can arrange it, the
     /// server dies with the wrapper.
     pub fn start(scope: &str) -> Result<NotesServer> {
@@ -113,7 +113,7 @@ fn detach(parent: u32) -> io::Result<()> {
             0,
             0,
         );
-        if libc::getppid() as u32 != parent {
+        if libc::getppid().cast_unsigned() != parent {
             libc::_exit(1);
         }
     }
@@ -122,7 +122,7 @@ fn detach(parent: u32) -> io::Result<()> {
     Ok(())
 }
 
-/// The first line of `stdout`, within ENDPOINT_TIMEOUT. A timeout, an EOF, and a line that is
+/// The first line of `stdout`, within `ENDPOINT_TIMEOUT`. A timeout, an EOF, and a line that is
 /// not `unix://<path>` are rejected.
 fn read_endpoint(stdout: ChildStdout) -> Result<(ChildStdout, Endpoint)> {
     let (sender, receiver) = mpsc::channel();
@@ -158,7 +158,7 @@ fn first_line(reader: &mut impl Read) -> Result<Vec<u8>> {
     }
 }
 
-/// SIGTERM, then SIGKILL SERVER_GRACE later; returns once the child is reaped.
+/// SIGTERM, then SIGKILL `SERVER_GRACE` later; returns once the child is reaped.
 fn terminate(child: &mut Child) {
     if !matches!(child.try_wait(), Ok(None)) {
         return;

@@ -61,141 +61,127 @@ pub struct Invocation {
     records: RecordSwitches,
 }
 
-/// One switch for each row of `RECORDS`, and the one that picks among them.
-#[derive(Args, Debug)]
-#[group(multiple = false)]
-#[command(next_help_heading = "Boot records")]
+/// A single selected boot record, parsed from the mutually exclusive legacy switches.
+#[derive(Debug)]
 struct RecordSwitches {
-    /// Write a FAT12 floppy boot record to device
-    #[arg(short = '1', long)]
-    fat12: bool,
-    /// Write a FAT32 partition NT5.0 boot record to device
-    #[arg(short = '2', long)]
-    fat32nt5: bool,
-    /// Write a FAT32 partition NT6.0 boot record to device
-    #[arg(short = '8', long)]
-    fat32nt6: bool,
-    /// Write a EXFAT partition NT6.0 boot record to device
-    #[arg(short = 'x', long)]
-    exfatnt6: bool,
-    /// Write a FAT32 partition PE boot record to device
-    #[arg(short = 'e', long)]
-    fat32pe: bool,
-    /// Write a FAT32 partition DOS boot record to device
-    #[arg(short = '3', long)]
-    fat32: bool,
-    /// Write a FAT32 partition FreeDOS boot record to device
-    #[arg(short = '4', long)]
-    fat32free: bool,
-    /// Write a FAT16 partition FreeDOS boot record to device
-    #[arg(short = '5', long)]
-    fat16free: bool,
-    /// Write a FAT16 partition DOS boot record to device
-    #[arg(short = '6', long)]
-    fat16: bool,
-    /// Write a NTFS partition Windows 7 boot record to device
-    #[arg(short = 'n', long)]
-    ntfs: bool,
-    /// Write a FAT16 partition ReactOS boot record to device
-    #[arg(short = 'o', long)]
-    fat16ros: bool,
-    /// Write a FAT32 partition ReactOS boot record to device
-    #[arg(short = 'c', long)]
-    fat32ros: bool,
-    /// Write a FAT32 partition KolibriOS boot record to device
-    #[arg(short = 'q', long)]
-    fat32kos: bool,
-    /// Write a Windows 7 MBR to device
-    #[arg(short = '7', long)]
-    mbr7: bool,
-    /// Write a Windows Vista MBR to device
-    #[arg(short = 'i', long)]
-    mbrvista: bool,
-    /// Write a Windows 2000/XP/2003 MBR to device
-    #[arg(short = 'm', long)]
-    mbr: bool,
-    /// Write a Windows 95B/98/98SE/ME MBR to device
-    #[arg(short = '9', long)]
-    mbr95b: bool,
-    /// Write a DOS/Windows NT MBR to device
-    #[arg(short = 'd', long)]
-    mbrdos: bool,
-    /// Write a Syslinux MBR to device
-    #[arg(short = 's', long)]
-    mbrsyslinux: bool,
-    /// Write a Syslinux GPT MBR to device
-    #[arg(short = 't', long)]
-    mbrgptsyslinux: bool,
-    /// Write a ReactOS MBR to device
-    #[arg(short = 'a', long)]
-    mbrreactos: bool,
-    /// Write a KolibriOS MBR to device
-    #[arg(short = 'k', long)]
-    mbrkolibrios: bool,
-    /// Write a Rufus MBR to device
-    #[arg(short = 'r', long)]
-    mbrrufus: bool,
-    /// Write a Grub4Dos MBR to device
-    #[arg(short = 'g', long)]
-    mbrgrub4dos: bool,
-    /// Write a Grub 2 MBR to device
-    #[arg(short = 'b', long)]
-    mbrgrub2: bool,
-    /// Write an empty (zeroed) MBR to device
-    #[arg(short = 'z', long)]
-    mbrzero: bool,
-    /// Write automatically selected boot record to device
-    #[arg(short = 'w', long)]
-    write: bool,
+    selected: Option<Selection>,
 }
 
-impl RecordSwitches {
-    fn selection(&self) -> Option<Selection> {
-        if self.write {
-            return Some(Selection::Auto);
+impl Args for RecordSwitches {
+    fn augment_args(mut command: clap::Command) -> clap::Command {
+        let switches = [
+            ("fat12", "Write a FAT12 floppy boot record to device"),
+            (
+                "fat32nt5",
+                "Write a FAT32 partition NT5.0 boot record to device",
+            ),
+            (
+                "fat32nt6",
+                "Write a FAT32 partition NT6.0 boot record to device",
+            ),
+            (
+                "exfatnt6",
+                "Write a EXFAT partition NT6.0 boot record to device",
+            ),
+            (
+                "fat32pe",
+                "Write a FAT32 partition PE boot record to device",
+            ),
+            ("fat32", "Write a FAT32 partition DOS boot record to device"),
+            (
+                "fat32free",
+                "Write a FAT32 partition FreeDOS boot record to device",
+            ),
+            (
+                "fat16free",
+                "Write a FAT16 partition FreeDOS boot record to device",
+            ),
+            ("fat16", "Write a FAT16 partition DOS boot record to device"),
+            (
+                "ntfs",
+                "Write a NTFS partition Windows 7 boot record to device",
+            ),
+            (
+                "fat16ros",
+                "Write a FAT16 partition ReactOS boot record to device",
+            ),
+            (
+                "fat32ros",
+                "Write a FAT32 partition ReactOS boot record to device",
+            ),
+            (
+                "fat32kos",
+                "Write a FAT32 partition KolibriOS boot record to device",
+            ),
+            ("mbr7", "Write a Windows 7 MBR to device"),
+            ("mbrvista", "Write a Windows Vista MBR to device"),
+            ("mbr", "Write a Windows 2000/XP/2003 MBR to device"),
+            ("mbr95b", "Write a Windows 95B/98/98SE/ME MBR to device"),
+            ("mbrdos", "Write a DOS/Windows NT MBR to device"),
+            ("mbrsyslinux", "Write a Syslinux MBR to device"),
+            ("mbrgptsyslinux", "Write a Syslinux GPT MBR to device"),
+            ("mbrreactos", "Write a ReactOS MBR to device"),
+            ("mbrkolibrios", "Write a KolibriOS MBR to device"),
+            ("mbrrufus", "Write a Rufus MBR to device"),
+            ("mbrgrub4dos", "Write a Grub4Dos MBR to device"),
+            ("mbrgrub2", "Write a Grub 2 MBR to device"),
+            ("mbrzero", "Write an empty (zeroed) MBR to device"),
+        ];
+        for (name, help) in switches {
+            let record = RECORDS
+                .iter()
+                .find(|record| record.long == name)
+                .expect("known boot record");
+            command = command.arg(
+                clap::Arg::new(name)
+                    .long(name)
+                    .short(record.short)
+                    .action(clap::ArgAction::SetTrue)
+                    .help(help)
+                    .help_heading("Boot records")
+                    .group("RecordSwitches"),
+            );
         }
-        RECORDS
-            .iter()
-            .map(|record| record.kind)
-            .find(|&kind| self.given(kind))
-            .map(Selection::Record)
+        command
+            .arg(
+                clap::Arg::new("write")
+                    .long("write")
+                    .short('w')
+                    .action(clap::ArgAction::SetTrue)
+                    .help("Write automatically selected boot record to device")
+                    .help_heading("Boot records")
+                    .group("RecordSwitches"),
+            )
+            .group(clap::ArgGroup::new("RecordSwitches").multiple(false))
     }
 
-    fn given(&self, kind: Kind) -> bool {
-        match kind {
-            Kind::Fat12 => self.fat12,
-            Kind::Fat32Nt5 => self.fat32nt5,
-            Kind::Fat32Nt6 => self.fat32nt6,
-            Kind::ExfatNt6 => self.exfatnt6,
-            Kind::Fat32Pe => self.fat32pe,
-            Kind::Fat32 => self.fat32,
-            Kind::Fat32Fd => self.fat32free,
-            Kind::Fat16Fd => self.fat16free,
-            Kind::Fat16 => self.fat16,
-            Kind::Ntfs => self.ntfs,
-            Kind::Fat16Ros => self.fat16ros,
-            Kind::Fat32Ros => self.fat32ros,
-            Kind::Fat32Kos => self.fat32kos,
-            Kind::MbrWin7 => self.mbr7,
-            Kind::MbrVista => self.mbrvista,
-            Kind::Mbr2000 => self.mbr,
-            Kind::Mbr95b => self.mbr95b,
-            Kind::MbrDos => self.mbrdos,
-            Kind::MbrSyslinux => self.mbrsyslinux,
-            Kind::MbrGptSyslinux => self.mbrgptsyslinux,
-            Kind::MbrReactos => self.mbrreactos,
-            Kind::MbrKolibrios => self.mbrkolibrios,
-            Kind::MbrRufus => self.mbrrufus,
-            Kind::MbrGrub4dos => self.mbrgrub4dos,
-            Kind::MbrGrub2 => self.mbrgrub2,
-            Kind::MbrZero => self.mbrzero,
-        }
+    fn augment_args_for_update(command: clap::Command) -> clap::Command {
+        Self::augment_args(command)
+    }
+}
+
+impl clap::FromArgMatches for RecordSwitches {
+    fn from_arg_matches(matches: &clap::ArgMatches) -> Result<Self, clap::Error> {
+        let selected = if matches.get_flag("write") {
+            Some(Selection::Auto)
+        } else {
+            RECORDS
+                .iter()
+                .find(|record| matches.get_flag(record.long))
+                .map(|record| Selection::Record(record.kind))
+        };
+        Ok(Self { selected })
+    }
+
+    fn update_from_arg_matches(&mut self, matches: &clap::ArgMatches) -> Result<(), clap::Error> {
+        *self = Self::from_arg_matches(matches)?;
+        Ok(())
     }
 }
 
 impl Invocation {
     pub fn selection(&self) -> Option<Selection> {
-        self.records.selection()
+        self.records.selected
     }
 
     pub fn writes(&self) -> bool {

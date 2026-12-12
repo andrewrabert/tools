@@ -24,7 +24,7 @@ pub struct Attach {
 
 impl Tool for Attach {
     fn run(self) -> ExitCode {
-        run(self).unwrap_or_else(|error| {
+        run(&self).unwrap_or_else(|error| {
             eprintln!("Error: {error:?}");
             ExitCode::FAILURE
         })
@@ -42,9 +42,8 @@ impl FirstSession {
         let output = tmux::command(["list-sessions"])
             .stderr(Stdio::null())
             .output();
-        let listing = output
-            .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
-            .unwrap_or_default();
+        let listing =
+            output.map_or_default(|output| String::from_utf8_lossy(&output.stdout).into_owned());
         match listing.lines().next() {
             None | Some("") => FirstSession::Missing,
             Some(line) if line.ends_with("(attached)") => FirstSession::Attached,
@@ -53,7 +52,7 @@ impl FirstSession {
     }
 }
 
-fn run(args: Attach) -> Result<ExitCode> {
+fn run(args: &Attach) -> Result<ExitCode> {
     let home = dirs::home()?;
     env::set_current_dir(&home).with_context(|| format!("entering {}", home.display()))?;
 

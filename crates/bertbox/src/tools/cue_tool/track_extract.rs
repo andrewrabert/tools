@@ -39,11 +39,10 @@ fn tracks(args: &TrackExtract) -> Result<Vec<PathBuf>> {
         &bin,
         &args.cuefile,
         &basename,
-        &Options {
-            raw: args.raw,
-            psx: args.psx,
-            wav: args.wav,
-            swap_audio: args.swap_audio,
+        Options {
+            mode2: crate::cue::extract::Mode2::from_flags(args.raw, args.psx),
+            wav: args.audio.wav,
+            swap_audio: args.audio.swap_audio,
             force: args.force,
         },
     )
@@ -87,8 +86,10 @@ mod tests {
             name: None,
             raw: false,
             psx: false,
-            wav: false,
-            swap_audio: false,
+            audio: crate::tools::cue_tool::cli::AudioOptions {
+                wav: false,
+                swap_audio: false,
+            },
             force: false,
         }
     }

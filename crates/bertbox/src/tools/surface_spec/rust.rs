@@ -88,7 +88,7 @@ impl FileSurface {
         silence_syn_serde_panics();
         let mut collector = Collector::default();
         collector.within(test_only(&file.attrs), |collector| {
-            collector.visit_file(&file)
+            collector.visit_file(&file);
         });
         if let Some(unmodeled) = collector.unmodeled {
             bail!(
@@ -166,10 +166,10 @@ impl FileSurface {
                 (Syntax::ForeignItemFn { foreign_mod, .. }, Some(Group::Extern(block, fns)))
                     if block.id == foreign_mod.id =>
                 {
-                    fns.push(node)
+                    fns.push(node);
                 }
                 (Syntax::ForeignItemFn { foreign_mod, .. }, _) => {
-                    groups.push(Group::Extern(foreign_mod, vec![node]))
+                    groups.push(Group::Extern(foreign_mod, vec![node]));
                 }
                 (
                     Syntax::ItemFn { .. }
@@ -243,28 +243,11 @@ impl FileSurface {
             Syntax::ItemEnum { syntax } => {
                 let mut syntax = syn::ItemEnum::from_adapter(syntax);
                 mark(&mut syntax.attrs, node);
-                syntax
-                    .variants
-                    .extend(self.children(node.id).filter(held).filter_map(|child| {
-                        match &child.syntax {
-                            Syntax::Variant { syntax } => {
-                                let mut variant = syn::Variant::from_adapter(syntax);
-                                mark(&mut variant.attrs, child);
-                                Some(variant)
-                            }
-                            // Children outside the enum's own variants render on their own.
-                            Syntax::ItemFn { .. }
-                            | Syntax::ImplItemFn { .. }
-                            | Syntax::TraitItemFn { .. }
-                            | Syntax::ForeignItemFn { .. }
-                            | Syntax::Field { .. }
-                            | Syntax::ItemStruct { .. }
-                            | Syntax::ItemEnum { .. }
-                            | Syntax::ItemTrait { .. }
-                            | Syntax::InherentImpl { .. }
-                            | Syntax::TraitImpl { .. } => None,
-                        }
-                    }));
+                syntax.variants.extend(
+                    self.children(node.id)
+                        .filter(held)
+                        .filter_map(declared_variant),
+                );
                 Item::Enum(syntax)
             }
             Syntax::ItemTrait { syntax } => {
@@ -278,7 +261,7 @@ impl FileSurface {
                                 let mut method = syn::TraitItemFn::from_adapter(syntax);
                                 mark(&mut method.attrs, child);
                                 method.default = None;
-                                method.semi_token = Some(Default::default());
+                                method.semi_token = Some(syn::token::Semi::default());
                                 Some(TraitItem::Fn(method))
                             }
                             // Children outside the trait's own items render on their own.
@@ -475,7 +458,7 @@ impl FileSurface {
             } => {
                 let mut item = syn::ForeignItemFn::from_adapter(syntax);
                 let name = rename(prefix, &mut item.sig.ident);
-                item.sig.safety = syn::Safety::Unsafe(Default::default());
+                item.sig.safety = syn::Safety::Unsafe(syn::token::Unsafe::default());
                 item.sig.abi = Some(syn::Abi::from_adapter(&foreign_mod.abi));
                 let line = list_line(stub(&item.attrs, &item.vis, &item.sig), &name);
                 (name, vec![line])
@@ -484,22 +467,12 @@ impl FileSurface {
                 let mut item = syn::ItemStruct::from_adapter(syntax);
                 let name = rename(prefix, &mut item.ident);
                 item.fields = syn::Fields::Unit;
-                item.semi_token = Some(Default::default());
+                item.semi_token = Some(syn::token::Semi::default());
                 let line = header(&unparse(Item::Struct(item))).replace(NAME, &name);
                 (name, vec![line])
             }
             Syntax::Field { syntax } => {
-                let mut field = syn::Field::from_adapter(syntax);
-                let own = match &field.ident {
-                    Some(ident) => ident.to_string(),
-                    None => self.field_index(node).to_string(),
-                };
-                let name = join(prefix, &own);
-                field.ident = Some(name_placeholder());
-                field.colon_token = Some(Default::default());
-                let wrapper: syn::ItemStruct = syn::parse_quote! { struct Wrapper { #field } };
-                let line = member(&unparse(Item::Struct(wrapper))).replace(NAME, &name);
-                (name, vec![line])
+                self.list_field(node, syn::Field::from_adapter(syntax), prefix)
             }
             Syntax::ItemEnum { syntax } => {
                 let mut item = syn::ItemEnum::from_adapter(syntax);
@@ -519,16 +492,11 @@ impl FileSurface {
                 let name = rename(prefix, &mut item.ident);
                 let associated = std::mem::take(&mut item.items);
                 let mut lines = vec![header(&unparse(Item::Trait(item))).replace(NAME, &name)];
-                lines.extend(associated.into_iter().map(|mut associated| {
-                    let own = match &mut associated {
-                        TraitItem::Const(constant) => Some(rename(&name, &mut constant.ident)),
-                        TraitItem::Type(alias) => Some(rename(&name, &mut alias.ident)),
-                        _ => None,
-                    };
-                    let wrapper: syn::ItemTrait =
-                        syn::parse_quote! { trait Wrapper { #associated } };
-                    associated_line(&name, own, Item::Trait(wrapper))
-                }));
+                lines.extend(
+                    associated
+                        .into_iter()
+                        .map(|associated| trait_associated_line(&name, associated)),
+                );
                 (name, lines)
             }
             Syntax::InherentImpl { syntax } | Syntax::TraitImpl { syntax } => {
@@ -537,31 +505,42 @@ impl FileSurface {
                 let associated = std::mem::take(&mut item.items);
                 let mut lines = vec![header(&unparse(Item::Impl(item)))];
                 if matches!(node.syntax, Syntax::InherentImpl { .. }) {
-                    lines.extend(associated.into_iter().map(|mut associated| {
-                        let own = match &mut associated {
-                            ImplItem::Const(constant) => Some(rename(&name, &mut constant.ident)),
-                            ImplItem::Type(alias) => Some(rename(&name, &mut alias.ident)),
-                            _ => None,
-                        };
-                        let wrapper: syn::ItemImpl =
-                            syn::parse_quote! { impl Wrapper { #associated } };
-                        associated_line(&name, own, Item::Impl(wrapper))
-                    }));
+                    lines.extend(
+                        associated
+                            .into_iter()
+                            .map(|associated| impl_associated_line(&name, associated)),
+                    );
                 }
                 (name, lines)
             }
         }
     }
 
+    fn list_field(
+        &self,
+        node: &Node,
+        mut field: syn::Field,
+        prefix: &str,
+    ) -> (String, Vec<String>) {
+        let own = match &field.ident {
+            Some(ident) => ident.to_string(),
+            None => self.field_index(node).to_string(),
+        };
+        let name = join(prefix, &own);
+        field.ident = Some(name_placeholder());
+        field.colon_token = Some(syn::token::Colon::default());
+        let wrapper: syn::ItemStruct = syn::parse_quote! { struct Wrapper { #field } };
+        let line = member(&unparse(Item::Struct(wrapper))).replace(NAME, &name);
+        (name, vec![line])
+    }
+
     fn field_index(&self, node: &Node) -> usize {
-        node.parent
-            .map(|parent| {
-                self.children(parent)
-                    .filter(|child| matches!(child.syntax, Syntax::Field { .. }))
-                    .position(|child| child.id == node.id)
-                    .expect("a field is among its struct's fields")
-            })
-            .unwrap_or_default()
+        node.parent.map_or_default(|parent| {
+            self.children(parent)
+                .filter(|child| matches!(child.syntax, Syntax::Field { .. }))
+                .position(|child| child.id == node.id)
+                .expect("a field is among its struct's fields")
+        })
     }
 }
 
@@ -785,7 +764,7 @@ impl ForeignMod {
             attrs: Vec::new(),
             unsafety: self.unsafety.then(Default::default),
             abi: syn::Abi::from_adapter(&self.abi),
-            brace_token: Default::default(),
+            brace_token: syn::token::Brace::default(),
             items,
         }))
     }
@@ -994,7 +973,7 @@ impl Collector {
             syntax: pruned(node, Prune::visit_impl_item_fn_mut),
         };
         self.capture(span, pruned, |collector| {
-            visit::visit_impl_item_fn(collector, node)
+            visit::visit_impl_item_fn(collector, node);
         });
     }
 
@@ -1017,7 +996,7 @@ impl Collector {
             syntax: pruned(node, Prune::visit_foreign_item_fn_mut),
         };
         self.capture(node.span(), pruned, |collector| {
-            visit::visit_foreign_item_fn(collector, node)
+            visit::visit_foreign_item_fn(collector, node);
         });
     }
 }
@@ -1042,7 +1021,7 @@ impl<'ast> Visit<'ast> for Collector {
             | Item::Type(_)
             | Item::Union(_)
             | Item::Use(_) => collector.guarded(Slot::Item, node.span(), |collector| {
-                visit::visit_item(collector, node)
+                visit::visit_item(collector, node);
             }),
             _ => collector.unmodeled(Slot::Item, node.span()),
         });
@@ -1052,12 +1031,12 @@ impl<'ast> Visit<'ast> for Collector {
         self.within(test_impl_item(node), |collector| match node {
             ImplItem::Const(_) | ImplItem::Fn(_) | ImplItem::Type(_) | ImplItem::Macro(_) => {
                 collector.guarded(Slot::ImplItem, node.span(), |collector| {
-                    visit::visit_impl_item(collector, node)
-                })
+                    visit::visit_impl_item(collector, node);
+                });
             }
             ImplItem::Verbatim(tokens) => match bodiless_fn(tokens) {
                 Some(method) => collector.guarded(Slot::ImplItem, node.span(), |collector| {
-                    collector.capture_impl_item_fn(node.span(), &method)
+                    collector.capture_impl_item_fn(node.span(), &method);
                 }),
                 None => collector.unmodeled(Slot::ImplItem, node.span()),
             },
@@ -1069,8 +1048,8 @@ impl<'ast> Visit<'ast> for Collector {
         self.within(test_trait_item(node), |collector| match node {
             TraitItem::Const(_) | TraitItem::Fn(_) | TraitItem::Type(_) | TraitItem::Macro(_) => {
                 collector.guarded(Slot::TraitItem, node.span(), |collector| {
-                    visit::visit_trait_item(collector, node)
-                })
+                    visit::visit_trait_item(collector, node);
+                });
             }
             _ => collector.unmodeled(Slot::TraitItem, node.span()),
         });
@@ -1090,12 +1069,12 @@ impl<'ast> Visit<'ast> for Collector {
             match item {
                 ForeignItem::Fn(fn_item) => self.within(test_only(&fn_item.attrs), |collector| {
                     collector.guarded(Slot::ForeignItem, item.span(), |collector| {
-                        collector.capture_foreign_fn(ForeignMod::new(id, node), fn_item)
-                    })
+                        collector.capture_foreign_fn(ForeignMod::new(id, node), fn_item);
+                    });
                 }),
                 ForeignItem::Static(_) | ForeignItem::Type(_) | ForeignItem::Macro(_) => self
                     .guarded(Slot::ForeignItem, item.span(), |collector| {
-                        visit::visit_foreign_item(collector, item)
+                        visit::visit_foreign_item(collector, item);
                     }),
                 _ => self.unmodeled(Slot::ForeignItem, item.span()),
             }
@@ -1107,7 +1086,7 @@ impl<'ast> Visit<'ast> for Collector {
             syntax: pruned(node, Prune::visit_item_fn_mut),
         };
         self.capture(node.span(), pruned, |collector| {
-            visit::visit_item_fn(collector, node)
+            visit::visit_item_fn(collector, node);
         });
     }
 
@@ -1120,7 +1099,7 @@ impl<'ast> Visit<'ast> for Collector {
             syntax: pruned(node, Prune::visit_trait_item_fn_mut),
         };
         self.capture(node.span(), pruned, |collector| {
-            visit::visit_trait_item_fn(collector, node)
+            visit::visit_trait_item_fn(collector, node);
         });
     }
 
@@ -1129,7 +1108,7 @@ impl<'ast> Visit<'ast> for Collector {
             syntax: pruned(node, Prune::visit_item_struct_mut),
         };
         self.capture(node.span(), pruned, |collector| {
-            visit::visit_item_struct(collector, node)
+            visit::visit_item_struct(collector, node);
         });
     }
 
@@ -1138,7 +1117,7 @@ impl<'ast> Visit<'ast> for Collector {
             syntax: pruned(node, Prune::visit_item_enum_mut),
         };
         self.capture(node.span(), pruned, |collector| {
-            visit::visit_item_enum(collector, node)
+            visit::visit_item_enum(collector, node);
         });
     }
 
@@ -1148,8 +1127,8 @@ impl<'ast> Visit<'ast> for Collector {
         };
         self.within(test_only(&node.attrs), |collector| {
             collector.capture(node.span(), pruned, |collector| {
-                visit::visit_field(collector, node)
-            })
+                visit::visit_field(collector, node);
+            });
         });
     }
 
@@ -1163,13 +1142,13 @@ impl<'ast> Visit<'ast> for Collector {
             collector.capture(node.span(), pruned, |collector| {
                 for field in &node.fields {
                     collector.within(test_only(&field.attrs), |collector| {
-                        visit::visit_field(collector, field)
+                        visit::visit_field(collector, field);
                     });
                 }
                 if let Some((_, discriminant)) = &node.discriminant {
                     collector.visit_expr(discriminant);
                 }
-            })
+            });
         });
     }
 
@@ -1186,7 +1165,7 @@ impl<'ast> Visit<'ast> for Collector {
             syntax: pruned(node, Prune::visit_item_trait_mut),
         };
         self.capture(node.span(), pruned, |collector| {
-            visit::visit_item_trait(collector, node)
+            visit::visit_item_trait(collector, node);
         });
     }
 
@@ -1198,7 +1177,7 @@ impl<'ast> Visit<'ast> for Collector {
             Syntax::InherentImpl { syntax: pruned }
         };
         self.capture(node.span(), pruned, |collector| {
-            visit::visit_item_impl(collector, node)
+            visit::visit_item_impl(collector, node);
         });
     }
 }
@@ -1223,7 +1202,7 @@ fn parse_bodiless_fn(input: ParseStream) -> syn::Result<syn::ImplItemFn> {
         modifiers,
         sig,
         block: syn::Block {
-            brace_token: Default::default(),
+            brace_token: syn::token::Brace::default(),
             stmts: Vec::new(),
         },
     })
@@ -1553,4 +1532,45 @@ fn private(vis: &Visibility) -> bool {
         Visibility::Restricted(restricted) => restricted.path.is_ident("self"),
         Visibility::Public(_) => false,
     }
+}
+
+fn declared_variant(child: &Node) -> Option<syn::Variant> {
+    match &child.syntax {
+        Syntax::Variant { syntax } => {
+            let mut variant = syn::Variant::from_adapter(syntax);
+            mark(&mut variant.attrs, child);
+            Some(variant)
+        }
+        // Children outside the enum's own variants render on their own.
+        Syntax::ItemFn { .. }
+        | Syntax::ImplItemFn { .. }
+        | Syntax::TraitItemFn { .. }
+        | Syntax::ForeignItemFn { .. }
+        | Syntax::Field { .. }
+        | Syntax::ItemStruct { .. }
+        | Syntax::ItemEnum { .. }
+        | Syntax::ItemTrait { .. }
+        | Syntax::InherentImpl { .. }
+        | Syntax::TraitImpl { .. } => None,
+    }
+}
+
+fn trait_associated_line(name: &str, mut associated: TraitItem) -> String {
+    let own = match &mut associated {
+        TraitItem::Const(constant) => Some(rename(name, &mut constant.ident)),
+        TraitItem::Type(alias) => Some(rename(name, &mut alias.ident)),
+        _ => None,
+    };
+    let wrapper: syn::ItemTrait = syn::parse_quote! { trait Wrapper { #associated } };
+    associated_line(name, own, Item::Trait(wrapper))
+}
+
+fn impl_associated_line(name: &str, mut associated: ImplItem) -> String {
+    let own = match &mut associated {
+        ImplItem::Const(constant) => Some(rename(name, &mut constant.ident)),
+        ImplItem::Type(alias) => Some(rename(name, &mut alias.ident)),
+        _ => None,
+    };
+    let wrapper: syn::ItemImpl = syn::parse_quote! { impl Wrapper { #associated } };
+    associated_line(name, own, Item::Impl(wrapper))
 }

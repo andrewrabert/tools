@@ -57,7 +57,7 @@ impl Job {
     }
 }
 
-pub fn run(args: Convert) -> Result<ExitCode> {
+pub fn run(args: &Convert) -> Result<ExitCode> {
     let has_resize = args.width.is_some()
         || args.height.is_some()
         || args.scale.is_some()
@@ -72,48 +72,23 @@ pub fn run(args: Convert) -> Result<ExitCode> {
         require_file(path)?;
     }
 
-    let output = match &args.output {
-        None => Output {
-            dir: None,
-            name: None,
-        },
-        Some(path) if path.is_dir() => Output {
-            dir: Some(path.clone()),
-            name: None,
-        },
-        Some(path) => {
-            let dir = path
-                .parent()
-                .filter(|dir| !dir.as_os_str().is_empty())
-                .unwrap_or(Path::new("."));
-            if !dir.is_dir() {
-                bail!("output parent directory does not exist: {}", dir.display());
-            }
-            if args.paths.len() > 1 && !args.combine {
-                bail!("-o as a filename requires exactly one input file");
-            }
-            Output {
-                dir: Some(dir.to_path_buf()),
-                name: path.file_name().map(OsStr::to_owned),
-            }
-        }
-    };
+    let output = output_location(args)?;
 
     let options = Options {
-        max_w: args.width.map(|w| w.get()),
-        max_h: args.height.map(|h| h.get()),
+        max_w: args.width.map(std::num::NonZero::get),
+        max_h: args.height.map(std::num::NonZero::get),
         scale: args.scale,
         kernel: args.filter,
         resize_mode: args.resize_mode,
         force: args.force,
         settings: Settings {
-            jpeg_quality: args.jpeg_quality,
-            jxl_distance: if args.jxl_lossy {
+            jpeg_quality: args.encoding.jpeg_quality,
+            jxl_distance: if args.encoding.jxl_lossy {
                 Settings::LOSSY_DISTANCE
             } else {
                 Settings::LOSSLESS_DISTANCE
             },
-            jxl_effort: if args.fast {
+            jxl_effort: if args.encoding.fast {
                 Settings::FAST_EFFORT
             } else {
                 Settings::FULL_EFFORT
@@ -122,58 +97,10 @@ pub fn run(args: Convert) -> Result<ExitCode> {
     };
 
     if args.combine {
-        return combine(&args, &output);
+        return combine(args, &output);
     }
 
-    // How many outputs each source still owes, so --rm only removes it once
-    // every page derived from it has been written.
-    let mut remaining: HashMap<PathBuf, usize> = HashMap::new();
-    let mut jobs_to_run = Vec::new();
-    for path in &args.paths {
-        let detected = match mime::detect(path) {
-            Ok(detected) => detected,
-            // A broken symlink, most likely.
-            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
-            Err(error) => return Err(error).with_context(|| format!("reading {}", path.display())),
-        };
-        let Some(detected) = detected else {
-            bail!("unrecognized image: {}", path.display());
-        };
-        let target = args.format.map_or(detected.mime, |format| format.mime());
-
-        let pages = if detected.mime == Mime::Tiff {
-            probe::tiff_pages(path)?
-        } else {
-            1
-        };
-        if pages > 1 {
-            if output.name.is_some() {
-                bail!(
-                    "cannot write a multi-page TIFF to a single -o filename; pass a directory instead"
-                );
-            }
-            let width = pages.to_string().len();
-            let stem = path.file_stem().unwrap_or_default();
-            remaining.insert(path.clone(), pages as usize);
-            for page in 0..pages {
-                let mut name = stem.to_owned();
-                name.push(format!("_{:0width$}{}", page + 1, target.suffix()));
-                jobs_to_run.push(Job::Page {
-                    path: path.clone(),
-                    page,
-                    target,
-                    name,
-                });
-            }
-            continue;
-        }
-        remaining.insert(path.clone(), 1);
-        jobs_to_run.push(Job::Whole {
-            path: path.clone(),
-            source: detected.mime,
-            target,
-        });
-    }
+    let (jobs_to_run, mut remaining) = conversion_jobs(args, &output)?;
 
     let mut failed = false;
     pool::run(
@@ -236,7 +163,7 @@ fn remove_if_present(path: &Path) {
 }
 
 fn combine(args: &Convert, output: &Output) -> Result<ExitCode> {
-    let target = args.format.map(|format| format.mime());
+    let target = args.format.map(super::cli::Format::mime);
     let Some(target) = target.filter(|target| target.is_multipage()) else {
         bail!("--combine requires a multi-page output format (-f tiff)");
     };
@@ -342,8 +269,10 @@ fn same_file(a: &Path, b: &Path) -> Result<bool> {
     Ok(a.dev() == b.dev() && a.ino() == b.ino())
 }
 
-fn scaled(size: u32, scale: f64) -> u32 {
-    (f64::from(size) * scale).round() as u32
+fn scaled(size: u32, scale: f64) -> Result<u32> {
+    rust_decimal::Decimal::from_f64_retain((f64::from(size) * scale).round())
+        .and_then(|size| u32::try_from(size).ok())
+        .context("scaled dimension is outside the u32 range")
 }
 
 fn needs_resize(
@@ -383,23 +312,15 @@ pub fn convert(
     let original = path;
     let name = output_name.map_or_else(|| target_name(path, source, target), OsStr::to_owned);
 
-    match source {
-        Mime::Gif if probe::is_animated_gif(path)? => {
-            bail!("gif is animated: {}", path.display())
-        }
-        Mime::Heif if probe::heif_frames(path)? != 1 => {
-            bail!("heif must contain exactly one frame: {}", path.display())
-        }
-        _ => {}
-    }
+    require_single_frame(path, source)?;
 
     let (mut max_w, mut max_h, mut mode) = (options.max_w, options.max_h, options.resize_mode);
     if let Some(scale) = options.scale
         && source != Mime::Svg
     {
         let (width, height) = probe::dimensions(path)?;
-        max_w = Some(scaled(width, scale));
-        max_h = Some(scaled(height, scale));
+        max_w = Some(scaled(width, scale)?);
+        max_h = Some(scaled(height, scale)?);
         mode = ResizeMode::Stretch;
     }
 
@@ -418,27 +339,10 @@ pub fn convert(
         );
     }
 
-    // Resize first into a PNG, and convert that instead.
-    let resized;
-    let mut source = source;
-    let mut path = path;
-    if (max_w.is_some() || max_h.is_some()) && !matches!(source, Mime::Krita | Mime::Svg) {
-        let dimensions = probe::dimensions(path)?;
-        if needs_resize(dimensions, max_w, max_h, mode) {
-            resized = temp::with_suffix(dest_dir, ".imgconvert_resize_", ".png")?;
-            encode::resize(
-                path,
-                &resized,
-                max_w.or(max_h).unwrap_or(dimensions.0),
-                max_h,
-                mode,
-                options.kernel,
-                options.scale,
-            )?;
-            path = &*resized;
-            source = Mime::Png;
-        }
-    }
+    let resized = resize_input(path, source, dest_dir, (max_w, max_h), mode, options)?;
+    let (path, source) = resized
+        .as_ref()
+        .map_or((path, source), |resized| (resized.as_ref(), Mime::Png));
 
     let settings = &options.settings;
     let tmp = atomic_write::sibling(TEMP_PREFIX, &dest)?;
@@ -495,37 +399,7 @@ pub fn convert(
             tmp
         }
         (Mime::Jpeg, _) => {
-            let produced = match source {
-                Mime::Svg => {
-                    let png = png_temp()?;
-                    svg::to_png(path, &png, max_w, max_h, options.scale)?;
-                    encode::to_jpeg(&png, &tmp, settings)?;
-                    tmp
-                }
-                Mime::Heif | Mime::Tiff | Mime::Webp | Mime::Jpeg => {
-                    let ppm = atomic_write::sibling(TEMP_PREFIX, &dest)?;
-                    encode::to_ppm(path, &ppm)?;
-                    encode::to_jpeg(&ppm, &tmp, settings)?;
-                    tmp
-                }
-                Mime::Jxl => {
-                    let mut suffix = path.file_name().map(OsStr::to_owned).unwrap_or_default();
-                    suffix.push(".jpg");
-                    let jpg = temp::file(dest_dir, TEMP_PREFIX, &suffix)?;
-                    encode::djxl(path, &jpg)?;
-                    jpg
-                }
-                Mime::Krita => {
-                    let png = png_temp()?;
-                    encode::from_kra(path, &png)?;
-                    encode::to_jpeg(&png, &tmp, settings)?;
-                    tmp
-                }
-                _ => {
-                    encode::to_jpeg(path, &tmp, settings)?;
-                    tmp
-                }
-            };
+            let produced = jpeg_source(path, source, &dest, tmp, (max_w, max_h), options)?;
             if source.carries_jpeg_metadata() {
                 exif::copy_metadata(original, &produced)?;
             }
@@ -535,4 +409,175 @@ pub fn convert(
     };
     atomic_write::replace(produced, &dest)?;
     Ok(dest)
+}
+
+fn conversion_jobs(args: &Convert, output: &Output) -> Result<(Vec<Job>, HashMap<PathBuf, usize>)> {
+    // How many outputs each source still owes, so --rm only removes it once
+    // every page derived from it has been written.
+    let mut remaining: HashMap<PathBuf, usize> = HashMap::new();
+    let mut jobs_to_run = Vec::new();
+    for path in &args.paths {
+        let detected = match mime::detect(path) {
+            Ok(detected) => detected,
+            // A broken symlink, most likely.
+            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error).with_context(|| format!("reading {}", path.display())),
+        };
+        let Some(detected) = detected else {
+            bail!("unrecognized image: {}", path.display());
+        };
+        let target = args.format.map_or(detected.mime, super::cli::Format::mime);
+
+        let pages = if detected.mime == Mime::Tiff {
+            probe::tiff_pages(path)?
+        } else {
+            1
+        };
+        if pages > 1 {
+            if output.name.is_some() {
+                bail!(
+                    "cannot write a multi-page TIFF to a single -o filename; pass a directory instead"
+                );
+            }
+            let width = pages.to_string().len();
+            let stem = path.file_stem().unwrap_or_default();
+            remaining.insert(path.clone(), pages as usize);
+            for page in 0..pages {
+                let mut name = stem.to_owned();
+                name.push(format!("_{:0width$}{}", page + 1, target.suffix()));
+                jobs_to_run.push(Job::Page {
+                    path: path.clone(),
+                    page,
+                    target,
+                    name,
+                });
+            }
+            continue;
+        }
+        remaining.insert(path.clone(), 1);
+        jobs_to_run.push(Job::Whole {
+            path: path.clone(),
+            source: detected.mime,
+            target,
+        });
+    }
+
+    Ok((jobs_to_run, remaining))
+}
+
+fn jpeg_source(
+    path: &Path,
+    source: Mime,
+    dest: &Path,
+    tmp: TempPath,
+    dimensions: (Option<u32>, Option<u32>),
+    options: &Options,
+) -> Result<TempPath> {
+    let dest_dir = parent(dest);
+    let settings = &options.settings;
+    let (max_w, max_h) = dimensions;
+    let png_temp = || temp::with_suffix(dest_dir, TEMP_PREFIX, ".png");
+    Ok(match source {
+        Mime::Svg => {
+            let png = png_temp()?;
+            svg::to_png(path, &png, max_w, max_h, options.scale)?;
+            encode::to_jpeg(&png, &tmp, settings)?;
+            tmp
+        }
+        Mime::Heif | Mime::Tiff | Mime::Webp | Mime::Jpeg => {
+            let ppm = atomic_write::sibling(TEMP_PREFIX, dest)?;
+            encode::to_ppm(path, &ppm)?;
+            encode::to_jpeg(&ppm, &tmp, settings)?;
+            tmp
+        }
+        Mime::Jxl => {
+            let mut suffix = path.file_name().map_or_default(OsStr::to_owned);
+            suffix.push(".jpg");
+            let jpg = temp::file(dest_dir, TEMP_PREFIX, &suffix)?;
+            encode::djxl(path, &jpg)?;
+            jpg
+        }
+        Mime::Krita => {
+            let png = png_temp()?;
+            encode::from_kra(path, &png)?;
+            encode::to_jpeg(&png, &tmp, settings)?;
+            tmp
+        }
+        _ => {
+            encode::to_jpeg(path, &tmp, settings)?;
+            tmp
+        }
+    })
+}
+
+fn output_location(args: &Convert) -> Result<Output> {
+    Ok(match &args.output {
+        None => Output {
+            dir: None,
+            name: None,
+        },
+        Some(path) if path.is_dir() => Output {
+            dir: Some(path.clone()),
+            name: None,
+        },
+        Some(path) => {
+            let dir = path
+                .parent()
+                .filter(|dir| !dir.as_os_str().is_empty())
+                .unwrap_or(Path::new("."));
+            if !dir.is_dir() {
+                bail!("output parent directory does not exist: {}", dir.display());
+            }
+            if args.paths.len() > 1 && !args.combine {
+                bail!("-o as a filename requires exactly one input file");
+            }
+            Output {
+                dir: Some(dir.to_path_buf()),
+                name: path.file_name().map(OsStr::to_owned),
+            }
+        }
+    })
+}
+
+fn resize_input(
+    path: &Path,
+    source: Mime,
+    dest_dir: &Path,
+    (max_w, max_h): (Option<u32>, Option<u32>),
+    mode: ResizeMode,
+    options: &Options,
+) -> Result<Option<TempPath>> {
+    // Resize first into a PNG, and convert that instead.
+    if (max_w.is_some() || max_h.is_some()) && !matches!(source, Mime::Krita | Mime::Svg) {
+        let dimensions = probe::dimensions(path)?;
+        if needs_resize(dimensions, max_w, max_h, mode) {
+            let resized = temp::with_suffix(dest_dir, ".imgconvert_resize_", ".png")?;
+            encode::resize(
+                path,
+                &resized,
+                max_w.or(max_h).unwrap_or(dimensions.0),
+                max_h,
+                mode,
+                options.kernel,
+                options.scale,
+            )?;
+            return Ok(Some(resized));
+        }
+    }
+
+    Ok(None)
+}
+
+fn require_single_frame(path: &Path, source: Mime) -> Result<()> {
+    match source {
+        Mime::Gif if probe::is_animated_gif(path)? => {
+            bail!("gif is animated: {}", path.display())
+        }
+        Mime::Heif if probe::heif_frames(path)? != 1 => {
+            bail!("heif must contain exactly one frame: {}", path.display())
+        }
+        _ => {}
+    }
+
+    Ok(())
 }

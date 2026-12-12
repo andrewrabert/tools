@@ -36,8 +36,6 @@ pub struct Convert {
     pub output: Option<PathBuf>,
     #[arg(short, long, value_enum)]
     pub format: Option<Format>,
-    #[arg(long)]
-    pub fast: bool,
     #[arg(
         long,
         help = "merge all inputs (and every page of a multi-page input) into a single \
@@ -46,16 +44,6 @@ pub struct Convert {
     pub combine: bool,
     #[arg(value_name = "PATH", required = true)]
     pub paths: Vec<PathBuf>,
-    #[arg(
-        long,
-        value_name = "[0-100]",
-        default_value_t = 90,
-        value_parser = clap::value_parser!(u8).range(0..=100),
-        help_heading = "JPEG Options"
-    )]
-    pub jpeg_quality: u8,
-    #[arg(long, help_heading = "JXL Options")]
-    pub jxl_lossy: bool,
     #[arg(
         short = 'W',
         long,
@@ -97,6 +85,8 @@ pub struct Convert {
         help_heading = "Resize Options"
     )]
     pub resize_mode: ResizeMode,
+    #[command(flatten)]
+    pub encoding: EncodingOptions,
 }
 
 #[derive(ClapArgs)]
@@ -155,39 +145,6 @@ pub struct Optim {
                 (default: --num-concurrent)"
     )]
     pub hash_threads: Option<usize>,
-    #[arg(short, long)]
-    pub quiet: bool,
-    #[arg(
-        short,
-        long,
-        help = "print subprocess stderr (e.g. exiv2 warnings) on error"
-    )]
-    pub verbose: bool,
-    #[arg(
-        long,
-        help = "disable cache (by default, files already processed are skipped)"
-    )]
-    pub no_cache: bool,
-    #[arg(
-        long,
-        value_name = "PATH",
-        help = "path to cache database (default: the nearest img_optim.db above the \
-                input paths, else the user's cache directory)"
-    )]
-    pub cache_path: Option<PathBuf>,
-    #[arg(
-        long,
-        help = "create a new img_optim.db at the input path instead of using the one \
-                in the user's cache directory"
-    )]
-    pub mkdb: bool,
-    #[arg(
-        long = "hash-db",
-        value_name = "DB",
-        help = "read-only db consulted by content hash to skip already-optimized files; \
-                matches are recorded into the cache. may be repeated"
-    )]
-    pub hash_dbs: Vec<PathBuf>,
     #[arg(
         short = 'E',
         long = "exclude",
@@ -195,8 +152,6 @@ pub struct Optim {
         help = "exclude paths matching glob pattern (may be repeated)"
     )]
     pub excludes: Vec<String>,
-    #[arg(short, long, help = "list files that would be optimized and exit")]
-    pub list: bool,
     #[arg(
         short = 'I',
         long,
@@ -205,6 +160,11 @@ pub struct Optim {
     pub no_ignore: bool,
     #[arg(value_name = "PATH", required = true)]
     pub paths: Vec<PathBuf>,
+    #[command(flatten)]
+    pub cache: CacheOptions,
+
+    #[command(flatten)]
+    pub report: ReportOptions,
 }
 
 /// An output format of `convert`.
@@ -319,4 +279,63 @@ fn parse_scale(value: &str) -> Result<f64, String> {
     } else {
         Err("must be positive".to_owned())
     }
+}
+
+#[derive(clap::Args, Debug)]
+pub struct EncodingOptions {
+    #[arg(long)]
+    pub fast: bool,
+    #[arg(
+        long,
+        value_name = "[0-100]",
+        default_value_t = 90,
+        value_parser = clap::value_parser!(u8).range(0..=100),
+        help_heading = "JPEG Options"
+    )]
+    pub jpeg_quality: u8,
+    #[arg(long, help_heading = "JXL Options")]
+    pub jxl_lossy: bool,
+}
+
+#[derive(clap::Args, Debug)]
+pub struct CacheOptions {
+    #[arg(
+        long,
+        help = "disable cache (by default, files already processed are skipped)"
+    )]
+    pub no_cache: bool,
+    #[arg(
+        long,
+        value_name = "PATH",
+        help = "path to cache database (default: the nearest img_optim.db above the \
+                input paths, else the user's cache directory)"
+    )]
+    pub cache_path: Option<PathBuf>,
+    #[arg(
+        long,
+        help = "create a new img_optim.db at the input path instead of using the one \
+                in the user's cache directory"
+    )]
+    pub mkdb: bool,
+    #[arg(
+        long = "hash-db",
+        value_name = "DB",
+        help = "read-only db consulted by content hash to skip already-optimized files; \
+                matches are recorded into the cache. may be repeated"
+    )]
+    pub hash_dbs: Vec<PathBuf>,
+}
+
+#[derive(clap::Args, Debug)]
+pub struct ReportOptions {
+    #[arg(short, long)]
+    pub quiet: bool,
+    #[arg(
+        short,
+        long,
+        help = "print subprocess stderr (e.g. exiv2 warnings) on error"
+    )]
+    pub verbose: bool,
+    #[arg(short, long, help = "list files that would be optimized and exit")]
+    pub list: bool,
 }

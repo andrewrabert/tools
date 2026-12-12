@@ -2,7 +2,7 @@
 
 use std::{boxed::Box, vec::Vec};
 
-use super::*;
+use super::{Attribute, MapInto, Pat, RefInto, default, default_or_none};
 pub use crate::tools::surface_spec::syn_serde::{
     ast_enum::{Expr, Member, RangeLimits},
     ast_struct::{
@@ -76,7 +76,9 @@ pub(crate) fn requires_terminator(expr: &Expr) -> bool {
 }
 
 mod convert {
-    use super::*;
+    use super::{
+        Arm, Box, ExprMatch, MapInto, RefInto, Vec, default, default_or_none, requires_terminator,
+    };
 
     // ExprMatch
     syn_trait_impl!(syn::ExprMatch);

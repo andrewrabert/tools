@@ -109,14 +109,14 @@ pub fn file(file: &Path, color: &Color) -> Result<Vec<u8>, Failure> {
             }
             Previewer::Jxl => {
                 push(identify(file))?;
-                push(Ok(exiv2(file)?))?;
+                push(Ok(exiv2(file)))?;
                 push(run(Command::new("jxlinfo").arg("--verbose").arg(file)))
             }
             Previewer::Tiff => push(run(Command::new("tiffinfo").arg("--").arg(file))),
             Previewer::BareImage => push(identify(file)),
             Previewer::Image => {
                 push(identify(file))?;
-                push(Ok(exiv2(file)?))
+                push(Ok(exiv2(file)))
             }
             Previewer::Binary => {
                 push(Ok(format!("binary file {}\n", file.display()).into_bytes()))?;
@@ -210,13 +210,13 @@ fn identify(file: &Path) -> Result<Vec<u8>, Failure> {
         .arg(file))
 }
 
-fn exiv2(file: &Path) -> Result<Vec<u8>> {
+fn exiv2(file: &Path) -> Vec<u8> {
     let Ok(output) = Command::new("exiv2")
         .arg(file)
         .stderr(Stdio::null())
         .output()
     else {
-        return Ok(Vec::new());
+        return Vec::new();
     };
     let mut out = Vec::new();
     for line in output.stdout.split_inclusive(|byte| *byte == b'\n') {
@@ -227,5 +227,5 @@ fn exiv2(file: &Path) -> Result<Vec<u8>> {
             out.extend_from_slice(line);
         }
     }
-    Ok(out)
+    out
 }

@@ -95,7 +95,7 @@ impl Rename {
 }
 
 fn suffixed(path: &Path) -> PathBuf {
-    let mut name = path.file_name().map(OsStr::to_owned).unwrap_or_default();
+    let mut name = path.file_name().map_or_default(OsStr::to_owned);
     name.push("_");
     path.with_file_name(name)
 }

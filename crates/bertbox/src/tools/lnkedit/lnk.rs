@@ -57,7 +57,7 @@ type Result<T> = std::result::Result<T, LnkError>;
 /// A shortcut, kept byte-exact where it is not edited.
 pub struct ShellLink {
     header: [u8; HEADER_SIZE as usize],
-    /// The LinkTargetIDList without its size prefix.
+    /// The `LinkTargetIDList` without its size prefix.
     id_list: Option<Vec<u8>>,
     link_info: Option<LinkInfo>,
     name: Option<String>,
@@ -170,8 +170,8 @@ impl ShellLink {
         self.header[FLAGS_OFFSET..FLAGS_OFFSET + 4].copy_from_slice(&flags.to_le_bytes());
     }
 
-    /// The target as stored: the LinkInfo path, or else the unexpanded path of the
-    /// EnvironmentVariableDataBlock.
+    /// The target as stored: the `LinkInfo` path, or else the unexpanded path of the
+    /// `EnvironmentVariableDataBlock`.
     pub fn target(&self) -> Option<String> {
         if let Some(path) = self
             .link_info
@@ -192,7 +192,7 @@ impl ShellLink {
     }
 
     /// Points the shortcut at `path`. A path holding `%` is stored unexpanded in an
-    /// EnvironmentVariableDataBlock, a `\\server\share` path as a network link, and anything else
+    /// `EnvironmentVariableDataBlock`, a `\\server\share` path as a network link, and anything else
     /// as a local path. The item ID list, relative path, and the blocks that describe the old
     /// target are dropped, since they would still name it.
     pub fn set_target(&mut self, path: &str) -> Result<()> {
@@ -219,7 +219,7 @@ impl ShellLink {
             });
             self.set_flag(HAS_EXP_STRING, true);
         } else {
-            let raw = build_link_info(path);
+            let raw = build_link_info(path)?;
             self.link_info = Some(LinkInfo {
                 raw,
                 path: Some(path.to_owned()),
@@ -394,7 +394,7 @@ fn ansi_z_bytes(text: &str) -> Vec<u8> {
     bytes
 }
 
-/// The path a LinkInfo structure names: the local base path and common suffix, or the network
+/// The path a `LinkInfo` structure names: the local base path and common suffix, or the network
 /// share name and suffix. The Unicode copies win over the ANSI ones.
 fn link_info_path(info: &[u8]) -> Result<Option<String>> {
     let header_size = u32_at(info, 4)? as usize;
@@ -431,8 +431,8 @@ fn link_info_path(info: &[u8]) -> Result<Option<String>> {
     Ok(None)
 }
 
-/// A LinkInfo naming `path`, with Unicode copies of its strings.
-fn build_link_info(path: &str) -> Vec<u8> {
+/// A `LinkInfo` naming `path`, with Unicode copies of its strings.
+fn build_link_info(path: &str) -> Result<Vec<u8>> {
     let network = path.starts_with("\\\\");
     let (base, suffix) = if network {
         // \\server\share is the share; what follows is the suffix.
@@ -451,9 +451,11 @@ fn build_link_info(path: &str) -> Vec<u8> {
     let mut link_offset = 0;
     let mut base_unicode_offset = 0;
     if network {
-        link_offset = header_size + body.len() as u32;
+        link_offset =
+            header_size + u32::try_from(body.len()).map_err(|_| LnkError::TargetTooLong)?;
         let name = ansi_z_bytes(base);
-        let link_size = NETWORK_RELATIVE_LINK_HEADER_SIZE + name.len() as u32;
+        let link_size = NETWORK_RELATIVE_LINK_HEADER_SIZE
+            + u32::try_from(name.len()).map_err(|_| LnkError::TargetTooLong)?;
         body.extend_from_slice(&link_size.to_le_bytes());
         body.extend_from_slice(&0u32.to_le_bytes()); // flags: no device, no provider type
         body.extend_from_slice(&NETWORK_RELATIVE_LINK_HEADER_SIZE.to_le_bytes()); // NetNameOffset
@@ -461,23 +463,28 @@ fn build_link_info(path: &str) -> Vec<u8> {
         body.extend_from_slice(&0u32.to_le_bytes()); // NetworkProviderType
         body.extend_from_slice(&name);
     } else {
-        volume_offset = header_size + body.len() as u32;
+        volume_offset =
+            header_size + u32::try_from(body.len()).map_err(|_| LnkError::TargetTooLong)?;
         // A fixed drive with no serial number and an empty label.
         body.extend_from_slice(&0x11u32.to_le_bytes());
         body.extend_from_slice(&DRIVE_FIXED.to_le_bytes());
         body.extend_from_slice(&0u32.to_le_bytes());
         body.extend_from_slice(&0x10u32.to_le_bytes());
         body.push(0);
-        base_offset = header_size + body.len() as u32;
+        base_offset =
+            header_size + u32::try_from(body.len()).map_err(|_| LnkError::TargetTooLong)?;
         body.extend_from_slice(&ansi_z_bytes(base));
     }
-    let suffix_offset = header_size + body.len() as u32;
+    let suffix_offset =
+        header_size + u32::try_from(body.len()).map_err(|_| LnkError::TargetTooLong)?;
     body.extend_from_slice(&ansi_z_bytes(suffix));
     if !network {
-        base_unicode_offset = header_size + body.len() as u32;
+        base_unicode_offset =
+            header_size + u32::try_from(body.len()).map_err(|_| LnkError::TargetTooLong)?;
         body.extend_from_slice(&utf16_z_bytes(base));
     }
-    let suffix_unicode_offset = header_size + body.len() as u32;
+    let suffix_unicode_offset =
+        header_size + u32::try_from(body.len()).map_err(|_| LnkError::TargetTooLong)?;
     body.extend_from_slice(&utf16_z_bytes(suffix));
 
     let flags = if network {
@@ -487,7 +494,7 @@ fn build_link_info(path: &str) -> Vec<u8> {
     };
     let mut info = Vec::with_capacity(header_size as usize + body.len());
     for word in [
-        header_size + body.len() as u32,
+        header_size + u32::try_from(body.len()).map_err(|_| LnkError::TargetTooLong)?,
         header_size,
         flags,
         volume_offset,
@@ -500,10 +507,10 @@ fn build_link_info(path: &str) -> Vec<u8> {
         info.extend_from_slice(&word.to_le_bytes());
     }
     info.extend_from_slice(&body);
-    info
+    Ok(info)
 }
 
-/// The unexpanded target an EnvironmentVariableDataBlock holds, Unicode winning over ANSI.
+/// The unexpanded target an `EnvironmentVariableDataBlock` holds, Unicode winning over ANSI.
 fn environment_target(block: &ExtraBlock) -> Option<String> {
     let unicode = utf16_z(&block.data, MAX_PATH)
         .ok()

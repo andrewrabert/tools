@@ -25,7 +25,7 @@ pub struct FfmpegCropdetect {
 
 impl Tool for FfmpegCropdetect {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -67,7 +67,7 @@ impl Crop {
     }
 }
 
-fn run(args: FfmpegCropdetect) -> Result<()> {
+fn run(args: &FfmpegCropdetect) -> Result<()> {
     let seconds = ffmpeg::duration(&args.path)?.as_secs();
     let step = (seconds / args.steps).max(1);
     let mut crop: Option<Crop> = None;

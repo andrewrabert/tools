@@ -376,109 +376,110 @@ fn session(image: &Image, profile: Profile, runs: &[(&str, i32, &str, &str)]) {
 
 /// A refusal says on stderr what is wrong with the device and how to force
 /// the write, exits with 1, and writes nothing.
+const REFUSALS: &[(&str, Profile, &str, &str)] = &[
+    (
+        "ntfs",
+        Profile::FILE,
+        "--mbr",
+        "disk.img does not seem to be a disk device,\n\
+             use the switch -f to force writing of a master boot record\n",
+    ),
+    (
+        "ntfs",
+        Profile::FLOPPY,
+        "-7",
+        "disk.img seems to be a floppy disk device,\n\
+             use the switch -f to force writing of a master boot record\n",
+    ),
+    (
+        "ntfs",
+        Profile::PARTITION,
+        "-7",
+        "disk.img seems to be a disk partition device,\n\
+             use the switch -f to force writing of a master boot record\n",
+    ),
+    (
+        "fat12",
+        Profile::DISK,
+        "--fat12",
+        "disk.img does not seem to be a floppy disk device,\n\
+             use the switch -f to force writing of a FAT12 boot record\n",
+    ),
+    (
+        "fat16",
+        Profile::DISK,
+        "-p -6",
+        "disk.img does not seem to be a disk partition device,\n\
+             use the switch -f to force writing of a FAT16 boot record\n",
+    ),
+    (
+        "ntfs",
+        Profile::FLOPPY,
+        "-1",
+        "disk.img does not seem to have a FAT12 file system,\n\
+             use the switch -f to force writing of a FAT12 boot record\n",
+    ),
+    (
+        "ntfs",
+        Profile::PARTITION,
+        "-5",
+        "disk.img does not seem to have a FAT16 file system,\n\
+             use the switch -f to force writing of a FAT16 boot record\n",
+    ),
+    (
+        "ntfs",
+        Profile::PARTITION,
+        "-2",
+        "disk.img does not seem to have a FAT32 file system,\n\
+             use the switch -f to force writing of a FAT32 boot record\n",
+    ),
+    (
+        "fat16",
+        Profile::PARTITION,
+        "-n",
+        "disk.img does not seem to have a NTFS file system,\n\
+             use the switch -f to force writing of a NTFS boot record\n",
+    ),
+    (
+        "fat16",
+        Profile::PARTITION,
+        "-x",
+        "disk.img does not seem to have a EXFAT file system,\n\
+             use the switch -f to force writing of a EXFAT boot record\n",
+    ),
+    (
+        "fat12",
+        Profile::DISK,
+        "-O MSWIN4.1",
+        "disk.img does not seem to be a floppy or disk partition device,\n\
+             use the switch -f to force writing of OEM ID\n",
+    ),
+    (
+        "ntfs",
+        Profile::DISK,
+        "-O MSWIN4.1",
+        "disk.img does not seem to have a FAT file system,\n\
+             use the switch -f to force writing of OEM ID\n",
+    ),
+    (
+        "fat16",
+        Profile::FILE,
+        "-S 1",
+        "disk.img does not seem to be a disk device,\n\
+             use the switch -f to force writing of a master boot record\n",
+    ),
+    (
+        "fat12",
+        Profile::PARTITION,
+        "-p",
+        "Failed writing partition information to disk.img\n\
+             Device must be formatted as FAT16, FAT32, EXFAT or NTFS\n",
+    ),
+];
+
 #[test]
 fn refusals() {
-    let cases = [
-        (
-            "ntfs",
-            Profile::FILE,
-            "--mbr",
-            "disk.img does not seem to be a disk device,\n\
-             use the switch -f to force writing of a master boot record\n",
-        ),
-        (
-            "ntfs",
-            Profile::FLOPPY,
-            "-7",
-            "disk.img seems to be a floppy disk device,\n\
-             use the switch -f to force writing of a master boot record\n",
-        ),
-        (
-            "ntfs",
-            Profile::PARTITION,
-            "-7",
-            "disk.img seems to be a disk partition device,\n\
-             use the switch -f to force writing of a master boot record\n",
-        ),
-        (
-            "fat12",
-            Profile::DISK,
-            "--fat12",
-            "disk.img does not seem to be a floppy disk device,\n\
-             use the switch -f to force writing of a FAT12 boot record\n",
-        ),
-        (
-            "fat16",
-            Profile::DISK,
-            "-p -6",
-            "disk.img does not seem to be a disk partition device,\n\
-             use the switch -f to force writing of a FAT16 boot record\n",
-        ),
-        (
-            "ntfs",
-            Profile::FLOPPY,
-            "-1",
-            "disk.img does not seem to have a FAT12 file system,\n\
-             use the switch -f to force writing of a FAT12 boot record\n",
-        ),
-        (
-            "ntfs",
-            Profile::PARTITION,
-            "-5",
-            "disk.img does not seem to have a FAT16 file system,\n\
-             use the switch -f to force writing of a FAT16 boot record\n",
-        ),
-        (
-            "ntfs",
-            Profile::PARTITION,
-            "-2",
-            "disk.img does not seem to have a FAT32 file system,\n\
-             use the switch -f to force writing of a FAT32 boot record\n",
-        ),
-        (
-            "fat16",
-            Profile::PARTITION,
-            "-n",
-            "disk.img does not seem to have a NTFS file system,\n\
-             use the switch -f to force writing of a NTFS boot record\n",
-        ),
-        (
-            "fat16",
-            Profile::PARTITION,
-            "-x",
-            "disk.img does not seem to have a EXFAT file system,\n\
-             use the switch -f to force writing of a EXFAT boot record\n",
-        ),
-        (
-            "fat12",
-            Profile::DISK,
-            "-O MSWIN4.1",
-            "disk.img does not seem to be a floppy or disk partition device,\n\
-             use the switch -f to force writing of OEM ID\n",
-        ),
-        (
-            "ntfs",
-            Profile::DISK,
-            "-O MSWIN4.1",
-            "disk.img does not seem to have a FAT file system,\n\
-             use the switch -f to force writing of OEM ID\n",
-        ),
-        (
-            "fat16",
-            Profile::FILE,
-            "-S 1",
-            "disk.img does not seem to be a disk device,\n\
-             use the switch -f to force writing of a master boot record\n",
-        ),
-        (
-            "fat12",
-            Profile::PARTITION,
-            "-p",
-            "Failed writing partition information to disk.img\n\
-             Device must be formatted as FAT16, FAT32, EXFAT or NTFS\n",
-        ),
-    ];
-    for (fixture, profile, switches, output) in cases {
+    for &(fixture, profile, switches, output) in REFUSALS {
         let image = Image::fixture(fixture);
         let mut device = image.device(profile);
         assert_eq!(

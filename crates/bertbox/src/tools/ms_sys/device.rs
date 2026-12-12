@@ -130,7 +130,7 @@ fn probe(file: &File) -> Probe {
             floppy: query(file, FDGETPRM, &mut floppy).is_ok(),
             sector_size: query(file, BLKSSZGET, &mut sector_size)
                 .ok()
-                .map(|()| sector_size as u32),
+                .map(|()| sector_size.cast_unsigned()),
         }
     }
 }

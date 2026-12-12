@@ -128,7 +128,7 @@ fn warn_unrecognized(expected: &Expected, mime: &MimeType) {
 /// Appends `suffix` to the file's name, padding with underscores past any name already taken.
 fn rename(path: &Path, suffix: &str) -> Result<()> {
     let name = path.file_name().unwrap_or_default();
-    let target = (0..)
+    let target = (0..=usize::MAX)
         .map(|underscores| {
             let mut new_name = name.to_os_string();
             new_name.push("_".repeat(underscores));

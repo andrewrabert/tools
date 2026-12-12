@@ -17,7 +17,7 @@ pub struct AurCustomRepo {
     /// rsync destination the repository directory is published to
     #[arg(long, value_name = "DEST")]
     pub remote: Option<String>,
-    /// GnuPG key that signs packages and the database, instead of the default key
+    /// `GnuPG` key that signs packages and the database, instead of the default key
     #[arg(long, value_name = "KEY")]
     pub sign_key: Option<String>,
     /// Print debug output; check and update also report ignored versions
@@ -101,12 +101,6 @@ pub struct AddArgs {
     /// Delete package files after adding them
     #[arg(long)]
     pub rm: bool,
-    /// Add as a dependency: kept out of the config's aur packages
-    #[arg(long, alias = "noaur", conflicts_with = "asexplicit")]
-    pub asdeps: bool,
-    /// Add as explicit: listed in the config's aur packages (the default for new AUR packages)
-    #[arg(long)]
-    pub asexplicit: bool,
     /// List as manual: never updated or pruned (the default for new package files)
     #[arg(long, conflicts_with = "nomanual")]
     pub manual: bool,
@@ -118,6 +112,8 @@ pub struct AddArgs {
     /// AUR package names or package file paths
     #[arg(value_name = "PACKAGE", required = true)]
     pub packages: Vec<String>,
+    #[command(flatten)]
+    pub reason: InstallReason,
 }
 
 #[derive(Args)]
@@ -184,4 +180,14 @@ impl MakepkgFlags {
         .collect();
         (!flags.is_empty()).then(|| flags.join(","))
     }
+}
+
+#[derive(clap::Args, Debug)]
+pub struct InstallReason {
+    /// Add as a dependency: kept out of the config's aur packages
+    #[arg(long, alias = "noaur", conflicts_with = "asexplicit")]
+    pub asdeps: bool,
+    /// Add as explicit: listed in the config's aur packages (the default for new AUR packages)
+    #[arg(long)]
+    pub asexplicit: bool,
 }

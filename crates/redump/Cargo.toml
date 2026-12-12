@@ -3,6 +3,9 @@ name = "bertbox-redump"
 version.workspace = true
 edition.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 bertbox-http = { workspace = true }
 # Selects flate2's default backend, which zip's deflate support needs.

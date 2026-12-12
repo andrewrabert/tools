@@ -378,15 +378,14 @@ pub struct ClaudeDir {
 impl ClaudeDir {
     /// `$CLAUDE_CONFIG_DIR` holding its own `.claude.json`, or `~/.claude` beside `~/.claude.json`.
     pub fn locate() -> Result<Self> {
-        match env::var_os(CONFIG_DIR_ENV).filter(|dir| !dir.is_empty()) {
-            Some(dir) => Ok(Self::at(PathBuf::from(dir))),
-            None => {
-                let home = dirs::home()?;
-                Ok(Self {
-                    dir: home.join(".claude"),
-                    config_path: home.join(CONFIG_FILENAME),
-                })
-            }
+        if let Some(dir) = env::var_os(CONFIG_DIR_ENV).filter(|dir| !dir.is_empty()) {
+            Ok(Self::at(PathBuf::from(dir)))
+        } else {
+            let home = dirs::home()?;
+            Ok(Self {
+                dir: home.join(".claude"),
+                config_path: home.join(CONFIG_FILENAME),
+            })
         }
     }
 
@@ -557,7 +556,7 @@ impl ClaudeDir {
         let mut settings = self.load_settings()?;
         let orphans = settings.prune_enabled_plugins(&self.installed_plugins()?);
         for orphan in &orphans {
-            log.warn(format_args!(
+            Log::warn(format_args!(
                 "pruning orphaned enabledPlugins entry: {orphan}"
             ));
         }
@@ -588,7 +587,10 @@ mod tests {
     }
 
     fn object(value: Value) -> Map<String, Value> {
-        value.as_object().unwrap().clone()
+        match value {
+            Value::Object(object) => object,
+            _ => panic!("expected an object"),
+        }
     }
 
     fn claude_dir() -> (tempfile::TempDir, ClaudeDir) {
@@ -598,7 +600,7 @@ mod tests {
         (temp, dir)
     }
 
-    fn write_json(path: PathBuf, value: Value) {
+    fn write_json(path: PathBuf, value: &Value) {
         fs::write(path, value.to_string()).unwrap();
     }
 
@@ -713,18 +715,18 @@ mod tests {
         let (_temp, dir) = claude_dir();
         write_json(
             dir.plugins_dir().join("known_marketplaces.json"),
-            json!({
+            &json!({
                 "hub": {"source": {"source": "github", "repo": "o/r"}, "installLocation": "/x"},
                 "dir": {"source": {"source": "directory"}, "installLocation": "/local"},
             }),
         );
         write_json(
             dir.plugins_dir().join("installed_plugins.json"),
-            json!({"plugins": {"on@hub": [], "off@hub": [], "x@gone": [], "bare": []}}),
+            &json!({"plugins": {"on@hub": [], "off@hub": [], "x@gone": [], "bare": []}}),
         );
         write_json(
             dir.settings_path(),
-            json!({"enabledPlugins": {"on@hub": true, "off@hub": false}}),
+            &json!({"enabledPlugins": {"on@hub": true, "off@hub": false}}),
         );
 
         let state = dir.current_state().unwrap();
@@ -749,7 +751,7 @@ mod tests {
         let (_temp, dir) = claude_dir();
         write_json(
             dir.plugins_dir().join("known_marketplaces.json"),
-            json!({"odd": {"source": {"source": "npm"}}}),
+            &json!({"odd": {"source": {"source": "npm"}}}),
         );
         let error = dir.current_state().unwrap_err();
         assert_eq!(error.to_string(), "unknown source type: npm");
@@ -760,11 +762,11 @@ mod tests {
         let (_temp, dir) = claude_dir();
         write_json(
             dir.plugins_dir().join("installed_plugins.json"),
-            json!({"plugins": {"kept@hub": []}}),
+            &json!({"plugins": {"kept@hub": []}}),
         );
         write_json(
             dir.settings_path(),
-            json!({"enabledPlugins": {"kept@hub": true, "orphan@hub": true}}),
+            &json!({"enabledPlugins": {"kept@hub": true, "orphan@hub": true}}),
         );
 
         dir.prune_enabled_plugins(LOG).unwrap();
@@ -782,7 +784,7 @@ mod tests {
         let hidden = dir.hidden_marketplace_dir().display().to_string();
         write_json(
             dir.plugins_dir().join("known_marketplaces.json"),
-            json!({"renamed": {"source": {"source": "directory", "path": hidden}}}),
+            &json!({"renamed": {"source": {"source": "directory", "path": hidden}}}),
         );
         assert_eq!(
             dir.find_hidden_marketplace().unwrap().as_deref(),
@@ -797,11 +799,11 @@ mod tests {
         fs::create_dir_all(location.join(".claude-plugin")).unwrap();
         write_json(
             manifest_path(&location),
-            json!({"name": "m", "plugins": [{"name": "a", "source": "./a"}, {"name": "b"}]}),
+            &json!({"name": "m", "plugins": [{"name": "a", "source": "./a"}, {"name": "b"}]}),
         );
         write_json(
             dir.plugins_dir().join("known_marketplaces.json"),
-            json!({"m": {"source": {"source": "git", "url": "u"}, "installLocation": location}}),
+            &json!({"m": {"source": {"source": "git", "url": "u"}, "installLocation": location}}),
         );
         assert_eq!(
             dir.valid_plugins("m").unwrap(),

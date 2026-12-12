@@ -28,20 +28,19 @@ impl Tool for AutoUpdate {
 }
 
 fn run(args: AutoUpdate) -> Result<()> {
-    let dir = match args.dir {
-        Some(dir) => dir,
-        None => {
-            let mut status = Git::cwd().command(["status"]);
-            if !status
-                .stderr(Stdio::null())
-                .status()
-                .with_context(|| format!("running {status:?}"))?
-                .success()
-            {
-                bail!("no git directory specified");
-            }
-            PathBuf::from(".")
+    let dir = if let Some(dir) = args.dir {
+        dir
+    } else {
+        let mut status = Git::cwd().command(["status"]);
+        if !status
+            .stderr(Stdio::null())
+            .status()
+            .with_context(|| format!("running {status:?}"))?
+            .success()
+        {
+            bail!("no git directory specified");
         }
+        PathBuf::from(".")
     };
     update(&dir, args.staged, args.no_push)
 }

@@ -179,7 +179,7 @@ fn write_partition_info(
         return Err(NotWritten);
     } else if fat_or_ntfs(device) {
         // The hidden-sectors field holds 32 bits; the rest is dropped.
-        written(device.write_at(0x1c, &(start_sector as u32).to_le_bytes()))?;
+        written(device.write_at(0x1c, &start_sector.to_le_bytes()[..4]))?;
     } else if exfat::is_file_system(device) {
         written(device.write_at(0x40, &start_sector.to_le_bytes()))?;
     } else {

@@ -39,7 +39,7 @@ pub struct MkvConvert {
 
 impl Tool for MkvConvert {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(true) => ExitCode::SUCCESS,
             Ok(false) => ExitCode::FAILURE,
             Err(error) => {
@@ -58,7 +58,7 @@ struct Job {
 }
 
 /// True when every conversion succeeded.
-fn run(args: MkvConvert) -> Result<bool> {
+fn run(args: &MkvConvert) -> Result<bool> {
     let mut ok = true;
     let mut jobs = Vec::new();
     for path in files(&args.paths)? {
@@ -82,8 +82,7 @@ fn run(args: MkvConvert) -> Result<bool> {
         if args.force || dest != path || !subtitles.is_empty() {
             let title = path
                 .file_stem()
-                .map(|stem| stem.to_string_lossy().into_owned())
-                .unwrap_or_default();
+                .map_or_default(|stem| stem.to_string_lossy().into_owned());
             let mut sources = vec![path];
             sources.extend(subtitles);
             jobs.push(Job {

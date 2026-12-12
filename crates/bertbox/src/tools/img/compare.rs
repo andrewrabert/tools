@@ -13,7 +13,7 @@ use crate::tools::img::cli::Compare;
 use crate::tools::img::mime::{self, Mime};
 use crate::tools::img::process;
 
-pub fn run(args: Compare) -> Result<ExitCode> {
+pub fn run(args: &Compare) -> Result<ExitCode> {
     for path in &args.paths {
         let detected = mime::detect(path).with_context(|| format!("reading {}", path.display()))?;
         let hash = match detected.map(|d| d.mime) {
@@ -46,7 +46,7 @@ fn sha256_of_jxl(path: &Path) -> Result<String> {
     Ok(hash)
 }
 
-/// Normalizes through `vips copy` and ImageMagick (which drops the comment) before hashing.
+/// Normalizes through `vips copy` and `ImageMagick` (which drops the comment) before hashing.
 fn sha256_of_decoded(input: Input<'_>) -> Result<String> {
     let mut copy = Command::new("vips");
     copy.arg("copy");

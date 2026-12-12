@@ -268,30 +268,8 @@ impl Reading {
                 text,
                 ..
             }) => {
-                let term = match local_name.as_str() {
-                    "identifier" => Term::Identifier,
-                    "title" => Term::Title,
-                    "language" => Term::Language,
-                    "contributor" => Term::Contributor,
-                    "creator" => Term::Creator,
-                    "date" => {
-                        match DateEvent::from_opf_event(
-                            attribute(&attributes, Some(OPF), "event").as_deref(),
-                        ) {
-                            Some(event) => Term::Date(event),
-                            None => return Ok(()),
-                        }
-                    }
-                    "source" => Term::Source,
-                    "type" => Term::Type,
-                    "coverage" => Term::Coverage,
-                    "description" => Term::Description,
-                    "format" => Term::Format,
-                    "publisher" => Term::Publisher,
-                    "relation" => Term::Relation,
-                    "rights" => Term::Rights,
-                    "subject" => Term::Subject,
-                    _ => return Ok(()),
+                let Some(term) = dublin_core_term(&local_name, &attributes) else {
+                    return Ok(());
                 };
                 self.dublin_core_elements.push(DublinCoreElement {
                     term,
@@ -321,34 +299,34 @@ impl Reading {
                     })
                     .filter(|id| !id.is_empty())
                     .map(ElementId);
-                let refined = self.refinements.0.entry(refines).or_default();
+                let entry = self.refinements.0.entry(refines).or_default();
                 match property {
                     Property::Date(event) => {
                         self.primary_expressions.push(Date { event, text });
                     }
                     Property::IdentifierType => {
-                        refined.identifier_type.get_or_insert(IdentifierType {
+                        entry.identifier_type.get_or_insert(IdentifierType {
                             scheme: attribute(&attributes, None, "scheme").unwrap_or_default(),
                             text,
                         });
                     }
                     Property::TitleType => {
-                        refined.title_type.get_or_insert(text);
+                        entry.title_type.get_or_insert(text);
                     }
-                    Property::DisplaySeq if refined.display_seq.is_none() => {
-                        refined.display_seq =
+                    Property::DisplaySeq if entry.display_seq.is_none() => {
+                        entry.display_seq =
                             Some(text.trim().parse().with_context(|| {
                                 format!("display-seq {text:?} is not a number")
                             })?);
                     }
                     Property::Role => {
-                        refined.role.get_or_insert(text);
+                        entry.role.get_or_insert(text);
                     }
                     Property::FileAs => {
-                        refined.file_as.get_or_insert(text);
+                        entry.file_as.get_or_insert(text);
                     }
                     Property::SourceOf => {
-                        refined.source_of.get_or_insert(text);
+                        entry.source_of.get_or_insert(text);
                     }
                     Property::DisplaySeq | Property::Other => {}
                 }
@@ -447,7 +425,7 @@ impl PackageDocument {
                     reading.end(namespace.as_deref(), element.local_name().as_ref())?;
                 }
                 Event::End(element) => {
-                    reading.end(namespace.as_deref(), element.local_name().as_ref())?
+                    reading.end(namespace.as_deref(), element.local_name().as_ref())?;
                 }
                 Event::Text(text) => reading.text(&text.xml10_content()),
                 Event::CData(text) => reading.text(&text.xml10_content()),
@@ -507,4 +485,29 @@ fn attribute(
         })
         .map(|attribute| attribute.value.clone())
         .filter(|value| !value.is_empty())
+}
+
+fn dublin_core_term(local_name: &str, attributes: &[Attribute]) -> Option<Term> {
+    Some(match local_name {
+        "identifier" => Term::Identifier,
+        "title" => Term::Title,
+        "language" => Term::Language,
+        "contributor" => Term::Contributor,
+        "creator" => Term::Creator,
+        "date" => {
+            let event =
+                DateEvent::from_opf_event(attribute(attributes, Some(OPF), "event").as_deref())?;
+            Term::Date(event)
+        }
+        "source" => Term::Source,
+        "type" => Term::Type,
+        "coverage" => Term::Coverage,
+        "description" => Term::Description,
+        "format" => Term::Format,
+        "publisher" => Term::Publisher,
+        "relation" => Term::Relation,
+        "rights" => Term::Rights,
+        "subject" => Term::Subject,
+        _ => return None,
+    })
 }

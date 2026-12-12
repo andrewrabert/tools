@@ -39,13 +39,12 @@ impl Tool for Qr {
 }
 
 fn run(args: Qr) -> Result<()> {
-    let data = match args.text {
-        Some(text) => text.into_vec(),
-        None => {
-            let mut data = Vec::new();
-            io::stdin().lock().read_to_end(&mut data)?;
-            data
-        }
+    let data = if let Some(text) = args.text {
+        text.into_vec()
+    } else {
+        let mut data = Vec::new();
+        io::stdin().lock().read_to_end(&mut data)?;
+        data
     };
     if data.is_empty() {
         bail!("no input data");

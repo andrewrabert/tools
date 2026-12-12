@@ -36,7 +36,7 @@ pub struct Lust {
 
 impl Tool for Lust {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -205,7 +205,7 @@ fn git_stdout<const N: usize>(git: Git, args: [&str; N]) -> Result<Option<String
     Ok(Some(stdout.trim_end_matches('\n').to_owned()))
 }
 
-fn run(args: Lust) -> Result<()> {
+fn run(args: &Lust) -> Result<()> {
     let lust_dir = LustDir::locate()?;
     let project = Project::resolve()?;
     let project_dir = ProjectDir::ensure(&lust_dir, &project)?;

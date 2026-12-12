@@ -40,10 +40,6 @@ fn enabled() -> bool {
     true
 }
 
-fn is_enabled(enabled: &bool) -> bool {
-    *enabled
-}
-
 fn from_value<T: DeserializeOwned>(value: Value) -> Result<T> {
     Ok(serde_json::from_value(value)?)
 }
@@ -254,7 +250,7 @@ pub struct McpStdioServer {
     pub args: Vec<String>,
     #[serde(default)]
     pub env: BTreeMap<String, String>,
-    #[serde(default = "enabled", skip_serializing_if = "is_enabled")]
+    #[serde(default = "enabled", skip_serializing_if = "Clone::clone")]
     pub enabled: bool,
 }
 
@@ -268,7 +264,7 @@ pub struct McpRemoteServer {
     pub headers: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub headers_helper: Option<String>,
-    #[serde(default = "enabled", skip_serializing_if = "is_enabled")]
+    #[serde(default = "enabled", skip_serializing_if = "Clone::clone")]
     pub enabled: bool,
 }
 
@@ -329,7 +325,7 @@ pub enum PluginSpec {
         r#ref: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         sha: Option<String>,
-        #[serde(default = "enabled", skip_serializing_if = "is_enabled")]
+        #[serde(default = "enabled", skip_serializing_if = "Clone::clone")]
         enabled: bool,
     },
     Git {
@@ -338,7 +334,7 @@ pub enum PluginSpec {
         r#ref: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         sha: Option<String>,
-        #[serde(default = "enabled", skip_serializing_if = "is_enabled")]
+        #[serde(default = "enabled", skip_serializing_if = "Clone::clone")]
         enabled: bool,
     },
     GitSubdir {
@@ -348,7 +344,7 @@ pub enum PluginSpec {
         r#ref: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         sha: Option<String>,
-        #[serde(default = "enabled", skip_serializing_if = "is_enabled")]
+        #[serde(default = "enabled", skip_serializing_if = "Clone::clone")]
         enabled: bool,
     },
     Npm {
@@ -357,7 +353,7 @@ pub enum PluginSpec {
         version: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         registry: Option<String>,
-        #[serde(default = "enabled", skip_serializing_if = "is_enabled")]
+        #[serde(default = "enabled", skip_serializing_if = "Clone::clone")]
         enabled: bool,
     },
 }

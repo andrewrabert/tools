@@ -21,7 +21,7 @@ const LIBRARY: &str = "/storage/Audio/Library";
 
 impl Tool for MusicOrganizer {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -31,7 +31,7 @@ impl Tool for MusicOrganizer {
     }
 }
 
-fn run(args: MusicOrganizer) -> Result<()> {
+fn run(args: &MusicOrganizer) -> Result<()> {
     let directory = path::absolute(&args.directory)
         .with_context(|| format!("resolving {}", args.directory.display()))?;
     let organize_dirs = match &args.organize_dirs {

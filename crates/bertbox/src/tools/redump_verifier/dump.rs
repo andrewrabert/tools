@@ -14,8 +14,8 @@ use crate::tools::archive;
 use crate::tools::redump_verifier::recorded::Records;
 use crate::tools::redump_verifier::source::{Source, utf8_name};
 
-/// Disc images: `.gcm` is a GameCube image, and `.rawiso` one DiscImageCreator and unscrambler
-/// write for GameCube.
+/// Disc images: `.gcm` is a `GameCube` image, and `.rawiso` one `DiscImageCreator` and unscrambler
+/// write for `GameCube`.
 const ISO_SUFFIXES: [&str; 4] = [".iso", ".mdf", ".gcm", ".rawiso"];
 const ISO: &str = ".iso";
 const BIN: &str = ".bin";
@@ -246,7 +246,7 @@ mod tests {
         let names = |names: &[&str]| {
             names
                 .iter()
-                .map(|name| name.to_string())
+                .map(std::string::ToString::to_string)
                 .collect::<Vec<_>>()
         };
         assert!(holds_dump(&names(&["a.iso"])));

@@ -59,7 +59,7 @@ pub struct DateOption {
 
 impl Tool for Retime {
     fn run(self) -> ExitCode {
-        exit_code(run(self))
+        exit_code(run(&self))
     }
 }
 
@@ -70,7 +70,7 @@ impl DateOption {
             (self.minutes, 60),
             (self.hours, 3600),
             (self.days, 86400),
-            (self.weeks, 604800),
+            (self.weeks, 604_800),
         ];
         let mut total = None;
         for (count, factor) in units {
@@ -160,7 +160,7 @@ fn retime(git: Git, old: &str, date: &str, branch: &str) -> Result<()> {
     git::run(&mut git.command(["rebase", "-q", "--onto", &new, old, branch]))
 }
 
-fn run(args: Retime) -> Result<()> {
+fn run(args: &Retime) -> Result<()> {
     let git = Git::cwd();
     let commit = &args.commit;
     let commits: Vec<String> = if commit.contains("..") {

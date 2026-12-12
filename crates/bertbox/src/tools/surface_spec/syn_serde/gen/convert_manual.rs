@@ -4,7 +4,7 @@
 // This file is NOT @generated and must not be overwritten by codegen.
 
 #![cfg_attr(rustfmt, rustfmt::skip)]
-use crate::tools::surface_spec::syn_serde::*;
+use crate::tools::surface_spec::syn_serde::{NamedArg, MapInto, RefInto, default, FnPtrVariadic, default_or_none, TypeFnPtr, TypePtr, ConstParam, TypeParam, TraitBound, TraitBoundModifier, ExprAsync, ExprClosure, ExprConst, ExprTryBlock, Field, FieldMutability, File, Local, Signature, ForeignItemFn, ForeignItemStatic, ForeignItemType, ImplItemConst, ImplItemFn, ImplItemType, ItemConst, ItemFn, ItemImpl, ItemTrait, ItemType, TraitItemConst, TraitItemType, ExprRawAddr};
 
 // NamedArg (was BareFnArg in syn 2)
 syn_trait_impl!(syn::NamedArg);
@@ -12,7 +12,7 @@ impl From<&syn::NamedArg> for NamedArg {
     fn from(node: &syn::NamedArg) -> Self {
         Self {
             attrs: node.attrs.map_into(),
-            name: node.name.ref_map(|(_0, _1)| (*_0).ref_into()),
+            name: node.name.ref_map(|(value, _token)| (*value).ref_into()),
             ty: node.ty.ref_into(),
         }
     }
@@ -21,7 +21,7 @@ impl From<&NamedArg> for syn::NamedArg {
     fn from(node: &NamedArg) -> Self {
         Self {
             attrs: node.attrs.map_into(),
-            name: node.name.ref_map(|_0| ((*_0).ref_into(), default())),
+            name: node.name.ref_map(|value| ((*value).ref_into(), default())),
             ty: node.ty.ref_into(),
         }
     }
@@ -38,7 +38,7 @@ impl From<&syn::FnPtrVariadic> for FnPtrVariadic {
     fn from(node: &syn::FnPtrVariadic) -> Self {
         Self {
             attrs: node.attrs.map_into(),
-            name: node.name.ref_map(|(_0, _1)| (*_0).ref_into()),
+            name: node.name.ref_map(|(value, _token)| (*value).ref_into()),
             comma: node.comma.is_some(),
         }
     }
@@ -47,7 +47,7 @@ impl From<&FnPtrVariadic> for syn::FnPtrVariadic {
     fn from(node: &FnPtrVariadic) -> Self {
         Self {
             attrs: node.attrs.map_into(),
-            name: node.name.ref_map(|_0| ((*_0).ref_into(), default())),
+            name: node.name.ref_map(|value| ((*value).ref_into(), default())),
             dots: default(),
             comma: default_or_none(node.comma),
         }
@@ -232,9 +232,8 @@ impl From<&syn::ExprClosure> for ExprClosure {
             attrs: node.attrs.map_into(),
             lifetimes: node.lifetimes.map_into(),
             constness: node.constness.is_some(),
-            movability: false,
             asyncness: node.asyncness.is_some(),
-            capture: node.capture.is_some(),
+            capture: crate::tools::surface_spec::syn_serde::ast_struct::ClosureCapture { movability: false, capture: node.capture.is_some() },
             inputs: node.inputs.map_into(),
             output: node.output.ref_into(),
             body: node.body.map_into(),
@@ -249,7 +248,7 @@ impl From<&ExprClosure> for syn::ExprClosure {
             modifiers: default(),
             constness: default_or_none(node.constness),
             asyncness: default_or_none(node.asyncness),
-            capture: default_or_none(node.capture),
+            capture: default_or_none(node.capture.capture),
             inputs_begin: default(),
             inputs: node.inputs.map_into(),
             inputs_end: default(),

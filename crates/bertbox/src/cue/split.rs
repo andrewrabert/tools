@@ -282,10 +282,10 @@ fn encode(flac: &Path, piece: &Piece, dest: &Path) -> Result<()> {
         .arg("-")
         .stdin(Stdio::from(wav))
         .status();
-    let decoded = decoder.wait().context("waiting for the flac decoder")?;
+    let decoder_status = decoder.wait().context("waiting for the flac decoder")?;
     let encoded = encoded.context("running the flac encoder")?;
-    if !decoded.success() {
-        bail!("decoding failed: {decoded}");
+    if !decoder_status.success() {
+        bail!("decoding failed: {decoder_status}");
     }
     if !encoded.success() {
         bail!("encoding failed: {encoded}");
@@ -295,6 +295,8 @@ fn encode(flac: &Path, piece: &Piece, dest: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::fmt::Write as _;
+
     use super::*;
 
     const SHNTOOL: Options = Options {
@@ -306,10 +308,11 @@ mod tests {
     fn sheet(starts: &[&str]) -> CueSheet {
         let mut text = String::from("FILE \"album.flac\" WAVE\n");
         for (position, start) in starts.iter().enumerate() {
-            text.push_str(&format!(
+            let _ = write!(
+                text,
                 "  TRACK {:02} AUDIO\n    INDEX 01 {start}\n",
                 position + 1
-            ));
+            );
         }
         CueSheet::new(text.as_bytes()).unwrap_or_else(|error| panic!("{error}"))
     }

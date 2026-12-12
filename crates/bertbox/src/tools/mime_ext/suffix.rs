@@ -71,9 +71,8 @@ impl Expected {
             Expected::Suffixes(suffixes) => Fix::Append(suffixes[0]),
             Expected::Text if force => append_unless(suffix, TEXT_SUFFIX),
             Expected::Text if belongs_to_any(suffix) => Fix::Unfixable,
-            Expected::Text => Fix::Keep,
             Expected::Unrecognized if force => append_unless(suffix, UNKNOWN_SUFFIX),
-            Expected::Unrecognized => Fix::Keep,
+            Expected::Text | Expected::Unrecognized => Fix::Keep,
         }
     }
 }

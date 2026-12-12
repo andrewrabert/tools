@@ -24,8 +24,7 @@ impl RetainRank {
     pub fn of(path: &Path) -> Self {
         let name = path
             .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
+            .map_or_default(|n| n.to_string_lossy().into_owned());
         let (stripped, is_lf) = strip_lf(&name);
         let is_firefox = FIREFOX_PAREN.is_match(&stripped) || FIREFOX_DASH.is_match(&stripped);
         let is_obsidian = OBSIDIAN.is_match(&name);

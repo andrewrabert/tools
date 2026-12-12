@@ -2,6 +2,7 @@
 //! back as Python and laid out by the Ruff formatter.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
@@ -789,7 +790,7 @@ enum CmpOp {
     NotIn,
 }
 
-/// Syntax the model has no form for: an IPython escape command, which Ruff parses only outside
+/// Syntax the model has no form for: an `IPython` escape command, which Ruff parses only outside
 /// module mode.
 struct Unmodeled(TextRange);
 
@@ -1130,30 +1131,13 @@ impl<'src> Source<'src> {
                 op: node.op.into(),
                 operand: self.boxed(&node.operand)?,
             },
-            ast::Expr::Lambda(node) => Expr::Lambda {
-                parameters: Box::new(match node.parameters.as_deref() {
-                    Some(parameters) => self.parameters(parameters)?,
-                    None => Parameters::default(),
-                }),
-                body: self.boxed(&node.body)?,
-            },
+            ast::Expr::Lambda(node) => self.lambda_expr(node)?,
             ast::Expr::If(node) => Expr::If {
                 test: self.boxed(&node.test)?,
                 body: self.boxed(&node.body)?,
                 orelse: self.boxed(&node.orelse)?,
             },
-            ast::Expr::Dict(node) => Expr::Dict {
-                items: node
-                    .items
-                    .iter()
-                    .map(|item| {
-                        Ok(DictItem {
-                            key: self.optional(item.key.as_ref())?,
-                            value: self.expr(&item.value)?,
-                        })
-                    })
-                    .collect::<Result<_, _>>()?,
-            },
+            ast::Expr::Dict(node) => self.dict_expr(node)?,
             ast::Expr::Set(node) => Expr::Set {
                 elts: self.exprs(&node.elts)?,
             },
@@ -1183,62 +1167,14 @@ impl<'src> Source<'src> {
             ast::Expr::YieldFrom(node) => Expr::YieldFrom {
                 value: self.boxed(&node.value)?,
             },
-            ast::Expr::Compare(node) => {
-                let (left, rights) = node
-                    .operands
-                    .split_first()
-                    .expect("Ruff gives a comparison its left operand");
-                Expr::Compare {
-                    left: self.boxed(left)?,
-                    comparisons: node
-                        .ops
-                        .iter()
-                        .zip(rights)
-                        .map(|(op, right)| {
-                            Ok(Comparison {
-                                op: (*op).into(),
-                                right: self.expr(right)?,
-                            })
-                        })
-                        .collect::<Result<_, _>>()?,
-                }
-            }
+            ast::Expr::Compare(node) => self.compare_expr(node)?,
             ast::Expr::Call(node) => Expr::Call {
                 func: self.boxed(&node.func)?,
                 args: self.exprs(&node.arguments.args)?,
                 keywords: self.keywords(&node.arguments.keywords)?,
             },
-            ast::Expr::FString(node) => Expr::FString {
-                parts: node
-                    .value
-                    .iter()
-                    .map(|part| {
-                        Ok(match part {
-                            ast::FStringPartRef::Literal(literal) => {
-                                FStringPart::Literal(StringPart::from(literal))
-                            }
-                            ast::FStringPartRef::FString(fstring) => {
-                                FStringPart::FString(FString {
-                                    elements: self.elements(&fstring.elements)?,
-                                    flags: Flags::new(fstring.flags.prefix().into(), fstring.flags),
-                                })
-                            }
-                        })
-                    })
-                    .collect::<Result<_, _>>()?,
-            },
-            ast::Expr::TString(node) => Expr::TString {
-                parts: node
-                    .value
-                    .iter()
-                    .map(|tstring| {
-                        Ok(TString {
-                            elements: self.elements(&tstring.elements)?,
-                            flags: Flags::new(tstring.flags.prefix().into(), tstring.flags),
-                        })
-                    })
-                    .collect::<Result<_, _>>()?,
-            },
+            ast::Expr::FString(node) => self.fstring_expr(node)?,
+            ast::Expr::TString(node) => self.tstring_expr(node)?,
             ast::Expr::StringLiteral(node) => Expr::StringLiteral {
                 parts: node.value.iter().map(StringPart::from).collect(),
             },
@@ -1271,12 +1207,99 @@ impl<'src> Source<'src> {
             ast::Expr::Tuple(node) => Expr::Tuple {
                 elts: self.exprs(&node.elts)?,
             },
-            ast::Expr::Slice(node) => Expr::Slice {
-                lower: self.optional_boxed(node.lower.as_deref())?,
-                upper: self.optional_boxed(node.upper.as_deref())?,
-                step: self.optional_boxed(node.step.as_deref())?,
-            },
+            ast::Expr::Slice(node) => self.slice_expr(node)?,
             ast::Expr::IpyEscapeCommand(node) => return Err(Unmodeled(node.range)),
+        })
+    }
+
+    fn dict_expr(&self, node: &ast::ExprDict) -> Result<Expr, Unmodeled> {
+        Ok(Expr::Dict {
+            items: node
+                .items
+                .iter()
+                .map(|item| {
+                    Ok(DictItem {
+                        key: self.optional(item.key.as_ref())?,
+                        value: self.expr(&item.value)?,
+                    })
+                })
+                .collect::<Result<_, _>>()?,
+        })
+    }
+
+    fn compare_expr(&self, node: &ast::ExprCompare) -> Result<Expr, Unmodeled> {
+        Ok({
+            let (left, rights) = node
+                .operands
+                .split_first()
+                .expect("Ruff gives a comparison its left operand");
+            Expr::Compare {
+                left: self.boxed(left)?,
+                comparisons: node
+                    .ops
+                    .iter()
+                    .zip(rights)
+                    .map(|(op, right)| {
+                        Ok(Comparison {
+                            op: (*op).into(),
+                            right: self.expr(right)?,
+                        })
+                    })
+                    .collect::<Result<_, _>>()?,
+            }
+        })
+    }
+
+    fn fstring_expr(&self, node: &ast::ExprFString) -> Result<Expr, Unmodeled> {
+        Ok(Expr::FString {
+            parts: node
+                .value
+                .iter()
+                .map(|part| {
+                    Ok(match part {
+                        ast::FStringPartRef::Literal(literal) => {
+                            FStringPart::Literal(StringPart::from(literal))
+                        }
+                        ast::FStringPartRef::FString(fstring) => FStringPart::FString(FString {
+                            elements: self.elements(&fstring.elements)?,
+                            flags: Flags::new(fstring.flags.prefix().into(), fstring.flags),
+                        }),
+                    })
+                })
+                .collect::<Result<_, _>>()?,
+        })
+    }
+
+    fn tstring_expr(&self, node: &ast::ExprTString) -> Result<Expr, Unmodeled> {
+        Ok(Expr::TString {
+            parts: node
+                .value
+                .iter()
+                .map(|tstring| {
+                    Ok(TString {
+                        elements: self.elements(&tstring.elements)?,
+                        flags: Flags::new(tstring.flags.prefix().into(), tstring.flags),
+                    })
+                })
+                .collect::<Result<_, _>>()?,
+        })
+    }
+
+    fn lambda_expr(&self, node: &ast::ExprLambda) -> Result<Expr, Unmodeled> {
+        Ok(Expr::Lambda {
+            parameters: Box::new(match node.parameters.as_deref() {
+                Some(parameters) => self.parameters(parameters)?,
+                None => Parameters::default(),
+            }),
+            body: self.boxed(&node.body)?,
+        })
+    }
+
+    fn slice_expr(&self, node: &ast::ExprSlice) -> Result<Expr, Unmodeled> {
+        Ok(Expr::Slice {
+            lower: self.optional_boxed(node.lower.as_deref())?,
+            upper: self.optional_boxed(node.upper.as_deref())?,
+            step: self.optional_boxed(node.step.as_deref())?,
         })
     }
 
@@ -1922,34 +1945,27 @@ impl Printer {
     /// `(args, keywords)` of a call or class header.
     fn arguments(&mut self, args: &[Expr], keywords: &[Keyword]) {
         self.push("(");
-        match (args, keywords) {
-            // A lone generator argument shares the call's parentheses.
-            ([Expr::Generator { elt, generators }], []) => {
-                self.expr(elt, Precedence::Named);
-                self.generators(generators);
+        if let ([Expr::Generator { elt, generators }], []) = (args, keywords) {
+            self.expr(elt, Precedence::Named);
+            self.generators(generators);
+        } else {
+            self.join(args, |printer, arg| printer.expr(arg, Precedence::Named));
+            if !args.is_empty() && !keywords.is_empty() {
+                self.push(", ");
             }
-            _ => {
-                self.join(args, |printer, arg| printer.expr(arg, Precedence::Named));
-                if !args.is_empty() && !keywords.is_empty() {
-                    self.push(", ");
-                }
-                self.join(keywords, Self::keyword);
-            }
+            self.join(keywords, Self::keyword);
         }
         self.push(")");
     }
 
     fn keyword(&mut self, keyword: &Keyword) {
-        match &keyword.arg {
-            Some(arg) => {
-                self.push(arg);
-                self.push("=");
-                self.expr(&keyword.value, Precedence::Lambda);
-            }
-            None => {
-                self.push("**");
-                self.expr(&keyword.value, Precedence::BitOr);
-            }
+        if let Some(arg) = &keyword.arg {
+            self.push(arg);
+            self.push("=");
+            self.expr(&keyword.value, Precedence::Lambda);
+        } else {
+            self.push("**");
+            self.expr(&keyword.value, Precedence::BitOr);
         }
     }
 
@@ -1984,48 +2000,18 @@ impl Printer {
 
     fn bare(&mut self, expr: &Expr) {
         match expr {
-            Expr::BoolOp { op, values } => {
-                let operand = op.precedence().tighter();
-                for (index, value) in values.iter().enumerate() {
-                    if index > 0 {
-                        self.push(" ");
-                        self.push(op.text());
-                        self.push(" ");
-                    }
-                    self.expr(value, operand);
-                }
-            }
+            Expr::BoolOp { op, values } => self.bool_expr(*op, values),
             Expr::Named { target, value } => {
                 self.expr(target, Precedence::Atom);
                 self.push(" := ");
                 self.expr(value, Precedence::Lambda);
             }
-            Expr::BinOp { left, op, right } => {
-                // `**` binds right to left, and its right operand may be unary.
-                let (left_min, right_min) = if *op == Operator::Pow {
-                    (Precedence::Await, Precedence::Factor)
-                } else {
-                    (op.precedence(), op.precedence().tighter())
-                };
-                self.expr(left, left_min);
-                self.push(" ");
-                self.push(op.text());
-                self.push(" ");
-                self.expr(right, right_min);
-            }
+            Expr::BinOp { left, op, right } => self.binary_expr(left, *op, right),
             Expr::UnaryOp { op, operand } => {
                 self.push(op.text());
                 self.expr(operand, op.precedence());
             }
-            Expr::Lambda { parameters, body } => {
-                self.push("lambda");
-                if !parameters.is_empty() {
-                    self.push(" ");
-                    self.parameters(parameters);
-                }
-                self.push(": ");
-                self.expr(body, Precedence::Lambda);
-            }
+            Expr::Lambda { parameters, body } => self.lambda_expr(parameters, body),
             Expr::If { test, body, orelse } => {
                 self.expr(body, Precedence::Or);
                 self.push(" if ");
@@ -2033,64 +2019,20 @@ impl Printer {
                 self.push(" else ");
                 self.expr(orelse, Precedence::Lambda);
             }
-            Expr::Dict { items } => {
-                self.push("{");
-                self.join(items, |printer, item| match &item.key {
-                    Some(key) => {
-                        printer.expr(key, Precedence::IfElse);
-                        printer.push(": ");
-                        printer.expr(&item.value, Precedence::Lambda);
-                    }
-                    None => {
-                        printer.push("**");
-                        printer.expr(&item.value, Precedence::BitOr);
-                    }
-                });
-                self.push("}");
-            }
+            Expr::Dict { items } => self.dict_expr(items),
             Expr::Set { elts } => {
                 self.push("{");
                 self.join(elts, |printer, elt| printer.expr(elt, Precedence::Named));
                 self.push("}");
             }
-            Expr::ListComp { elt, generators } => {
-                self.push("[");
-                self.expr(elt, Precedence::Named);
-                self.generators(generators);
-                self.push("]");
-            }
-            Expr::SetComp { elt, generators } => {
-                self.push("{");
-                self.expr(elt, Precedence::Named);
-                self.generators(generators);
-                self.push("}");
-            }
+            Expr::ListComp { elt, generators } => self.comprehension("[", elt, generators, "]"),
+            Expr::SetComp { elt, generators } => self.comprehension("{", elt, generators, "}"),
             Expr::DictComp {
                 key,
                 value,
                 generators,
-            } => {
-                self.push("{");
-                match key {
-                    Some(key) => {
-                        self.expr(key, Precedence::IfElse);
-                        self.push(": ");
-                        self.expr(value, Precedence::Lambda);
-                    }
-                    None => {
-                        self.push("**");
-                        self.expr(value, Precedence::BitOr);
-                    }
-                }
-                self.generators(generators);
-                self.push("}");
-            }
-            Expr::Generator { elt, generators } => {
-                self.push("(");
-                self.expr(elt, Precedence::Named);
-                self.generators(generators);
-                self.push(")");
-            }
+            } => self.dict_comprehension(key.as_deref(), value, generators),
+            Expr::Generator { elt, generators } => self.comprehension("(", elt, generators, ")"),
             Expr::Await { value } => {
                 self.push("await ");
                 self.expr(value, Precedence::Atom);
@@ -2106,15 +2048,7 @@ impl Printer {
                 self.push("yield from ");
                 self.expr(value, Precedence::Lambda);
             }
-            Expr::Compare { left, comparisons } => {
-                self.expr(left, Precedence::BitOr);
-                for comparison in comparisons {
-                    self.push(" ");
-                    self.push(comparison.op.text());
-                    self.push(" ");
-                    self.expr(&comparison.right, Precedence::BitOr);
-                }
-            }
+            Expr::Compare { left, comparisons } => self.comparison_expr(left, comparisons),
             Expr::Call {
                 func,
                 args,
@@ -2128,7 +2062,7 @@ impl Printer {
                 FStringPart::FString(part) => printer.interpolated(&part.flags, &part.elements),
             }),
             Expr::TString { parts } => self.separated(parts, " ", |printer, part| {
-                printer.interpolated(&part.flags, &part.elements)
+                printer.interpolated(&part.flags, &part.elements);
             }),
             Expr::StringLiteral { parts } => self.separated(parts, " ", Self::string),
             Expr::BytesLiteral { parts } => self.separated(parts, " ", Self::bytes),
@@ -2136,36 +2070,8 @@ impl Printer {
             Expr::BooleanLiteral { value } => self.push(if *value { "True" } else { "False" }),
             Expr::NoneLiteral => self.push("None"),
             Expr::EllipsisLiteral => self.push("..."),
-            Expr::Attribute { value, attr } => {
-                match &**value {
-                    // `1.real` lexes as a float followed by a name.
-                    Expr::NumberLiteral {
-                        value: number @ Number::Int { .. },
-                    } => {
-                        self.push("(");
-                        self.number(number);
-                        self.push(")");
-                    }
-                    value => self.expr(value, Precedence::Atom),
-                }
-                self.push(".");
-                self.push(attr);
-            }
-            Expr::Subscript { value, slice } => {
-                self.expr(value, Precedence::Atom);
-                self.push("[");
-                match &**slice {
-                    // A subscript's tuple takes no parentheses of its own.
-                    Expr::Tuple { elts } if !elts.is_empty() => {
-                        self.join(elts, |printer, elt| printer.expr(elt, Precedence::Named));
-                        if elts.len() == 1 {
-                            self.push(",");
-                        }
-                    }
-                    slice => self.expr(slice, Precedence::Named),
-                }
-                self.push("]");
-            }
+            Expr::Attribute { value, attr } => self.attribute_expr(value, attr),
+            Expr::Subscript { value, slice } => self.subscript_expr(value, slice),
             Expr::Starred { value } => {
                 self.push("*");
                 self.expr(value, Precedence::BitOr);
@@ -2185,18 +2091,147 @@ impl Printer {
                 self.push(")");
             }
             Expr::Slice { lower, upper, step } => {
-                if let Some(lower) = lower {
-                    self.expr(lower, Precedence::IfElse);
-                }
-                self.push(":");
-                if let Some(upper) = upper {
-                    self.expr(upper, Precedence::IfElse);
-                }
-                if let Some(step) = step {
-                    self.push(":");
-                    self.expr(step, Precedence::IfElse);
+                self.slice_expr(lower.as_deref(), upper.as_deref(), step.as_deref());
+            }
+        }
+    }
+
+    fn comprehension(
+        &mut self,
+        opening: &str,
+        elt: &Expr,
+        generators: &[Comprehension],
+        closing: &str,
+    ) {
+        self.push(opening);
+        self.expr(elt, Precedence::Named);
+        self.generators(generators);
+        self.push(closing);
+    }
+
+    fn comparison_expr(&mut self, left: &Expr, comparisons: &[Comparison]) {
+        self.expr(left, Precedence::BitOr);
+        for comparison in comparisons {
+            self.push(" ");
+            self.push(comparison.op.text());
+            self.push(" ");
+            self.expr(&comparison.right, Precedence::BitOr);
+        }
+    }
+
+    fn bool_expr(&mut self, op: BoolOp, values: &[Expr]) {
+        let operand = op.precedence().tighter();
+        for (index, value) in values.iter().enumerate() {
+            if index > 0 {
+                self.push(" ");
+                self.push(op.text());
+                self.push(" ");
+            }
+            self.expr(value, operand);
+        }
+    }
+
+    fn binary_expr(&mut self, left: &Expr, op: Operator, right: &Expr) {
+        // `**` binds right to left, and its right operand may be unary.
+        let (left_min, right_min) = if op == Operator::Pow {
+            (Precedence::Await, Precedence::Factor)
+        } else {
+            (op.precedence(), op.precedence().tighter())
+        };
+        self.expr(left, left_min);
+        self.push(" ");
+        self.push(op.text());
+        self.push(" ");
+        self.expr(right, right_min);
+    }
+
+    fn lambda_expr(&mut self, parameters: &Parameters, body: &Expr) {
+        self.push("lambda");
+        if !parameters.is_empty() {
+            self.push(" ");
+            self.parameters(parameters);
+        }
+        self.push(": ");
+        self.expr(body, Precedence::Lambda);
+    }
+
+    fn dict_expr(&mut self, items: &[DictItem]) {
+        self.push("{");
+        self.join(items, |printer, item| {
+            if let Some(key) = &item.key {
+                printer.expr(key, Precedence::IfElse);
+                printer.push(": ");
+                printer.expr(&item.value, Precedence::Lambda);
+            } else {
+                printer.push("**");
+                printer.expr(&item.value, Precedence::BitOr);
+            }
+        });
+        self.push("}");
+    }
+
+    fn dict_comprehension(
+        &mut self,
+        key: Option<&Expr>,
+        value: &Expr,
+        generators: &[Comprehension],
+    ) {
+        self.push("{");
+        if let Some(key) = key {
+            self.expr(key, Precedence::IfElse);
+            self.push(": ");
+            self.expr(value, Precedence::Lambda);
+        } else {
+            self.push("**");
+            self.expr(value, Precedence::BitOr);
+        }
+        self.generators(generators);
+        self.push("}");
+    }
+
+    fn attribute_expr(&mut self, value: &Expr, attr: &str) {
+        match value {
+            // `1.real` lexes as a float followed by a name.
+            Expr::NumberLiteral {
+                value: number @ Number::Int { .. },
+            } => {
+                self.push("(");
+                self.number(number);
+                self.push(")");
+            }
+            value => self.expr(value, Precedence::Atom),
+        }
+        self.push(".");
+        self.push(attr);
+    }
+
+    fn subscript_expr(&mut self, value: &Expr, slice: &Expr) {
+        self.expr(value, Precedence::Atom);
+        self.push("[");
+        match slice {
+            // A subscript's tuple takes no parentheses of its own.
+            Expr::Tuple { elts } if !elts.is_empty() => {
+                self.join(elts, |printer, elt| printer.expr(elt, Precedence::Named));
+                if elts.len() == 1 {
+                    self.push(",");
                 }
             }
+            slice => self.expr(slice, Precedence::Named),
+        }
+        self.push("]");
+    }
+
+    fn slice_expr(&mut self, lower: Option<&Expr>, upper: Option<&Expr>, step: Option<&Expr>) {
+        if let Some(lower) = lower {
+            self.expr(lower, Precedence::IfElse);
+        }
+        self.push(":");
+        if let Some(upper) = upper {
+            self.expr(upper, Precedence::IfElse);
+        }
+        if let Some(step) = step {
+            self.push(":");
+            self.expr(step, Precedence::IfElse);
         }
     }
 
@@ -2334,7 +2369,9 @@ fn push_char(text: &mut String, ch: char, quote: char, raw: bool) {
             text.push(ch);
         }
         // Every control character is in Latin-1.
-        ch if ch.is_control() => text.push_str(&format!("\\x{:02x}", u32::from(ch))),
+        ch if ch.is_control() => {
+            let _ = write!(text, "\\x{:02x}", u32::from(ch));
+        }
         ch => text.push(ch),
     }
 }

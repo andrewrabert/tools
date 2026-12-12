@@ -33,7 +33,7 @@ pub(super) fn plan(root: &Path) -> Result<Vec<Rename>> {
         }
         names.sort();
         for name in &names[1..] {
-            let to = (1..)
+            let to = (1..=u32::MAX)
                 .map(|number| numbered(name, number))
                 .find(|candidate| taken.insert((parent.clone(), FoldedName::of(candidate))))
                 .expect("some number is free");

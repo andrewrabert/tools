@@ -3,7 +3,6 @@ mod db;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::os::unix::fs::MetadataExt;
 use std::path::{self, Component, Path, PathBuf};
 use std::process::ExitCode;
 
@@ -18,8 +17,6 @@ use crate::tools::mkv_info_recorder::cli::{Command, OverrideCommand};
 use crate::tools::mkv_info_recorder::db::{FileInfo, Languages, MkvInfoDb};
 
 const DATABASE_NAME: &str = "mkv_info.db";
-
-const NANOSECOND: f64 = 1e-9;
 
 impl Tool for MkvInfoRecorder {
     fn run(self) -> ExitCode {
@@ -77,10 +74,10 @@ fn run(args: MkvInfoRecorder) -> Result<ExitCode> {
             match command {
                 OverrideCommand::List { path } => override_list(&path, &database)?,
                 OverrideCommand::Add { path, languages } => {
-                    override_add(&path, languages, &database)?
+                    override_add(&path, languages, &database)?;
                 }
                 OverrideCommand::Rm { path, languages } => {
-                    override_rm(&path, languages, &database)?
+                    override_rm(&path, &languages, &database)?;
                 }
             }
             Ok(ExitCode::SUCCESS)
@@ -93,19 +90,18 @@ fn check(paths: &[PathBuf], database: &Database) -> Result<ExitCode> {
         .iter()
         .map(|path| absolute(path))
         .collect::<Result<Vec<_>>>()?;
-    let db_path = match &database.given {
-        Some(path) => absolute(path)?,
-        None => {
-            let mut found = paths
-                .iter()
-                .map(|path| locate(path, database.missing))
-                .collect::<Result<BTreeSet<_>>>()?;
-            if found.len() != 1 {
-                let found: Vec<String> = found.iter().map(|p| p.display().to_string()).collect();
-                bail!("paths resolve to different databases: {}", found.join(", "));
-            }
-            found.pop_first().context("no paths")?
+    let db_path = if let Some(path) = &database.given {
+        absolute(path)?
+    } else {
+        let mut found = paths
+            .iter()
+            .map(|path| locate(path, database.missing))
+            .collect::<Result<BTreeSet<_>>>()?;
+        if found.len() != 1 {
+            let found: Vec<String> = found.iter().map(|p| p.display().to_string()).collect();
+            bail!("paths resolve to different databases: {}", found.join(", "));
         }
+        found.pop_first().context("no paths")?
     };
     MkvInfoDb::with(&db_path, |db| {
         let paths: Vec<PathBuf> = paths
@@ -133,10 +129,12 @@ fn check(paths: &[PathBuf], database: &Database) -> Result<ExitCode> {
         for path in &files {
             let metadata =
                 fs::metadata(path).with_context(|| format!("stat {}", path.display()))?;
-            let mtime = metadata.mtime() as f64 + NANOSECOND * metadata.mtime_nsec() as f64;
-            let size = metadata.size();
+            let mtime = jiff::Timestamp::try_from(metadata.modified()?)?
+                .as_duration()
+                .as_secs_f64();
+            let size = metadata.len();
             let json = match recorded.get(path) {
-                Some(info) if info.size == size && info.mtime == mtime => {
+                Some(info) if info.size == size && info.mtime.to_bits() == mtime.to_bits() => {
                     info.mkv_info_json.clone()
                 }
                 _ => {
@@ -294,7 +292,7 @@ fn override_add(path: &Path, languages: Vec<String>, database: &Database) -> Res
     })
 }
 
-fn override_rm(path: &Path, languages: Vec<String>, database: &Database) -> Result<()> {
+fn override_rm(path: &Path, languages: &[String], database: &Database) -> Result<()> {
     with_db(path, database, |db, path| {
         let Some(mut allowed) = db.overrides_under(&path)?.remove(&path) else {
             bail!("no override for {}", path.display());
@@ -302,7 +300,7 @@ fn override_rm(path: &Path, languages: Vec<String>, database: &Database) -> Resu
         if languages.is_empty() {
             allowed.clear();
         } else {
-            for language in &languages {
+            for language in languages {
                 allowed.remove(language);
             }
         }

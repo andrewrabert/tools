@@ -26,7 +26,7 @@ pub struct NtfsFixBootSector {
 
 impl Tool for NtfsFixBootSector {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -36,7 +36,7 @@ impl Tool for NtfsFixBootSector {
     }
 }
 
-fn run(args: NtfsFixBootSector) -> Result<()> {
+fn run(args: &NtfsFixBootSector) -> Result<()> {
     let mut partition = OpenOptions::new()
         .write(true)
         .open(&args.partition)

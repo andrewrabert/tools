@@ -3,6 +3,9 @@ name = "bertbox-jdownloader"
 version.workspace = true
 edition.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 base64 = { workspace = true }
 bertbox-http = { workspace = true }

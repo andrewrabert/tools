@@ -47,7 +47,7 @@ const NOTICE: Duration = Duration::from_secs(5);
 const PAGE: isize = 10;
 /// Separates the container paths typed into one field.
 const PATH_SEPARATOR: char = ';';
-/// The dupes choice that leaves JDownloader's setting as it is.
+/// The dupes choice that leaves `JDownloader`'s setting as it is.
 const DUPES_UNCHANGED: &str = "unchanged";
 
 const HELP: &str = "\
@@ -87,7 +87,7 @@ Config      e  edit value   v  read current value
 Plugins     p  show plugin settings";
 
 type Job = Box<dyn FnOnce(&Api) -> Outcome + Send>;
-/// A change to JDownloader that reports what it did.
+/// A change to `JDownloader` that reports what it did.
 type Action = Box<dyn FnOnce(&Api) -> Result<String> + Send>;
 
 enum Outcome {
@@ -540,8 +540,9 @@ impl App {
     }
 
     fn step_tab(&mut self, by: isize) {
-        let len = Tab::ALL.len() as isize;
-        let index = (self.tab.index() as isize + by).rem_euclid(len) as usize;
+        let len = isize::try_from(Tab::ALL.len()).expect("UI index fits in isize");
+        let index = (isize::try_from(self.tab.index()).expect("UI index fits in isize") + by)
+            .rem_euclid(len) as usize;
         self.switch(Tab::ALL[index]);
     }
 
@@ -555,9 +556,14 @@ impl App {
             return;
         }
         let state = &mut self.view_mut().state;
-        let current = state.selected().unwrap_or(0) as isize;
-        let next = current.saturating_add(by).clamp(0, len as isize - 1);
-        state.select(Some(next as usize));
+        let current =
+            isize::try_from(state.selected().unwrap_or(0)).expect("UI index fits in isize");
+        let next = current
+            .saturating_add(by)
+            .clamp(0, isize::try_from(len).expect("UI index fits in isize") - 1);
+        state.select(Some(
+            usize::try_from(next).expect("clamped index is nonnegative"),
+        ));
     }
 
     fn paste(&mut self, text: &str) {
@@ -679,40 +685,53 @@ impl App {
     }
 
     fn tab_key(&mut self, code: KeyCode) {
+        match self.tab {
+            Tab::Downloads => self.downloads_key(code),
+            Tab::Grabber => self.grabber_key(code),
+            Tab::Captchas => self.captchas_key(code),
+            Tab::Accounts => self.accounts_key(code),
+            Tab::Archives => self.archives_key(code),
+            Tab::Config => self.config_key(code),
+            Tab::Plugins => self.plugins_key(code),
+            Tab::Info => {}
+        }
+    }
+
+    fn downloads_key(&mut self, code: KeyCode) {
         use KeyCode::{Char, Delete, Left, Right};
-        match (self.tab, code) {
-            (Tab::Downloads, Char('d') | Delete) => {
+        match code {
+            Char('d') | Delete => {
                 self.bulk("removed", true, |api, s| api.remove(&s.links, &s.packages));
             }
-            (Tab::Downloads, Char('x')) => {
+            Char('x') => {
                 self.bulk("reset", true, |api, s| api.reset(&s.links, &s.packages));
             }
-            (Tab::Downloads, Char('u')) => {
+            Char('u') => {
                 self.bulk("resumed", false, |api, s| api.resume(&s.links, &s.packages));
             }
-            (Tab::Downloads, Char('e')) => {
+            Char('e') => {
                 self.bulk("enabled", false, |api, s| {
                     api.set_enabled(true, &s.links, &s.packages)
                 });
             }
-            (Tab::Downloads, Char('E')) => {
+            Char('E') => {
                 self.bulk("disabled", false, |api, s| {
                     api.set_enabled(false, &s.links, &s.packages)
                 });
             }
-            (Tab::Downloads, Char('X')) => {
+            Char('X') => {
                 self.bulk("started extracting", false, |api, s| {
                     api.start_extraction(&s.links, &s.packages)
                 });
             }
-            (Tab::Downloads, Char('n')) => self.open_rename(),
-            (Tab::Downloads, Char('f')) => self.open_set_folder(),
-            (Tab::Downloads, Char('+')) => self.open_priority(),
-            (Tab::Downloads, Right | Char('l')) => self.fold(Fold::Open),
-            (Tab::Downloads, Left | Char('h')) => self.fold(Fold::Closed),
-            (Tab::Downloads, Char(']')) => self.fold_all(Fold::Open),
-            (Tab::Downloads, Char('[')) => self.fold_all(Fold::Closed),
-            (Tab::Downloads, Char('o')) => {
+            Char('n') => self.open_rename(),
+            Char('f') => self.open_set_folder(),
+            Char('+') => self.open_priority(),
+            Right | Char('l') => self.fold(Fold::Open),
+            Left | Char('h') => self.fold(Fold::Closed),
+            Char(']') => self.fold_all(Fold::Open),
+            Char('[') => self.fold_all(Fold::Closed),
+            Char('o') => {
                 let sorts = Sort::value_variants();
                 let index = sorts
                     .iter()
@@ -722,14 +741,21 @@ impl App {
                 sort_links(&mut self.data.links, self.sort);
                 self.info(format!("sorted by {}", value_name(&self.sort)));
             }
-            (Tab::Downloads, Char('w')) => self.columns = self.columns.toggled(),
-            (Tab::Downloads, Char('t')) => {
+            Char('w') => self.columns = self.columns.toggled(),
+            Char('t') => {
                 self.running_only = !self.running_only;
                 self.clamp(self.tab);
             }
-            (Tab::Grabber, Char('y')) => self.confirm_grabber(true),
-            (Tab::Grabber, Char('Y')) => self.confirm_grabber(false),
-            (Tab::Grabber, Char('D')) => {
+            _ => {}
+        }
+    }
+
+    fn grabber_key(&mut self, code: KeyCode) {
+        use KeyCode::Char;
+        match code {
+            Char('y') => self.confirm_grabber(true),
+            Char('Y') => self.confirm_grabber(false),
+            Char('D') => {
                 self.modal = Some(Modal::Confirm(
                     "Clear the link grabber?".to_owned(),
                     Box::new(|api| {
@@ -739,7 +765,7 @@ impl App {
                     }),
                 ));
             }
-            (Tab::Grabber, Char('v')) => {
+            Char('v') => {
                 if let Some(Node::Grabber(i)) = self.cursor() {
                     let link = self.data.grabber[i].uuid;
                     self.submit(Box::new(move |api| {
@@ -747,7 +773,14 @@ impl App {
                     }));
                 }
             }
-            (Tab::Captchas, Char('y')) => {
+            _ => {}
+        }
+    }
+
+    fn captchas_key(&mut self, code: KeyCode) {
+        use KeyCode::Char;
+        match code {
+            Char('y') => {
                 if let Some(Node::Captcha(i)) = self.cursor() {
                     let captcha = &self.data.captchas[i];
                     let title = format!(
@@ -762,7 +795,7 @@ impl App {
                     );
                 }
             }
-            (Tab::Captchas, Char('x')) => {
+            Char('x') => {
                 if let Some(Node::Captcha(i)) = self.cursor() {
                     let id = self.data.captchas[i].id;
                     self.act(format!("skipped captcha {id}"), move |api| {
@@ -770,7 +803,7 @@ impl App {
                     });
                 }
             }
-            (Tab::Captchas, Char('w')) => {
+            Char('w') => {
                 if let Some(Node::Captcha(i)) = self.cursor() {
                     let id = self.data.captchas[i].id;
                     self.open_form(
@@ -780,7 +813,14 @@ impl App {
                     );
                 }
             }
-            (Tab::Accounts, Char('n')) => self.open_form(
+            _ => {}
+        }
+    }
+
+    fn accounts_key(&mut self, code: KeyCode) {
+        use KeyCode::{Char, Delete};
+        match code {
+            Char('n') => self.open_form(
                 "Add hoster account",
                 vec![
                     Field::text("Hoster", ""),
@@ -789,36 +829,47 @@ impl App {
                 ],
                 Submit::AddAccount,
             ),
-            (Tab::Accounts, Char('d') | Delete) => {
+            Char('d') | Delete => {
                 self.accounts("removed", true, |api, ids| api.remove_accounts(&ids));
             }
-            (Tab::Accounts, Char('e')) => {
+            Char('e') => {
                 self.accounts("enabled", false, |api, ids| api.enable_accounts(&ids));
             }
-            (Tab::Accounts, Char('E')) => {
+            Char('E') => {
                 self.accounts("disabled", false, |api, ids| api.disable_accounts(&ids));
             }
-            (Tab::Accounts, Char('u')) => {
+            Char('u') => {
                 self.accounts("refreshed", false, |api, ids| api.refresh_accounts(&ids));
             }
-            (Tab::Archives, Char('p')) => {
-                if let Some(Node::Archive(i)) = self.cursor() {
-                    let archive = &self.data.archives[i];
-                    let title = format!(
-                        "Password for {}",
-                        archive
-                            .archive_name
-                            .as_deref()
-                            .unwrap_or(archive.archive_id.as_str())
-                    );
-                    self.open_form(
-                        title,
-                        vec![Field::text("Password", "")],
-                        Submit::ArchivePassword(archive.archive_id.clone()),
-                    );
-                }
-            }
-            (Tab::Config, Char('e')) => {
+            _ => {}
+        }
+    }
+
+    fn archives_key(&mut self, code: KeyCode) {
+        use KeyCode::Char;
+        if let Char('p') = code
+            && let Some(Node::Archive(i)) = self.cursor()
+        {
+            let archive = &self.data.archives[i];
+            let title = format!(
+                "Password for {}",
+                archive
+                    .archive_name
+                    .as_deref()
+                    .unwrap_or(archive.archive_id.as_str())
+            );
+            self.open_form(
+                title,
+                vec![Field::text("Password", "")],
+                Submit::ArchivePassword(archive.archive_id.clone()),
+            );
+        }
+    }
+
+    fn config_key(&mut self, code: KeyCode) {
+        use KeyCode::Char;
+        match code {
+            Char('e') => {
                 if let Some(Node::Config(i)) = self.cursor() {
                     let entry = &self.data.config[i];
                     self.open_form(
@@ -831,7 +882,7 @@ impl App {
                     );
                 }
             }
-            (Tab::Config, Char('v')) => {
+            Char('v') => {
                 if let Some(Node::Config(i)) = self.cursor() {
                     let entry = &self.data.config[i];
                     let (interface, key) = (entry.interface_name.clone(), entry.key.clone());
@@ -847,20 +898,24 @@ impl App {
                     }));
                 }
             }
-            (Tab::Plugins, Char('p')) => {
-                if let Some(Node::Plugin(i)) = self.cursor() {
-                    let hoster = self.data.plugins[i].display_name.clone();
-                    let title = format!("{hoster} settings");
-                    self.submit(Box::new(move |api| {
-                        let settings = api
-                            .plugin_settings(&hoster)
-                            .map_err(anyhow::Error::from)
-                            .map(plugin_settings);
-                        Outcome::Text(title, settings)
-                    }));
-                }
-            }
             _ => {}
+        }
+    }
+
+    fn plugins_key(&mut self, code: KeyCode) {
+        use KeyCode::Char;
+        if let Char('p') = code
+            && let Some(Node::Plugin(i)) = self.cursor()
+        {
+            let hoster = self.data.plugins[i].display_name.clone();
+            let title = format!("{hoster} settings");
+            self.submit(Box::new(move |api| {
+                let settings = api
+                    .plugin_settings(&hoster)
+                    .map_err(anyhow::Error::from)
+                    .map(|settings| plugin_settings(&settings));
+                Outcome::Text(title, settings)
+            }));
         }
     }
 
@@ -1054,8 +1109,7 @@ impl App {
             .packages
             .iter()
             .find(|package| i64::from(package.uuid) == i64::from(first))
-            .map(|package| package.save_to.clone())
-            .unwrap_or_default();
+            .map_or_default(|package| package.save_to.clone());
         let count = packages.len();
         let noun = if count == 1 { "package" } else { "packages" };
         self.open_form(
@@ -1417,84 +1471,9 @@ fn draw_modal(frame: &mut Frame, modal: &Modal) {
 /// Builds the change a submitted form asks for, or says why the form is incomplete.
 fn action(form: &Form, submit: &Submit) -> Result<Action> {
     Ok(match submit {
-        Submit::AddLinks => {
-            let mut urls = Vec::new();
-            for url in unique_urls(form.text("URLs")) {
-                let url = url?;
-                if [Scheme::FTP, Scheme::HTTP, Scheme::HTTPS].contains(url.scheme()) {
-                    urls.push((*url).to_owned());
-                }
-            }
-            if urls.is_empty() {
-                bail!("no ftp, http, or https URLs to add");
-            }
-            let dupes = dupes(form);
-            let count = urls.len();
-            let links = AddLinks {
-                links: urls.join("\n"),
-                autostart: form.toggle("Start"),
-                package_name: form.optional("Package"),
-                destination_folder: form.optional("Folder"),
-                extract_password: form.optional("Extract password"),
-                download_password: form.optional("Download password"),
-            };
-            Box::new(move |api| {
-                if let Some(dupes) = dupes {
-                    api.set_dupes_action(dupes.into())?;
-                }
-                let job = api.add_links(&links)?;
-                Ok(format!("added {count} URLs as job {}", job.id))
-            })
-        }
-        Submit::AddContainers => {
-            let paths: Vec<PathBuf> = form
-                .text("Files")
-                .split(PATH_SEPARATOR)
-                .map(str::trim)
-                .filter(|path| !path.is_empty())
-                .map(PathBuf::from)
-                .collect();
-            if paths.is_empty() {
-                bail!("no container files to add");
-            }
-            let rm = form.toggle("Delete after adding");
-            let dupes = dupes(form);
-            Box::new(move |api| {
-                if let Some(dupes) = dupes {
-                    api.set_dupes_action(dupes.into())?;
-                }
-                let jobs = paths
-                    .iter()
-                    .map(|path| add_container(api, path, rm).map(|job| job.id.to_string()))
-                    .collect::<Result<Vec<_>>>()?;
-                Ok(format!("added containers as jobs {}", jobs.join(", ")))
-            })
-        }
-        Submit::Cleanup { links, packages } => {
-            let actions = CleanupActions {
-                all: form.toggle("All"),
-                disabled: form.toggle("Disabled"),
-                failed: form.toggle("Failed"),
-                finished: form.toggle("Finished"),
-                offline: form.toggle("Offline"),
-                dupe: form.toggle("Dupe"),
-            };
-            let mode = form
-                .choice("Mode")
-                .and_then(|index| CleanupMode::value_variants().get(index).copied())
-                .unwrap_or(CleanupMode::LinksOnly);
-            let (links, packages) = if form.choice("Scope") == Some(1) {
-                (links.clone(), packages.clone())
-            } else {
-                (vec![], vec![])
-            };
-            Box::new(move |api| {
-                for action in cleanup_actions(&actions) {
-                    api.cleanup(&links, &packages, action, mode.into())?;
-                }
-                Ok("cleaned up the download list".to_owned())
-            })
-        }
+        Submit::AddLinks => add_links_action(form)?,
+        Submit::AddContainers => add_containers_action(form)?,
+        Submit::Cleanup { links, packages } => cleanup_action(form, links, packages),
         Submit::RenameLink(link) => {
             let (link, name) = (*link, required(form, "Name")?);
             Box::new(move |api| {
@@ -1599,7 +1578,7 @@ fn dupes(form: &Form) -> Option<DupesAction> {
     DupesAction::value_variants().get(index).copied()
 }
 
-fn plugin_settings(entries: Vec<PluginConfigEntry>) -> String {
+fn plugin_settings(entries: &[PluginConfigEntry]) -> String {
     if entries.is_empty() {
         return "no settings".to_owned();
     }
@@ -1618,21 +1597,102 @@ fn plugin_settings(entries: Vec<PluginConfigEntry>) -> String {
 fn value_name(value: &impl ValueEnum) -> String {
     value
         .to_possible_value()
-        .map(|value| value.get_name().to_owned())
-        .unwrap_or_default()
+        .map_or_default(|value| value.get_name().to_owned())
 }
 
 fn capitalize(text: &str) -> String {
     let mut chars = text.chars();
     chars
         .next()
-        .map(|first| first.to_uppercase().chain(chars).collect())
-        .unwrap_or_default()
+        .map_or_default(|first| first.to_uppercase().chain(chars).collect())
 }
 
 fn scroll(offset: u16, by: isize) -> u16 {
     let by = i32::try_from(by).unwrap_or(if by < 0 { i32::MIN } else { i32::MAX });
     u16::try_from((i32::from(offset)).saturating_add(by).max(0)).unwrap_or(u16::MAX)
+}
+
+fn add_links_action(form: &Form) -> Result<Action> {
+    let mut urls = Vec::new();
+    for url in unique_urls(form.text("URLs")) {
+        let url = url?;
+        if [Scheme::FTP, Scheme::HTTP, Scheme::HTTPS].contains(url.scheme()) {
+            urls.push((*url).to_owned());
+        }
+    }
+    if urls.is_empty() {
+        bail!("no ftp, http, or https URLs to add");
+    }
+    let dupes = dupes(form);
+    let count = urls.len();
+    let links = AddLinks {
+        links: urls.join("\n"),
+        autostart: form.toggle("Start"),
+        package_name: form.optional("Package"),
+        destination_folder: form.optional("Folder"),
+        extract_password: form.optional("Extract password"),
+        download_password: form.optional("Download password"),
+    };
+    Ok(Box::new(move |api| {
+        if let Some(dupes) = dupes {
+            api.set_dupes_action(dupes.into())?;
+        }
+        let job = api.add_links(&links)?;
+        Ok(format!("added {count} URLs as job {}", job.id))
+    }))
+}
+
+fn add_containers_action(form: &Form) -> Result<Action> {
+    let paths: Vec<PathBuf> = form
+        .text("Files")
+        .split(PATH_SEPARATOR)
+        .map(str::trim)
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from)
+        .collect();
+    if paths.is_empty() {
+        bail!("no container files to add");
+    }
+    let rm = form.toggle("Delete after adding");
+    let dupes = dupes(form);
+    Ok(Box::new(move |api| {
+        if let Some(dupes) = dupes {
+            api.set_dupes_action(dupes.into())?;
+        }
+        let jobs = paths
+            .iter()
+            .map(|path| add_container(api, path, rm).map(|job| job.id.to_string()))
+            .collect::<Result<Vec<_>>>()?;
+        Ok(format!("added containers as jobs {}", jobs.join(", ")))
+    }))
+}
+
+fn cleanup_action(form: &Form, links: &[LinkId], packages: &[PackageId]) -> Action {
+    let actions = CleanupActions {
+        all: form.toggle("All"),
+        unavailable: super::cli::UnavailableLinks {
+            disabled: form.toggle("Disabled"),
+            failed: form.toggle("Failed"),
+            offline: form.toggle("Offline"),
+        },
+        finished: form.toggle("Finished"),
+        dupe: form.toggle("Dupe"),
+    };
+    let mode = form
+        .choice("Mode")
+        .and_then(|index| CleanupMode::value_variants().get(index).copied())
+        .unwrap_or(CleanupMode::LinksOnly);
+    let (links, packages) = if form.choice("Scope") == Some(1) {
+        (links.to_vec(), packages.to_vec())
+    } else {
+        (vec![], vec![])
+    };
+    Box::new(move |api| {
+        for action in cleanup_actions(&actions) {
+            api.cleanup(&links, &packages, action, mode.into())?;
+        }
+        Ok("cleaned up the download list".to_owned())
+    })
 }
 
 #[cfg(test)]

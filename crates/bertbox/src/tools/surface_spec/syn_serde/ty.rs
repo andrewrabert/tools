@@ -2,7 +2,7 @@
 
 use std::boxed::Box;
 
-use super::*;
+use super::{MapInto, default};
 pub use crate::tools::surface_spec::syn_serde::{
     ast_enum::Type,
     ast_struct::{
@@ -21,7 +21,7 @@ ast_struct! {
 }
 
 mod convert {
-    use super::*;
+    use super::{MapInto, ReturnType, default};
 
     // ReturnType
     syn_trait_impl!(syn::ReturnType);

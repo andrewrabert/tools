@@ -8,12 +8,6 @@ pub use crate::tools::surface_spec::syn_serde::{
     },
 };
 
-impl Default for PathArguments {
-    fn default() -> Self {
-        PathArguments::None
-    }
-}
-
 impl PathArguments {
     pub(crate) fn is_none(&self) -> bool {
         match self {

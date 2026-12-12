@@ -25,7 +25,7 @@ struct Album {
     artists: BTreeSet<String>,
     albumartists: BTreeSet<String>,
     albums: BTreeSet<String>,
-    missing_album: bool,
+    missing_title: bool,
     missing_artist: bool,
 }
 
@@ -52,7 +52,7 @@ pub fn organize(log: &mut Log, dir: &Path, options: &Options) -> Result<BTreeSet
     if album.albumartists.len() > 1 {
         log.error(format!("Multiple albumartists in \"{}\"", dir.display()));
     } else if !album.missing_artist
-        && !album.missing_album
+        && !album.missing_title
         && album.albumartists.is_empty()
         && album.artists.len() == 1
         && album.albums.len() == 1
@@ -102,7 +102,7 @@ fn scan(log: &mut Log, dir: &Path, dry_run: bool) -> Result<Album> {
         artists: BTreeSet::new(),
         albumartists: BTreeSet::new(),
         albums: BTreeSet::new(),
-        missing_album: false,
+        missing_title: false,
         missing_artist: false,
     };
     let mut entries: Vec<PathBuf> = fs::read_dir(dir)
@@ -141,7 +141,7 @@ fn scan(log: &mut Log, dir: &Path, dry_run: bool) -> Result<Album> {
         if let Some(album_tag) = tags.first(Field::Album) {
             album.albums.insert(album_tag.to_owned());
         } else {
-            album.missing_album = true;
+            album.missing_title = true;
         }
         if tags.has(Field::Artist) {
             album

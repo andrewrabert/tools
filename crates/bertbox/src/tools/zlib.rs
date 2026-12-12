@@ -21,7 +21,7 @@ pub struct Zlib {
 
 impl Tool for Zlib {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -31,7 +31,7 @@ impl Tool for Zlib {
     }
 }
 
-fn run(args: Zlib) -> Result<()> {
+fn run(args: &Zlib) -> Result<()> {
     let mut input = args.file.open()?;
     let mut stdout = io::stdout().lock();
     if args.decompress {

@@ -249,7 +249,9 @@ fn crypt_partition(
                 let from = code.offset.max(done);
                 let to = (code.offset + code.len).min(done + data.len() as u64);
                 if from < to {
-                    let code_data = &mut data[(from - done) as usize..(to - done) as usize];
+                    let code_data = &mut data[usize::try_from(from - done)
+                        .expect("offset lies within the buffer")
+                        ..usize::try_from(to - done).expect("offset lies within the buffer")];
                     let code_counter = counter.advance(header_len + from);
                     code_counter.apply(*content, code_data);
                     code_counter.apply(*base_key, code_data);

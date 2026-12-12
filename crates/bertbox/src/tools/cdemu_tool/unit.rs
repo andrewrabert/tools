@@ -108,7 +108,12 @@ pub fn start(images: &Images) -> Result<UnitName> {
         .args(["--", "dbus-run-session"])
         .arg(dispatch::program()?)
         .args([TOOL_NAME, "systemd-load"])
-        .args(images.as_slice().iter().map(|image| image.as_path()))
+        .args(
+            images
+                .as_slice()
+                .iter()
+                .map(super::device::ImagePath::as_path),
+        )
         .status()
         .context("failed to run systemd-run")?;
     if !status.success() {

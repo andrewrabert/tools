@@ -21,7 +21,7 @@ pub struct SyncthingConflicts {
 
 impl Tool for SyncthingConflicts {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -31,7 +31,7 @@ impl Tool for SyncthingConflicts {
     }
 }
 
-fn run(args: SyncthingConflicts) -> Result<()> {
+fn run(args: &SyncthingConflicts) -> Result<()> {
     for entry in WalkBuilder::new(&args.path).standard_filters(false).build() {
         let entry = entry?;
         let is_file = entry.file_type().is_some_and(|kind| kind.is_file());

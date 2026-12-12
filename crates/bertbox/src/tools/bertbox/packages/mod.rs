@@ -131,7 +131,7 @@ impl Source {
                 ..
             }) => {
                 let package = Package::new(name.as_str())?;
-                package.replace_executable(vec![(PathBuf::from(name.as_str()), binary)])?;
+                package.replace_executable(&[(PathBuf::from(name.as_str()), binary)])?;
                 self.after_package_install(&package)
             }
             _ => bail!("installing a binary is not supported for {target}"),

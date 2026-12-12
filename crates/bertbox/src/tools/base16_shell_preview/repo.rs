@@ -72,8 +72,7 @@ impl Theme {
     pub fn new(script: PathBuf) -> Self {
         let stem = script
             .file_stem()
-            .map(|stem| stem.to_string_lossy().into_owned())
-            .unwrap_or_default();
+            .map_or_default(|stem| stem.to_string_lossy().into_owned());
         let name = stem.strip_prefix(NAME_PREFIX).unwrap_or(&stem).to_owned();
         Self { name, script }
     }
@@ -144,7 +143,7 @@ mod tests {
     #[test]
     fn background_is_read_from_color00() {
         let script = "#!/bin/sh\ncolor00=\"2b/30/3b\" # Base 00 - Black\ncolor01=\"bf/61/6a\"\n";
-        assert_eq!(Rgb::background(script), Some(Rgb(0x2b303b)));
+        assert_eq!(Rgb::background(script), Some(Rgb(0x002b_303b)));
         assert_eq!(Rgb::background("color01=\"00/00/00\"\n"), None);
     }
 

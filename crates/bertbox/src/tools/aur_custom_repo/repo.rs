@@ -337,7 +337,7 @@ impl Repo {
             .args(["fetch", "--reset", "--", pkgbase])
             .current_dir(&self.aur_cache);
         let success = output(&mut command)?.status.success();
-        self.record(success)
+        Ok(self.record(success))
     }
 
     /// Builds AUR packages and their dependencies into the repository; returns whether it succeeded.
@@ -359,7 +359,7 @@ impl Repo {
             command.current_dir(cwd);
         }
         let success = status(&mut command)?;
-        self.record(success)
+        Ok(self.record(success))
     }
 
     /// Builds the package in a clone into the repository; returns whether it succeeded.
@@ -382,14 +382,14 @@ impl Repo {
         }
         command.current_dir(clone);
         let success = status(&mut command)?;
-        self.record(success)
+        Ok(self.record(success))
     }
 
-    fn record(&self, success: bool) -> Result<bool> {
+    fn record(&self, success: bool) -> bool {
         if !success {
             self.failed.set(true);
         }
-        Ok(success)
+        success
     }
 }
 

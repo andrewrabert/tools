@@ -52,7 +52,7 @@ pub fn tiff_pages(path: &Path) -> Result<u32> {
     number(&values[0], "page count", path)
 }
 
-/// The frame count ImageMagick reports; a dynamic-wallpaper HEIC repeats it once per line.
+/// The frame count `ImageMagick` reports; a dynamic-wallpaper HEIC repeats it once per line.
 pub fn heif_frames(path: &Path) -> Result<u32> {
     let mut command = Command::new("magick");
     command

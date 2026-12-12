@@ -16,7 +16,7 @@ use crate::tools::dl::target::{Scheme, Site, Targets};
 
 impl Tool for Dl {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -26,7 +26,7 @@ impl Tool for Dl {
     }
 }
 
-fn run(args: Dl) -> Result<()> {
+fn run(args: &Dl) -> Result<()> {
     let mut targets = Targets::default();
     targets.extend(&args.urls, &Scheme::Implied)?;
     let stdin = io::stdin();

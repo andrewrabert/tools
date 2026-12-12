@@ -13,7 +13,7 @@ const EXTENSIONS: [&str; 8] = ["bmp", "gif", "jpeg", "jpg", "png", "tif", "tiff"
 #[derive(ClapArgs)]
 #[command(about = "Print the width and height of images")]
 pub struct ImgSize {
-    /// Print only the largest width and height across all images, as WIDTHxHEIGHT
+    /// Print only the largest width and height across all images, as `WIDTHxHEIGHT`
     #[arg(long)]
     max: bool,
     #[arg(value_name = "PATH", required = true)]
@@ -22,7 +22,7 @@ pub struct ImgSize {
 
 impl Tool for ImgSize {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -32,7 +32,7 @@ impl Tool for ImgSize {
     }
 }
 
-fn run(args: ImgSize) -> Result<()> {
+fn run(args: &ImgSize) -> Result<()> {
     let mut max = (0, 0);
     for path in images(&args.paths)? {
         let size = imagesize::size(&path).with_context(|| format!("reading {}", path.display()))?;

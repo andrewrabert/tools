@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use md5::Md5;
+use rust_decimal::Decimal;
 use sha2::{Digest, Sha256};
 
 use crate::atomic_write;
@@ -129,15 +130,7 @@ pub fn convert(rom: &mut RomReader, config: &Config) -> Result<()> {
     let stem = path
         .file_stem()
         .with_context(|| format!("{}: no file name", path.display()))?;
-    let mut cia_name = stem.to_os_string();
-    cia_name.push(".cia");
-    let cia_path = config.output.join(cia_name);
-    if !config.force && cia_path.is_file() {
-        bail!(
-            "\"{}\" already exists. Use --force to overwrite it.",
-            cia_path.display()
-        );
-    }
+    let cia_path = destination(stem, config)?;
 
     rom.keep();
     let ncsd = Ncsd::read(rom)?;
@@ -165,22 +158,7 @@ pub fn convert(rom: &mut RomReader, config: &Config) -> Result<()> {
         }
     }
 
-    let crypt_key = (!ncch.flags.is_plain() && !config.ignore_encryption).then(|| {
-        if ncch.flags.fixed_key() {
-            NormalKey::ZERO
-        } else {
-            config.keyset.normal_key(Keyslot::Slot2C, ncch.keyy)
-        }
-    });
-    let state = if config.ignore_encryption {
-        "ignore encryption"
-    } else if ncch.flags.fixed_key() {
-        "zerokey encrypted"
-    } else if crypt_key.is_some() {
-        "encrypted"
-    } else {
-        "decrypted"
-    };
+    let (crypt_key, state) = encryption(&ncch, config);
     println!("Converting {} ({state})...", stem.to_string_lossy());
 
     let plain_counter = ncch.counter(Section::Plain);
@@ -208,22 +186,7 @@ pub fn convert(rom: &mut RomReader, config: &Config) -> Result<()> {
     }
     let ncch_header = ncch.patched_header(&exheader_hash, config.ignore_encryption);
 
-    let exefs_offset = game_offset + MEDIA_UNIT.bytes(ncch.exefs.offset);
-    let exefs_counter = ncch.counter(Section::Exefs);
-    let mut exefs_table = [0; EXEFS_TABLE_LEN];
-    rom.seek(SeekFrom::Start(exefs_offset))?;
-    rom.read_exact(&mut exefs_table)?;
-    if let Some(key) = crypt_key {
-        exefs_counter.apply(key, &mut exefs_table);
-    }
-    let icon = exefs::find(&exefs_table, b"icon").context("icon not found in the ExeFS")?;
-    let icon_skip = exefs::HEADER_LEN + icon.offset;
-    let mut icon = vec![0; ICON_LEN];
-    rom.seek(SeekFrom::Start(exefs_offset + icon_skip))?;
-    rom.read_exact(&mut icon)?;
-    if let Some(key) = crypt_key {
-        exefs_counter.advance(icon_skip).apply(key, &mut icon);
-    }
+    let icon = read_icon(rom, &ncch, game_offset, crypt_key)?;
 
     rom.stop_keeping();
 
@@ -255,16 +218,7 @@ pub fn convert(rom: &mut RomReader, config: &Config) -> Result<()> {
         head[hash_at..hash_at + HASH_LEN].copy_from_slice(&hasher.finalize());
     }
 
-    let content_count = u8::try_from(contents.len())?;
-    let records = &head[records_at..records_at + contents.len() * CHUNK_RECORD_LEN];
-    let records_hash = Sha256::digest(records);
-    head[TMD_INFO_RECORD_AT] = content_count;
-    head[TMD_INFO_RECORD_AT + 1..TMD_INFO_RECORD_AT + 1 + HASH_LEN].copy_from_slice(&records_hash);
-    let mut info_records = vec![0, 0, 0, content_count];
-    info_records.extend_from_slice(&records_hash);
-    info_records.resize(info_records.len() + TMD_INFO_TRAILING_LEN, 0);
-    head[TMD_INFO_RECORDS_HASH_AT..TMD_INFO_RECORDS_HASH_AT + HASH_LEN]
-        .copy_from_slice(&Sha256::digest(&info_records));
+    hash_content_records(&mut head, records_at, contents.len())?;
 
     cia.write_all(&dependencies)?;
     cia.write_all(&[0; META_PADDING_LEN])?;
@@ -348,12 +302,85 @@ fn copy_hashed(
         hasher.update(&buffer[..read]);
         cia.write_all(&buffer[..read])?;
         done += u64::try_from(read)?;
-        print!(
-            "\r  {:>5.1}% {done:>10} / {len}",
-            done as f64 / len as f64 * 100.0
-        );
+        let percent = (Decimal::from(done) * Decimal::ONE_HUNDRED / Decimal::from(len)).round_dp(1);
+        print!("\r  {percent:>5.1}% {done:>10} / {len}");
         stdout.flush()?;
     }
     println!();
     Ok(())
+}
+
+fn read_icon(
+    rom: &mut RomReader,
+    ncch: &Ncch,
+    game_offset: u64,
+    crypt_key: Option<NormalKey>,
+) -> Result<Vec<u8>> {
+    let exefs_offset = game_offset + MEDIA_UNIT.bytes(ncch.exefs.offset);
+    let exefs_counter = ncch.counter(Section::Exefs);
+    let mut exefs_table = [0; EXEFS_TABLE_LEN];
+    rom.seek(SeekFrom::Start(exefs_offset))?;
+    rom.read_exact(&mut exefs_table)?;
+    if let Some(key) = crypt_key {
+        exefs_counter.apply(key, &mut exefs_table);
+    }
+    let icon = exefs::find(&exefs_table, b"icon").context("icon not found in the ExeFS")?;
+    let icon_skip = exefs::HEADER_LEN + icon.offset;
+    let mut icon = vec![0; ICON_LEN];
+    rom.seek(SeekFrom::Start(exefs_offset + icon_skip))?;
+    rom.read_exact(&mut icon)?;
+    if let Some(key) = crypt_key {
+        exefs_counter.advance(icon_skip).apply(key, &mut icon);
+    }
+
+    Ok(icon)
+}
+
+fn hash_content_records(head: &mut [u8], records_at: usize, content_len: usize) -> Result<()> {
+    let content_count = u8::try_from(content_len)?;
+    let records = &head[records_at..records_at + content_len * CHUNK_RECORD_LEN];
+    let records_hash = Sha256::digest(records);
+    head[TMD_INFO_RECORD_AT] = content_count;
+    head[TMD_INFO_RECORD_AT + 1..TMD_INFO_RECORD_AT + 1 + HASH_LEN].copy_from_slice(&records_hash);
+    let mut info_records = vec![0, 0, 0, content_count];
+    info_records.extend_from_slice(&records_hash);
+    info_records.resize(info_records.len() + TMD_INFO_TRAILING_LEN, 0);
+    head[TMD_INFO_RECORDS_HASH_AT..TMD_INFO_RECORDS_HASH_AT + HASH_LEN]
+        .copy_from_slice(&Sha256::digest(&info_records));
+
+    Ok(())
+}
+
+fn destination(stem: &std::ffi::OsStr, config: &Config) -> Result<std::path::PathBuf> {
+    let mut cia_name = stem.to_os_string();
+    cia_name.push(".cia");
+    let cia_path = config.output.join(cia_name);
+    if !config.force && cia_path.is_file() {
+        bail!(
+            "\"{}\" already exists. Use --force to overwrite it.",
+            cia_path.display()
+        );
+    }
+
+    Ok(cia_path)
+}
+
+fn encryption(ncch: &Ncch, config: &Config) -> (Option<NormalKey>, &'static str) {
+    let crypt_key = (!ncch.flags.is_plain() && !config.ignore_encryption).then(|| {
+        if ncch.flags.fixed_key() {
+            NormalKey::ZERO
+        } else {
+            config.keyset.normal_key(Keyslot::Slot2C, ncch.keyy)
+        }
+    });
+    let state = if config.ignore_encryption {
+        "ignore encryption"
+    } else if ncch.flags.fixed_key() {
+        "zerokey encrypted"
+    } else if crypt_key.is_some() {
+        "encrypted"
+    } else {
+        "decrypted"
+    };
+    (crypt_key, state)
 }

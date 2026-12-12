@@ -32,6 +32,12 @@ pub struct Api {
 
 impl Api {
     /// A client for the public icanhazip.com endpoints.
+    ///
+    /// # Errors
+    /// Returns an error if TLS roots cannot be loaded or the HTTP client cannot be built.
+    ///
+    /// # Panics
+    /// Panics if a built-in endpoint is not a valid URL.
     pub fn new() -> Result<Self, Error> {
         let client = bertbox_http::client_builder()?
             .connect_timeout(CONNECT_TIMEOUT)
@@ -45,11 +51,17 @@ impl Api {
     }
 
     /// The public IPv4 address requests from this host arrive from.
+    ///
+    /// # Errors
+    /// Returns an error if the request fails or the response is not a valid IPv4 address.
     pub fn ipv4(&self) -> Result<Ipv4Addr, Error> {
         self.address(&self.ipv4)
     }
 
     /// The public IPv6 address requests from this host arrive from.
+    ///
+    /// # Errors
+    /// Returns an error if the request fails or the response is not a valid IPv6 address.
     pub fn ipv6(&self) -> Result<Ipv6Addr, Error> {
         self.address(&self.ipv6)
     }

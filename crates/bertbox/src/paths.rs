@@ -16,7 +16,7 @@ impl RelativePath {
         let mut out = PathBuf::new();
         for part in path.split('/') {
             match part {
-                "" | "." => continue,
+                "" | "." => {}
                 ".." => bail!("\"..\" is not allowed in {path:?}"),
                 _ if part.contains('\0') => bail!("NUL in path component {part:?}"),
                 _ => out.push(part),

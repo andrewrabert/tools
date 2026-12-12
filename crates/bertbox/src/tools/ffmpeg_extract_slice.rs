@@ -27,7 +27,7 @@ pub struct FfmpegExtractSlice {
 
 impl Tool for FfmpegExtractSlice {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -83,7 +83,7 @@ impl fmt::Display for Timestamp {
     }
 }
 
-fn run(args: FfmpegExtractSlice) -> Result<()> {
+fn run(args: &FfmpegExtractSlice) -> Result<()> {
     if !args.source.is_file() {
         bail!("{} is not a file", args.source.display());
     }

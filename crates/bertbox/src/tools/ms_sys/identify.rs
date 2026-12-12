@@ -267,7 +267,11 @@ fn boot_record(device: &dyn Device) -> BootRecord {
         mbr(kind)
     } else if matches(Kind::MbrZero) {
         BootRecord::Exact(Kind::MbrZero)
-    } else if device.contains(0x0, &MBR_ZERO[..DISK_SIGNATURE_OFFSET as usize]) {
+    } else if device.contains(
+        0x0,
+        &MBR_ZERO[..usize::try_from(DISK_SIGNATURE_OFFSET)
+            .expect("disk signature offset fits in usize")],
+    ) {
         BootRecord::MbrZeroWith {
             disk_signature: read_disk_signature(device),
             copy_protect: read_copy_protect_bytes(device),

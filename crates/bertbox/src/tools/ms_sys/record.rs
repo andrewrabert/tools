@@ -70,8 +70,7 @@ pub struct Record {
     pub kind: Kind,
     pub family: Family,
     pub short: char,
-    /// The long switch; only the tests read it, to hold the parser to it.
-    #[cfg_attr(not(test), expect(dead_code))]
+    /// The long switch used by the CLI parser.
     pub long: &'static str,
     pub written: &'static str,
     /// Name used in "Failed writing … to …". Upstream spells two of these

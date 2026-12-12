@@ -26,7 +26,7 @@ pub fn to_png(
     let (max_w, max_h) = match scale {
         Some(scale) => {
             let (width, height) = probe::dimensions(source)?;
-            (Some(scaled(width, scale)), Some(scaled(height, scale)))
+            (Some(scaled(width, scale)?), Some(scaled(height, scale)?))
         }
         None => (max_w, max_h),
     };
@@ -37,8 +37,10 @@ fn browser() -> Option<PathBuf> {
     process::which("chromium").or_else(|| process::which("google-chrome-stable"))
 }
 
-fn scaled(size: u32, scale: f64) -> u32 {
-    (f64::from(size) * scale).round() as u32
+fn scaled(size: u32, scale: f64) -> Result<u32> {
+    rust_decimal::Decimal::from_f64_retain((f64::from(size) * scale).round())
+        .and_then(|size| u32::try_from(size).ok())
+        .context("scaled dimension is outside the u32 range")
 }
 
 fn inkscape_to_png(
@@ -88,10 +90,10 @@ fn chromium_to_png(
     let (natural_w, natural_h) = natural_size(chromium, &source_url, dir)?;
 
     let (target_w, target_h) = match (scale, max_w, max_h) {
-        (Some(scale), _, _) => (scaled(natural_w, scale), scaled(natural_h, scale)),
+        (Some(scale), _, _) => (scaled(natural_w, scale)?, scaled(natural_h, scale)?),
         (None, Some(w), Some(h)) => (w, h),
-        (None, Some(w), None) => (w, ratio(natural_h, w, natural_w)),
-        (None, None, Some(h)) => (ratio(natural_w, h, natural_h), h),
+        (None, Some(w), None) => (w, ratio(natural_h, w, natural_w)?),
+        (None, None, Some(h)) => (ratio(natural_w, h, natural_h)?, h),
         (None, None, None) => (natural_w, natural_h),
     };
 
@@ -137,8 +139,11 @@ fn chromium_to_png(
     process::run(&mut crop)
 }
 
-fn ratio(size: u32, numerator: u32, denominator: u32) -> u32 {
-    (f64::from(size) * f64::from(numerator) / f64::from(denominator)).round() as u32
+fn ratio(size: u32, numerator: u32, denominator: u32) -> Result<u32> {
+    anyhow::ensure!(denominator != 0, "image dimension must be nonzero");
+    let rounded = (u64::from(size) * u64::from(numerator) + u64::from(denominator) / 2)
+        / u64::from(denominator);
+    u32::try_from(rounded).context("scaled dimension is outside the u32 range")
 }
 
 /// Loads the SVG as an <img> and reads its natural size out of the document title.
@@ -166,8 +171,7 @@ fn natural_size(chromium: &Path, source_url: &str, dir: &Path) -> Result<(u32, u
     let title = dom
         .split_once("<title>")
         .and_then(|(_, rest)| rest.split_once("</title>"))
-        .map(|(title, _)| title)
-        .unwrap_or_default();
+        .map_or_default(|(title, _)| title);
     let size = title
         .split_once(',')
         .and_then(|(w, h)| Some((w.trim().parse::<u32>().ok()?, h.trim().parse::<u32>().ok()?)));
@@ -177,7 +181,7 @@ fn natural_size(chromium: &Path, source_url: &str, dir: &Path) -> Result<(u32, u
     }
 }
 
-/// Parses ImageMagick's `WxH+X+Y` trim geometry.
+/// Parses `ImageMagick`'s `WxH+X+Y` trim geometry.
 fn parse_geometry(geometry: &str) -> Result<(u32, u32, u32, u32)> {
     let parsed = (|| {
         let (size, offset) = geometry.split_once('+')?;

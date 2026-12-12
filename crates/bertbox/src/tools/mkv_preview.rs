@@ -1,10 +1,12 @@
 use std::collections::HashMap;
+use std::fmt::Write as _;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitCode, Stdio};
 
 use anyhow::{Context, Result, anyhow, bail};
+use byte_unit::{Byte, UnitType};
 use clap::Args as ClapArgs;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -13,7 +15,6 @@ use crate::mkvmerge::{Identify, TrackType};
 use crate::tools::Tool;
 
 const TRACK_TYPES: [TrackType; 3] = [TrackType::Video, TrackType::Audio, TrackType::Subtitles];
-const SIZE_UNITS: [&str; 6] = ["B", "KB", "MB", "GB", "TB", "PB"];
 /// Shown in place of a language code when a track has none.
 const NO_LANGUAGE: &str = "(none)";
 
@@ -26,7 +27,7 @@ pub struct MkvPreview {
 
 impl Tool for MkvPreview {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -58,7 +59,7 @@ struct MediaTrack {
     height: Option<String>,
 }
 
-fn run(args: MkvPreview) -> Result<()> {
+fn run(args: &MkvPreview) -> Result<()> {
     let output = summary(&args.path)?;
     let mut stdout = io::stdout().lock();
     stdout.write_all(&output)?;
@@ -122,7 +123,11 @@ pub fn summary(path: &Path) -> Result<Vec<u8>> {
     if let Some(nanoseconds) = container.duration {
         writeln!(out, "duration: {}", human_duration(nanoseconds))?;
     }
-    writeln!(out, "size: {}", human_size(size))?;
+    writeln!(
+        out,
+        "size: {:.1}",
+        Byte::from_u64(size).get_appropriate_unit(UnitType::Binary)
+    )?;
     for (kind, lines) in TRACK_TYPES.iter().zip(&sections) {
         if lines.is_empty() {
             continue;
@@ -217,22 +222,9 @@ fn human_duration(nanoseconds: u64) -> String {
         1 => "1 day, ".to_owned(),
         days => format!("{days} days, "),
     };
-    duration.push_str(&format!("{hours}:{minutes:02}:{seconds:02}"));
+    write!(duration, "{hours}:{minutes:02}:{seconds:02}").expect("writing to a string");
     if micros != 0 {
-        duration.push_str(&format!(".{micros:06}"));
+        write!(duration, ".{micros:06}").expect("writing to a string");
     }
     duration
-}
-
-fn human_size(bytes: u64) -> String {
-    let mut size = bytes as f64;
-    let mut unit = SIZE_UNITS[0];
-    for next in SIZE_UNITS.into_iter().skip(1) {
-        if size < 1024.0 {
-            break;
-        }
-        size /= 1024.0;
-        unit = next;
-    }
-    format!("{size:.1}{unit}")
 }

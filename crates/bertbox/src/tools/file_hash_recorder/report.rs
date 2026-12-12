@@ -3,13 +3,12 @@ use std::env;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
+use byte_unit::{Byte, UnitType};
 use serde::Serialize;
 
 use crate::tools::file_hash_recorder::config::{JsonStyle, Naming};
 use crate::tools::file_hash_recorder::db::Scope;
 use crate::tools::file_hash_recorder::record::{ContentKey, FileRecord};
-
-const UNIT_STEP: u64 = 1024;
 
 pub type Records = BTreeMap<String, FileRecord>;
 
@@ -38,7 +37,11 @@ pub fn size(records: &Records, root: &Path, naming: Naming) -> Result<()> {
             }
         }
     };
-    println!("{total}\t{}\t{}", human_readable(total), shown.display());
+    println!(
+        "{total}\t{:.1}\t{}",
+        Byte::from_u64(total).get_appropriate_unit(UnitType::Binary),
+        shown.display()
+    );
     Ok(())
 }
 
@@ -84,20 +87,4 @@ pub fn renamed(
             Ok((shown, record))
         })
         .collect()
-}
-
-fn human_readable(size: u64) -> String {
-    let Some(exponent @ 1..) = size.checked_ilog(UNIT_STEP) else {
-        return size.to_string();
-    };
-    let unit = match exponent {
-        1 => 'K',
-        2 => 'M',
-        3 => 'G',
-        4 => 'T',
-        5 => 'P',
-        _ => 'E',
-    };
-    let scaled = size as f64 / (UNIT_STEP as f64).powi(exponent as i32);
-    format!("{scaled:.1}{unit}")
 }

@@ -26,7 +26,7 @@ pub struct ZipRecompress {
 
 impl Tool for ZipRecompress {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(code) => code,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -36,7 +36,7 @@ impl Tool for ZipRecompress {
     }
 }
 
-fn run(args: ZipRecompress) -> Result<ExitCode> {
+fn run(args: &ZipRecompress) -> Result<ExitCode> {
     let workers = pool::jobs(args.num_procs)?;
     let mut report = SizeReport::new(args.files.len());
     let mut code = ExitCode::SUCCESS;

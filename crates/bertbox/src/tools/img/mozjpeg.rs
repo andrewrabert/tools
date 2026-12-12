@@ -82,11 +82,11 @@ unsafe fn transcode(input: &[u8]) -> Vec<u8> {
         error.output_message = Some(output_message);
 
         let mut source = Decompressor(mem::zeroed());
-        source.0.common.err = &mut error;
-        jpeg_create_decompress(&mut source.0);
+        source.0.common.err = &raw mut error;
+        jpeg_create_decompress(&raw mut source.0);
         let mut target = Compressor(mem::zeroed());
-        target.0.common.err = &mut error;
-        jpeg_create_compress(&mut target.0);
+        target.0.common.err = &raw mut error;
+        jpeg_create_compress(&raw mut target.0);
 
         jpeg_mem_src(&mut source.0, input.as_ptr(), input.len() as c_ulong);
         jpeg_read_header(&mut source.0, 1);
@@ -97,12 +97,16 @@ unsafe fn transcode(input: &[u8]) -> Vec<u8> {
             ptr: ptr::null_mut(),
             len: 0,
         };
-        jpeg_mem_dest(&mut target.0, &mut output.ptr, &mut output.len);
+        jpeg_mem_dest(&mut target.0, &raw mut output.ptr, &raw mut output.len);
         jpeg_write_coefficients(&mut target.0, coefficients);
         jpeg_finish_compress(&mut target.0);
         jpeg_finish_decompress(&mut source.0);
 
-        slice::from_raw_parts(output.ptr, output.len as usize).to_vec()
+        slice::from_raw_parts(
+            output.ptr,
+            usize::try_from(output.len).expect("allocated JPEG buffer fits in usize"),
+        )
+        .to_vec()
     }
 }
 

@@ -27,6 +27,7 @@ mod zip_recompress;
 
 use std::env;
 use std::ffi::OsString;
+use std::fmt::Write as _;
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -337,21 +338,21 @@ fn help_template(tools: &Command) -> String {
 
     let mut template = String::from("{usage-heading} {usage}\n\n");
     for group in AnyTool::groups() {
-        template.push_str(&format!("{header}{}:{header:#}\n", group.heading));
+        writeln!(template, "{header}{}:{header:#}", group.heading).expect("writing to a string");
         if let Some(description) = group.description {
-            template.push_str(&format!("  {description}\n\n"));
+            write!(template, "  {description}\n\n").expect("writing to a string");
         }
         for name in group.names {
             let about = tools
                 .find_subcommand(name)
                 .and_then(Command::get_about)
-                .map(ToString::to_string)
-                .unwrap_or_default();
-            template.push_str(&format!("  {literal}{name:width$}{literal:#}  {about}\n"));
+                .map_or_default(ToString::to_string);
+            writeln!(template, "  {literal}{name:width$}{literal:#}  {about}")
+                .expect("writing to a string");
         }
         template.push('\n');
     }
-    template.push_str(&format!("{header}Options:{header:#}\n{{options}}"));
+    write!(template, "{header}Options:{header:#}\n{{options}}").expect("writing to a string");
     template
 }
 
@@ -403,6 +404,8 @@ struct Bertbox {
     tool: AnyTool,
 }
 
+/// # Errors
+/// Returns an error if the dispatch environment variable has an unexpected value.
 pub fn take_as_bertbox() -> Result<bool> {
     let Some(value) = env::var_os(dispatch::ENV_NAME) else {
         return Ok(false);
@@ -411,9 +414,10 @@ pub fn take_as_bertbox() -> Result<bool> {
     unsafe { env::remove_var(dispatch::ENV_NAME) };
     if value != dispatch::ENV_VALUE {
         bail!(
-            "{} must be {:?}, got {value:?}",
+            "{} must be {:?}, got {}",
             dispatch::ENV_NAME,
-            dispatch::ENV_VALUE
+            dispatch::ENV_VALUE,
+            value.display()
         );
     }
     Ok(true)

@@ -54,7 +54,7 @@ pub struct ImgToInterpolatedVideo {
 
 impl Tool for ImgToInterpolatedVideo {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -126,14 +126,17 @@ impl Format {
     }
 }
 
-fn run(args: ImgToInterpolatedVideo) -> Result<()> {
+fn run(args: &ImgToInterpolatedVideo) -> Result<()> {
     if let Some(scale) = args.scale {
         ensure!(
             scale.is_finite() && scale > 0.0,
             "the scale must be positive, got {scale}"
         );
     }
-    let output = args.output.unwrap_or_else(|| default_output(args.format));
+    let output = args
+        .output
+        .clone()
+        .unwrap_or_else(|| default_output(args.format));
 
     // Frames extracted from a video live in the system temporary directory; every later stage
     // lives beside the frames it reads so that nothing crosses a filesystem.
@@ -170,7 +173,10 @@ fn run(args: ImgToInterpolatedVideo) -> Result<()> {
     let mut frames = Stage::new(stage_parent)?;
     frames.copy_from(&sources)?;
 
-    if let Some(scale) = args.scale.filter(|scale| *scale != 1.0) {
+    if let Some(scale) = args
+        .scale
+        .filter(|scale| scale.to_bits() != 1.0_f64.to_bits())
+    {
         eprintln!("Scaling frames");
         let scaled = Stage::new(stage_parent)?;
         for source in frames.paths()? {
@@ -217,49 +223,7 @@ fn run(args: ImgToInterpolatedVideo) -> Result<()> {
         Mode::Oneshot => {}
     }
 
-    match args.format {
-        Format::Mp4 | Format::Webm | Format::Webp => {
-            eprintln!("Rendering video");
-            // webp loops forever through `-loop 0`; repeating its frames only bloats the file.
-            let loops = if args.format == Format::Webp {
-                0
-            } else {
-                args.loops
-            };
-            let temp = ffmpeg::temp_beside(&output)?;
-            ffmpeg::output(
-                ffmpeg::command()
-                    .arg("-stream_loop")
-                    .arg(loops.to_string())
-                    .arg("-framerate")
-                    .arg(&args.fps)
-                    .args(["-pattern_type", "glob", "-i"])
-                    .arg(frames.path().join("*.png"))
-                    .args(args.format.codec_args().unwrap_or_default())
-                    .arg("-y")
-                    .arg(&temp)
-                    .stdout(Stdio::null()),
-            )?;
-            temp.persist(&output)
-                .with_context(|| format!("writing {}", output.display()))?;
-        }
-        Format::Gif => {
-            eprintln!("Rendering gif");
-            let temp = ffmpeg::temp_beside(&output)?;
-            gifski(&frames.paths()?, &temp, &args.fps)?;
-            temp.persist(&output)
-                .with_context(|| format!("writing {}", output.display()))?;
-        }
-        Format::Png => {
-            fs::create_dir(&output).with_context(|| format!("creating {}", output.display()))?;
-            for source in frames.paths()? {
-                let dest = output.join(file_name(&source)?);
-                fs::copy(&source, &dest).with_context(|| {
-                    format!("copying {} to {}", source.display(), dest.display())
-                })?;
-            }
-        }
-    }
+    render_frames(args, &frames, &output)?;
     println!("{}", output.display());
     Ok(())
 }
@@ -405,7 +369,7 @@ fn vips_width(path: &Path) -> Result<u32> {
         .with_context(|| format!("parsing the width {:?} of {}", text.trim(), path.display()))
 }
 
-/// Averages `frames` into one image at `dest`. Done per group with ImageMagick rather than
+/// Averages `frames` into one image at `dest`. Done per group with `ImageMagick` rather than
 /// ffmpeg's temporal filters, which miscount frames whose PNGs share a timestamp.
 fn magick_mean(frames: &[PathBuf], dest: &Path) -> Result<()> {
     run_checked(
@@ -432,6 +396,53 @@ fn gifski(frames: &[PathBuf], dest: &Path, fps: &str) -> Result<()> {
             .args(frames)
             .stdout(Stdio::null()),
     )
+}
+
+fn render_frames(args: &ImgToInterpolatedVideo, frames: &Stage, output: &Path) -> Result<()> {
+    match args.format {
+        Format::Mp4 | Format::Webm | Format::Webp => {
+            eprintln!("Rendering video");
+            // webp loops forever through `-loop 0`; repeating its frames only bloats the file.
+            let loops = if args.format == Format::Webp {
+                0
+            } else {
+                args.loops
+            };
+            let temp = ffmpeg::temp_beside(output)?;
+            ffmpeg::output(
+                ffmpeg::command()
+                    .arg("-stream_loop")
+                    .arg(loops.to_string())
+                    .arg("-framerate")
+                    .arg(&args.fps)
+                    .args(["-pattern_type", "glob", "-i"])
+                    .arg(frames.path().join("*.png"))
+                    .args(args.format.codec_args().unwrap_or_default())
+                    .arg("-y")
+                    .arg(&temp)
+                    .stdout(Stdio::null()),
+            )?;
+            temp.persist(output)
+                .with_context(|| format!("writing {}", output.display()))?;
+        }
+        Format::Gif => {
+            eprintln!("Rendering gif");
+            let temp = ffmpeg::temp_beside(output)?;
+            gifski(&frames.paths()?, &temp, &args.fps)?;
+            temp.persist(output)
+                .with_context(|| format!("writing {}", output.display()))?;
+        }
+        Format::Png => {
+            fs::create_dir(output).with_context(|| format!("creating {}", output.display()))?;
+            for source in frames.paths()? {
+                let dest = output.join(file_name(&source)?);
+                fs::copy(&source, &dest).with_context(|| {
+                    format!("copying {} to {}", source.display(), dest.display())
+                })?;
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

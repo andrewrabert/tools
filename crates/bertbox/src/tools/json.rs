@@ -63,19 +63,19 @@ struct Filter {
 
 impl Tool for JsonFlat {
     fn run(self) -> ExitCode {
-        exit_code(flat(self.args))
+        exit_code(flat(&self.args))
     }
 }
 
 impl Tool for JsonNest {
     fn run(self) -> ExitCode {
-        exit_code(nest(self.args))
+        exit_code(nest(&self.args))
     }
 }
 
 impl Tool for JsonRe {
     fn run(self) -> ExitCode {
-        exit_code(filter(self))
+        exit_code(filter(&self))
     }
 }
 
@@ -148,7 +148,7 @@ impl Filter {
     }
 }
 
-fn flat(args: NestingArgs) -> Result<()> {
+fn flat(args: &NestingArgs) -> Result<()> {
     let root = read(&args.data)?;
     let mut flat = Map::new();
     let mut stack = vec![(Vec::new(), root)];
@@ -168,10 +168,10 @@ fn flat(args: NestingArgs) -> Result<()> {
             }
         }
     }
-    write(flat)
+    write(&flat)
 }
 
-fn nest(args: NestingArgs) -> Result<()> {
+fn nest(args: &NestingArgs) -> Result<()> {
     let flat = read(&args.data)?;
     let mut nested = Map::new();
     for (flat_key, value) in flat {
@@ -182,7 +182,7 @@ fn nest(args: NestingArgs) -> Result<()> {
         parts.retain(|part| !part.is_empty());
         insert(&mut nested, &parts, key, value);
     }
-    write(nested)
+    write(&nested)
 }
 
 fn insert(object: &mut Map<String, Value>, parents: &[&str], key: &str, value: Value) {
@@ -203,8 +203,8 @@ fn insert(object: &mut Map<String, Value>, parents: &[&str], key: &str, value: V
     }
 }
 
-fn filter(args: JsonRe) -> Result<()> {
-    let filter = Filter::try_from(&args)?;
+fn filter(args: &JsonRe) -> Result<()> {
+    let filter = Filter::try_from(args)?;
     let mut matched = Map::new();
     for (key, value) in read(&args.data)? {
         let Value::String(text) = &value else {
@@ -214,7 +214,7 @@ fn filter(args: JsonRe) -> Result<()> {
             matched.insert(key, value);
         }
     }
-    write(matched)
+    write(&matched)
 }
 
 fn read(source: &Source) -> Result<Map<String, Value>> {
@@ -229,7 +229,7 @@ fn read(source: &Source) -> Result<Map<String, Value>> {
     }
 }
 
-fn write(object: Map<String, Value>) -> Result<()> {
+fn write(object: &Map<String, Value>) -> Result<()> {
     println!("{}", serde_json::to_string_pretty(&object)?);
     Ok(())
 }

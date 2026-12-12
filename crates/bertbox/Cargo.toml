@@ -3,6 +3,9 @@ name = "bertbox"
 version.workspace = true
 edition.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 aes = "0.9"
 alpm-pkginfo = "0.7"
@@ -25,6 +28,7 @@ bertbox-ipapi = { workspace = true }
 bertbox-jdownloader = { workspace = true }
 bertbox-nightlylink = { workspace = true }
 bertbox-redump = { workspace = true }
+byte-unit = { workspace = true }
 chardetng = "1"
 clap = { version = "4", features = ["derive", "env", "string"] }
 clap_complete = "4"
@@ -73,6 +77,7 @@ ruff_python_parser = "=0.0.24"
 ruff_source_file = "=0.0.24"
 ruff_text_size = "=0.0.24"
 rusqlite = { version = "0.44", features = ["bundled", "fallible_uint"] }
+rust_decimal = { workspace = true }
 ruzstd = "0.9.1"
 serde = { workspace = true }
 serde-saphyr = "3"

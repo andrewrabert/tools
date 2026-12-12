@@ -93,9 +93,10 @@ pub fn extract(request: &Request) -> Result<()> {
     let data_files = data_files(cue, &sheet(cue)?)?;
     let scratch = temp::dir(directory, file_name(directory)?, TEMP_PREFIX)?;
 
-    let (source_bin, source_cue) = match (data_files.first(), data_files.len()) {
-        (Some(data_file), 1) => (data_file.clone(), cue.to_owned()),
-        _ => {
+    let (source_bin, source_cue) =
+        if let (Some(data_file), 1) = (data_files.first(), data_files.len()) {
+            (data_file.clone(), cue.to_owned())
+        } else {
             cue::bin::merge(cue, Some(scratch.path()), MERGED_NAME)?;
             (
                 scratch.path().join(format!("{MERGED_NAME}.bin")),
@@ -103,13 +104,12 @@ pub fn extract(request: &Request) -> Result<()> {
                     .path()
                     .join(format!("{MERGED_NAME}.{}", cue::EXTENSION)),
             )
-        }
-    };
+        };
     cue::extract::tracks(
         &source_bin,
         &source_cue,
         scratch.path().join(CHUNK_PREFIX).as_os_str(),
-        &Options {
+        Options {
             wav: true,
             ..Options::default()
         },

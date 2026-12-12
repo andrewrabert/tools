@@ -61,7 +61,7 @@ where
     let output = command
         .stdout(Stdio::piped())
         .spawn()
-        .and_then(|child| child.wait_with_output())
+        .and_then(std::process::Child::wait_with_output)
         .map_err(|error| format!("running {command:?}: {error}"))?;
     if !output.status.success() {
         return Err(format!("{command:?} failed: {}", output.status));

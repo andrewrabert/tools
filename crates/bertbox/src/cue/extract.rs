@@ -28,12 +28,30 @@ const WAV_SAMPLE_RATE: u32 = 44100;
 const WAV_BITS_PER_SAMPLE: u16 = 16;
 const WAV_BYTES_PER_FRAME: u16 = WAV_CHANNELS * WAV_BITS_PER_SAMPLE / 8;
 
+/// Payload to extract from a MODE2/2352 sector.
+#[derive(Clone, Copy, Debug, Default)]
+pub enum Mode2 {
+    #[default]
+    Data,
+    Raw,
+    Psx,
+}
+
+impl Mode2 {
+    pub fn from_flags(raw: bool, psx: bool) -> Self {
+        if raw {
+            Self::Raw
+        } else if psx {
+            Self::Psx
+        } else {
+            Self::Data
+        }
+    }
+}
+
 #[derive(Clone, Copy, Default)]
 pub struct Options {
-    /// Write all 2352 bytes of each MODE2/2352 sector, instead of the 2048 bytes at offset 24.
-    pub raw: bool,
-    /// Write the first 2336 bytes of each MODE2/2352 sector, unless `raw`.
-    pub psx: bool,
+    pub mode2: Mode2,
     /// Write audio tracks as WAV instead of headerless CDR.
     pub wav: bool,
     /// Swap the byte order of audio samples.
@@ -98,7 +116,7 @@ impl Track {
 /// `.cdr` or `.wav` for an audio track, or `.ugh` for a track of any other mode, written whole.
 /// A track runs from its last `INDEX` to before the first `INDEX` of the next track. Unless
 /// `options.force`, nothing is written when any track file exists.
-pub fn tracks(bin: &Path, cue: &Path, basename: &OsStr, options: &Options) -> Result<Vec<PathBuf>> {
+pub fn tracks(bin: &Path, cue: &Path, basename: &OsStr, options: Options) -> Result<Vec<PathBuf>> {
     let image = File::open(bin).with_context(|| format!("opening {}", bin.display()))?;
     let sheet = fs::read(cue).with_context(|| format!("reading {}", cue.display()))?;
     let mut tracks = parse_cue(&sheet, options).with_context(|| cue.display().to_string())?;
@@ -145,7 +163,7 @@ pub fn tracks(bin: &Path, cue: &Path, basename: &OsStr, options: &Options) -> Re
 ///
 /// The first line is skipped. A track starts at its last `INDEX` and stops one sector before
 /// the first `INDEX` of the next track; the last track is left without a stop.
-fn parse_cue(cue: &[u8], options: &Options) -> Result<Vec<Track>> {
+fn parse_cue(cue: &[u8], options: Options) -> Result<Vec<Track>> {
     if cue.is_empty() {
         bail!("the cue sheet is empty");
     }
@@ -189,13 +207,13 @@ fn parse_cue(cue: &[u8], options: &Options) -> Result<Vec<Track>> {
     Ok(tracks)
 }
 
-fn track_for_mode(num: i32, modes: &[u8], options: &Options) -> Track {
+fn track_for_mode(num: i32, modes: &[u8], options: Options) -> Track {
     let (bstart, bsize, audio, extension) = if modes.eq_ignore_ascii_case(b"MODE1/2352") {
         (16, 2048, false, "iso")
     } else if modes.eq_ignore_ascii_case(b"MODE2/2352") {
-        if options.raw {
+        if matches!(options.mode2, Mode2::Raw) {
             (0, 2352, false, "iso")
-        } else if options.psx {
+        } else if matches!(options.mode2, Mode2::Psx) {
             (0, 2336, false, "iso")
         } else {
             (24, 2048, false, "iso")
@@ -266,7 +284,7 @@ fn atoi(text: &[u8]) -> i32 {
         };
     }
     // glibc's `atoi` truncates the saturated `long` to an `int`.
-    value as i32
+    i32::from_le_bytes(value.to_le_bytes()[..4].try_into().expect("four low bytes"))
 }
 
 fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
@@ -295,7 +313,7 @@ fn write_track(
     track: &Track,
     span: &Span,
     path: &Path,
-    options: &Options,
+    options: Options,
 ) -> Result<()> {
     let file = if options.force {
         File::create(path)
@@ -310,8 +328,10 @@ fn write_track(
         .with_context(|| format!("seeking in {}", bin.display()))?;
 
     if track.audio && options.wav {
-        file.write_all(&wav_header(span.sectors * track.bsize as i64))
-            .with_context(|| format!("writing {}", path.display()))?;
+        file.write_all(&wav_header(
+            span.sectors * i64::try_from(track.bsize).expect("sector size fits in i64"),
+        ))
+        .with_context(|| format!("writing {}", path.display()))?;
     }
 
     let mut sector = [0; SECTOR_LEN];
@@ -349,7 +369,7 @@ fn read_sector(image: &mut impl Read, sector: &mut [u8; SECTOR_LEN]) -> io::Resu
 fn wav_header(data_len: i64) -> Vec<u8> {
     let mut header = Vec::with_capacity(WAV_HEADER_LEN);
     header.extend_from_slice(b"RIFF");
-    header.extend_from_slice(&((data_len + WAV_RIFF_OVERHEAD) as u32).to_le_bytes());
+    header.extend_from_slice(&(data_len + WAV_RIFF_OVERHEAD).to_le_bytes()[..4]);
     header.extend_from_slice(b"WAVE");
     header.extend_from_slice(b"fmt ");
     header.extend_from_slice(&WAV_FORMAT_LEN.to_le_bytes());
@@ -360,7 +380,7 @@ fn wav_header(data_len: i64) -> Vec<u8> {
     header.extend_from_slice(&WAV_BYTES_PER_FRAME.to_le_bytes());
     header.extend_from_slice(&WAV_BITS_PER_SAMPLE.to_le_bytes());
     header.extend_from_slice(b"data");
-    header.extend_from_slice(&(data_len as u32).to_le_bytes());
+    header.extend_from_slice(&data_len.to_le_bytes()[..4]);
     header
 }
 
@@ -371,8 +391,7 @@ mod tests {
     /// Options with the flags whose first letters (`r`, `p`, `w`, `s`, `f`) are in `flags`.
     fn options(flags: &str) -> Options {
         Options {
-            raw: flags.contains('r'),
-            psx: flags.contains('p'),
+            mode2: Mode2::from_flags(flags.contains('r'), flags.contains('p')),
             wav: flags.contains('w'),
             swap_audio: flags.contains('s'),
             force: flags.contains('f'),
@@ -382,7 +401,7 @@ mod tests {
     /// A sector whose every byte pair is its sector number, then the pair's index.
     fn sector(number: u8) -> Vec<u8> {
         (0..SECTOR_LEN / 2)
-            .flat_map(|pair| [number, (pair % 251) as u8])
+            .flat_map(|pair| [number, u8::try_from(pair % 251).unwrap()])
             .collect()
     }
 
@@ -403,7 +422,7 @@ mod tests {
             &dir.join("image.bin"),
             &dir.join("image.cue"),
             dir.join("track").as_os_str(),
-            &options(flags),
+            options(flags),
         )
     }
 
@@ -451,7 +470,7 @@ mod tests {
 
     #[test]
     fn parse_cue_takes_the_last_index_and_stops_before_the_next_first_index() -> Result<()> {
-        let tracks = parse_cue(CUE.as_bytes(), &options(""))?;
+        let tracks = parse_cue(CUE.as_bytes(), options(""))?;
         assert_eq!(
             tracks,
             [
@@ -480,7 +499,7 @@ mod tests {
 
     #[test]
     fn parse_cue_writes_an_unknown_mode_whole() -> Result<()> {
-        let tracks = parse_cue(b"\nTRACK 03 CDG \n", &options(""))?;
+        let tracks = parse_cue(b"\nTRACK 03 CDG \n", options(""))?;
         assert_eq!(
             (tracks[0].bstart, tracks[0].bsize, tracks[0].extension),
             (0, 2352, "ugh")
@@ -490,7 +509,7 @@ mod tests {
 
     #[test]
     fn parse_cue_rejects_malformed_lines() {
-        let message = |cue: &[u8]| match parse_cue(cue, &options("")) {
+        let message = |cue: &[u8]| match parse_cue(cue, options("")) {
             Ok(tracks) => format!("{tracks:?}"),
             Err(error) => error.to_string(),
         };
@@ -534,7 +553,7 @@ mod tests {
     #[test]
     fn track_mode_follows_the_options() {
         let layout = |flags: &str, modes: &[u8]| {
-            let track = track_for_mode(1, modes, &options(flags));
+            let track = track_for_mode(1, modes, options(flags));
             (track.bstart, track.bsize, track.extension)
         };
         assert_eq!(layout("", b"mode1/2352"), (16, 2048, "iso"));
@@ -572,14 +591,14 @@ mod tests {
             .flat_map(|pair| [pair[1], pair[0]])
             .collect();
         let mut expected = b"RIFF".to_vec();
-        expected.extend_from_slice(&(audio.len() as u32 + 36).to_le_bytes());
+        expected.extend_from_slice(&(u32::try_from(audio.len()).unwrap() + 36).to_le_bytes());
         expected.extend_from_slice(b"WAVEfmt ");
         expected.extend_from_slice(&[16, 0, 0, 0, 1, 0, 2, 0]);
         expected.extend_from_slice(&44100_u32.to_le_bytes());
         expected.extend_from_slice(&176_400_u32.to_le_bytes());
         expected.extend_from_slice(&[4, 0, 16, 0]);
         expected.extend_from_slice(b"data");
-        expected.extend_from_slice(&(audio.len() as u32).to_le_bytes());
+        expected.extend_from_slice(&(u32::try_from(audio.len()).unwrap()).to_le_bytes());
         expected.extend_from_slice(&swapped);
         assert_eq!(wav, expected);
         Ok(())

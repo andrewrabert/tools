@@ -14,7 +14,7 @@ pub fn sibling(prefix: &str, dest: &Path) -> Result<TempPath> {
         .parent()
         .filter(|dir| !dir.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    let mut suffix = dest.file_name().map(OsStr::to_owned).unwrap_or_default();
+    let mut suffix = dest.file_name().map_or_default(OsStr::to_owned);
     suffix.push(".tmp");
     let file = Builder::new()
         .prefix(prefix)

@@ -5,6 +5,7 @@ use bertbox_jdownloader::{
     Account, Api, ArchiveStatus, CaptchaJob, ConfigEntry, CrawledLink, DownloadLink, FilePackage,
     LinkState, Plugin,
 };
+use byte_unit::{Byte, Unit, UnitType};
 use ratatui::layout::Constraint;
 use serde::Serialize;
 
@@ -451,7 +452,7 @@ impl Data {
                     glyph(self.package_states[i]).to_owned(),
                     format!("{}%", p.percent()),
                     format!("{}/{}", bytes(p.bytes_loaded), bytes(p.bytes_total)),
-                    p.speed.map(speed).unwrap_or_default(),
+                    p.speed.map_or_default(speed),
                     eta(p.eta),
                     p.priority.clone().unwrap_or_default(),
                     p.status.clone().unwrap_or_default(),
@@ -477,7 +478,7 @@ impl Data {
                 let l = &self.grabber[i];
                 vec![
                     l.availability.clone(),
-                    l.bytes_total.map(bytes).unwrap_or_default(),
+                    l.bytes_total.map_or_default(bytes),
                     l.variant
                         .as_ref()
                         .and_then(|variant| variant.name.clone())
@@ -493,7 +494,7 @@ impl Data {
                     c.id.to_string(),
                     c.hoster.clone().unwrap_or_default(),
                     c.kind.clone().unwrap_or_default(),
-                    c.remaining.map(|r| r.to_string()).unwrap_or_default(),
+                    c.remaining.map_or_default(|r| r.to_string()),
                     c.explain.clone().unwrap_or_default(),
                 ]
             }
@@ -505,7 +506,7 @@ impl Data {
                     yes_no(a.enabled),
                     yes_no(a.valid),
                     traffic(a.traffic_left, a.traffic_max),
-                    a.valid_until.map(date).unwrap_or_default(),
+                    a.valid_until.map_or_default(date),
                     a.error().unwrap_or_default().to_owned(),
                 ]
             }
@@ -631,22 +632,16 @@ fn yes_no(value: bool) -> String {
     if value { "yes" } else { "no" }.to_owned()
 }
 
-/// A byte count in binary units; JDownloader reports unknown sizes as negative.
+/// A byte count in binary units; `JDownloader` reports unknown sizes as negative.
 pub fn bytes(count: i64) -> String {
-    const UNITS: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
-    if count < 0 {
+    let Some(size) = Byte::from_i64(count) else {
         return "?".to_owned();
-    }
-    let mut value = count as f64;
-    let mut unit = 0;
-    while value >= 1024.0 && unit + 1 < UNITS.len() {
-        value /= 1024.0;
-        unit += 1;
-    }
-    if unit == 0 {
-        format!("{count} B")
+    };
+    let size = size.get_appropriate_unit(UnitType::Binary);
+    if size.get_unit() == Unit::B {
+        format!("{size:.0}")
     } else {
-        format!("{value:.1} {}", UNITS[unit])
+        format!("{size:.1}")
     }
 }
 
@@ -673,7 +668,7 @@ pub fn eta(seconds: Option<i64>) -> String {
     }
 }
 
-/// Traffic left of the maximum; JDownloader reports unlimited traffic as negative.
+/// Traffic left of the maximum; `JDownloader` reports unlimited traffic as negative.
 fn traffic(left: Option<i64>, max: Option<i64>) -> String {
     let side = |value: i64| {
         if value < 0 {
@@ -689,14 +684,13 @@ fn traffic(left: Option<i64>, max: Option<i64>) -> String {
     }
 }
 
-/// A millisecond timestamp as a date; JDownloader reports no expiry as non-positive.
+/// A millisecond timestamp as a date; `JDownloader` reports no expiry as non-positive.
 fn date(milliseconds: i64) -> String {
     if milliseconds <= 0 {
         return String::new();
     }
     jiff::Timestamp::from_millisecond(milliseconds)
-        .map(|timestamp| timestamp.strftime("%Y-%m-%d").to_string())
-        .unwrap_or_default()
+        .map_or_default(|timestamp| timestamp.strftime("%Y-%m-%d").to_string())
 }
 
 #[cfg(test)]

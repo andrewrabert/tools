@@ -8,7 +8,7 @@ use std::{
     vec::Vec,
 };
 
-use super::*;
+use super::{Literal, RefInto, Span};
 pub use crate::tools::surface_spec::syn_serde::{ast_enum::Lit, ast_struct::LitBool};
 
 ast_struct! {
@@ -113,7 +113,7 @@ mod value {
                             let (byte, rest) = backslash_x(s);
                             s = rest;
                             assert!(byte <= 0x80, "Invalid \\x byte in string literal");
-                            char::from_u32(byte as u32).unwrap()
+                            char::from_u32(u32::from(byte)).unwrap()
                         }
                         b'u' => {
                             let (chr, rest) = backslash_u(s);
@@ -218,7 +218,7 @@ mod value {
                         b'"' => b'"',
                         b'\r' | b'\n' => loop {
                             let byte = byte(s, 0);
-                            let ch = char::from_u32(byte as u32).unwrap();
+                            let ch = char::from_u32(u32::from(byte)).unwrap();
                             if ch.is_whitespace() {
                                 s = &s[1..];
                             } else {
@@ -299,7 +299,7 @@ mod value {
                     let (byte, rest) = backslash_x(s);
                     s = rest;
                     assert!(byte <= 0x80, "Invalid \\x byte in string literal");
-                    char::from_u32(byte as u32).unwrap()
+                    char::from_u32(u32::from(byte)).unwrap()
                 }
                 b'u' => {
                     let (chr, rest) = backslash_u(s);
@@ -357,17 +357,17 @@ mod value {
             match b {
                 b'0'..=b'9' => {
                     ch *= 0x10;
-                    ch += (b - b'0') as u32;
+                    ch += u32::from(b - b'0');
                     s = &s[1..];
                 }
                 b'a'..=b'f' => {
                     ch *= 0x10;
-                    ch += (10 + b - b'a') as u32;
+                    ch += u32::from(10 + b - b'a');
                     s = &s[1..];
                 }
                 b'A'..=b'F' => {
                     ch *= 0x10;
-                    ch += (10 + b - b'A') as u32;
+                    ch += u32::from(10 + b - b'A');
                     s = &s[1..];
                 }
                 b'}' => break,

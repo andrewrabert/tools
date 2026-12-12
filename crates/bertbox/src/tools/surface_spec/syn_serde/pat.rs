@@ -2,7 +2,7 @@
 
 use std::vec::Vec;
 
-use super::*;
+use super::{Attribute, Punctuated, not};
 pub use crate::tools::surface_spec::syn_serde::{
     ast_enum::Pat,
     ast_struct::{

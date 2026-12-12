@@ -1,5 +1,5 @@
 //! A port of lnkedit by Iain Patterson (<http://iain.cx/src/lnkedit/>), reading and writing
-//! shortcuts directly instead of through IShellLink.
+//! shortcuts directly instead of through `IShellLink`.
 mod lnk;
 
 use std::fs;
@@ -52,7 +52,7 @@ pub struct Lnkedit {
 
 impl Tool for Lnkedit {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:#}");
@@ -62,7 +62,7 @@ impl Tool for Lnkedit {
     }
 }
 
-fn run(args: Lnkedit) -> Result<()> {
+fn run(args: &Lnkedit) -> Result<()> {
     let all = !(args.target || args.arguments || args.working_dir);
     let data = fs::read(&args.file).with_context(|| format!("reading {}", args.file.display()))?;
     let mut link = ShellLink::parse(&data).with_context(|| args.file.display().to_string())?;

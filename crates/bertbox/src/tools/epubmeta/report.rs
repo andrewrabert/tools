@@ -59,7 +59,7 @@ impl From<PackageDocument> for Report {
             let refined = package.refinements.of(element.id.as_ref());
             match element.term {
                 Term::Identifier => report.identifiers.push(Identifier {
-                    identifier_type: refined
+                    kind: refined
                         .identifier_type
                         .as_ref()
                         .map(|identifier_type| identifier_type.text.clone()),
@@ -74,7 +74,7 @@ impl From<PackageDocument> for Report {
                 }),
                 Term::Title => report.titles.push(Title {
                     lang: element.lang,
-                    title_type: refined.title_type.clone(),
+                    kind: refined.title_type.clone(),
                     display_seq: refined.display_seq,
                     text: element.text,
                 }),
@@ -95,7 +95,7 @@ impl From<PackageDocument> for Report {
                     report.dates.insert(event, element.text);
                 }
                 Term::Source => report.sources.push(Source {
-                    identifier_type: refined
+                    kind: refined
                         .identifier_type
                         .as_ref()
                         .map(|identifier_type| identifier_type.text.clone()),
@@ -103,7 +103,7 @@ impl From<PackageDocument> for Report {
                         .identifier_type
                         .as_ref()
                         .map(|identifier_type| identifier_type.scheme.clone()),
-                    source_of: refined.source_of.clone(),
+                    of: refined.source_of.clone(),
                     text: element.text,
                 }),
                 Term::Type => {
@@ -185,7 +185,7 @@ impl Display for Report {
 
 struct Identifier {
     id: Option<ElementId>,
-    identifier_type: Option<String>,
+    kind: Option<String>,
     scheme: Option<String>,
     text: String,
 }
@@ -196,7 +196,7 @@ impl Display for Identifier {
         if let Some(id) = &self.id {
             writeln!(f, "  id: {id}")?;
         }
-        if let Some(identifier_type) = &self.identifier_type {
+        if let Some(identifier_type) = &self.kind {
             writeln!(f, "  identifier-type: {identifier_type}")?;
         }
         if let Some(scheme) = &self.scheme {
@@ -208,14 +208,14 @@ impl Display for Identifier {
 
 struct Title {
     lang: Option<String>,
-    title_type: Option<String>,
+    kind: Option<String>,
     display_seq: Option<i64>,
     text: String,
 }
 
 impl Display for Title {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        if self.lang.is_none() && self.title_type.is_none() && self.display_seq.is_none() {
+        if self.lang.is_none() && self.kind.is_none() && self.display_seq.is_none() {
             return writeln!(f, "title: {}", self.text);
         }
         writeln!(f, "title")?;
@@ -223,7 +223,7 @@ impl Display for Title {
         if let Some(lang) = &self.lang {
             writeln!(f, "  lang: {lang}")?;
         }
-        if let Some(title_type) = &self.title_type {
+        if let Some(title_type) = &self.kind {
             writeln!(f, "  title-type: {title_type}")?;
         }
         if let Some(seq) = self.display_seq {
@@ -264,26 +264,26 @@ impl Display for Credit<'_> {
 }
 
 struct Source {
-    identifier_type: Option<String>,
+    kind: Option<String>,
     scheme: Option<String>,
-    source_of: Option<String>,
+    of: Option<String>,
     text: String,
 }
 
 impl Display for Source {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        if self.identifier_type.is_none() && self.scheme.is_none() && self.source_of.is_none() {
+        if self.kind.is_none() && self.scheme.is_none() && self.of.is_none() {
             return writeln!(f, "source: {}", self.text);
         }
         writeln!(f, "source")?;
         writeln!(f, "  text: {}", self.text)?;
-        if let Some(identifier_type) = &self.identifier_type {
+        if let Some(identifier_type) = &self.kind {
             writeln!(f, "  identifier-type: {identifier_type}")?;
         }
         if let Some(scheme) = &self.scheme {
             writeln!(f, "  scheme: {scheme}")?;
         }
-        if let Some(source_of) = &self.source_of {
+        if let Some(source_of) = &self.of {
             writeln!(f, "  source-of: {source_of}")?;
         }
         Ok(())

@@ -24,6 +24,12 @@ pub enum Error {
 
 /// The URL nightly.link redirects to for downloading one artifact, a zip archive, of the
 /// latest successful run of `workflow` on `branch`.
+///
+/// # Errors
+/// Returns an error if client setup or the request fails, or the response lacks a valid artifact redirect.
+///
+/// # Panics
+/// Panics if a built-in endpoint is not a valid URL.
 pub fn artifact_url(
     owner: &str,
     repository: &str,

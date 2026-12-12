@@ -43,9 +43,9 @@ pub fn add(repo: &mut Repo, args: &AddArgs) -> Result<()> {
             repo.repo_add(path)?;
             repo.sign(&repo.directory.join(filename))?;
             added_files += 1;
-            if args.asexplicit {
+            if args.reason.asexplicit {
                 repo.state.add_aur(&base)?;
-            } else if args.asdeps {
+            } else if args.reason.asdeps {
                 repo.state.remove_aur(&base)?;
             }
             if args.manual {
@@ -61,11 +61,11 @@ pub fn add(repo: &mut Repo, args: &AddArgs) -> Result<()> {
         } else if db.contains(package) {
             let mut changed = false;
             let in_aur = repo.state.aur().contains(package);
-            if args.asexplicit && !in_aur {
+            if args.reason.asexplicit && !in_aur {
                 repo.state.add_aur(package)?;
                 reclassified.push((package.as_str(), "dependency", "explicit"));
                 changed = true;
-            } else if args.asdeps && in_aur {
+            } else if args.reason.asdeps && in_aur {
                 repo.state.remove_aur(package)?;
                 reclassified.push((package.as_str(), "explicit", "dependency"));
                 changed = true;
@@ -84,7 +84,7 @@ pub fn add(repo: &mut Repo, args: &AddArgs) -> Result<()> {
         } else {
             // aur sync builds the dependencies; makepkg checks provides.
             to_build.push(package);
-            if !args.asdeps {
+            if !args.reason.asdeps {
                 repo.state.add_aur(package)?;
             }
             if args.manual {
@@ -99,23 +99,7 @@ pub fn add(repo: &mut Repo, args: &AddArgs) -> Result<()> {
         repo.aur_sync(&to_build, args.makepkg, None)?;
     }
 
-    if !reclassified.is_empty() {
-        reclassified.sort_unstable();
-        info!("Reclassified {} package(s):", reclassified.len());
-        for (package, from, to) in &reclassified {
-            info!("  - {package}: {from} → {to}");
-        }
-    }
-    if !already_present.is_empty() {
-        already_present.sort_unstable();
-        info!(
-            "Skipping {} package(s) already in repository:",
-            already_present.len()
-        );
-        for package in &already_present {
-            info!("  - {package}");
-        }
-    }
+    report_existing(&mut reclassified, &mut already_present);
 
     if !to_build.is_empty() || added_files > 0 {
         repo.finish()?;
@@ -308,4 +292,24 @@ pub fn sign(repo: &Repo, all: bool) -> Result<()> {
     info!("Signing database");
     repo.sign_database()?;
     repo.publish_if_remote()
+}
+
+fn report_existing(reclassified: &mut [(&str, &str, &str)], already_present: &mut [&str]) {
+    if !reclassified.is_empty() {
+        reclassified.sort_unstable();
+        info!("Reclassified {} package(s):", reclassified.len());
+        for (package, from, to) in reclassified.iter() {
+            info!("  - {package}: {from} → {to}");
+        }
+    }
+    if !already_present.is_empty() {
+        already_present.sort_unstable();
+        info!(
+            "Skipping {} package(s) already in repository:",
+            already_present.len()
+        );
+        for package in already_present.iter() {
+            info!("  - {package}");
+        }
+    }
 }

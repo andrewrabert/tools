@@ -74,7 +74,7 @@ pub struct Fat32FormatForWindows98 {
 
 impl Tool for Fat32FormatForWindows98 {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -84,7 +84,7 @@ impl Tool for Fat32FormatForWindows98 {
     }
 }
 
-fn run(args: Fat32FormatForWindows98) -> Result<()> {
+fn run(args: &Fat32FormatForWindows98) -> Result<()> {
     let partition = Partition::probe(&args.path)?;
     partition.format()?;
     partition.mark_bootable()?;

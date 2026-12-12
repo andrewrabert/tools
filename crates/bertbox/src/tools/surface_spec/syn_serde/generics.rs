@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-use super::*;
+use super::{MapInto, Punctuated, default_or_none};
 pub use crate::tools::surface_spec::syn_serde::{
     ast_enum::{CapturedParam, GenericParam, TraitBoundModifier, TypeParamBound, WherePredicate},
     ast_struct::{
@@ -39,14 +39,8 @@ impl TraitBoundModifier {
     }
 }
 
-impl Default for TraitBoundModifier {
-    fn default() -> Self {
-        TraitBoundModifier::None
-    }
-}
-
 mod convert {
-    use super::*;
+    use super::{Generics, MapInto, default_or_none};
 
     // Generics
     syn_trait_impl!(syn::Generics);

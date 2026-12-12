@@ -63,7 +63,7 @@ fn run(target: &str) -> Result<()> {
     })?;
     let live = live
         .into_inner()
-        .unwrap_or_else(|poison| poison.into_inner());
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
 
     let hosts: Vec<(String, String)> = live
         .into_iter()
@@ -128,7 +128,9 @@ fn ping_family(domain: Domain, addresses: &[IpAddr], live: &Mutex<BTreeSet<IpAdd
     thread::scope(|scope| -> Result<()> {
         let receiver = scope.spawn(|| receive(&socket, reply, &deadline, live));
         send_rounds(&socket, request, addresses);
-        *deadline.lock().unwrap_or_else(|poison| poison.into_inner()) =
+        *deadline
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) =
             Some(Instant::now() + REPLY_TIMEOUT);
         receiver.join().expect("receiver thread panicked")
     })
@@ -140,7 +142,10 @@ fn send_rounds(socket: &Socket, request: u8, addresses: &[IpAddr]) {
             thread::sleep(ROUND_GAP);
         }
         for (index, address) in addresses.iter().enumerate() {
-            let packet = echo_request(request, index as u16);
+            let packet = echo_request(
+                request,
+                u16::try_from(index % (usize::from(u16::MAX) + 1)).expect("sequence fits in u16"),
+            );
             let target = SockAddr::from(SocketAddr::new(*address, 0));
             // A send that fails (no route, host unreachable) just means the
             // address is not live.
@@ -168,7 +173,7 @@ fn internet_checksum(data: &[u8]) -> u16 {
     while sum >> 16 != 0 {
         sum = (sum & 0xffff) + (sum >> 16);
     }
-    !(sum as u16)
+    !u16::try_from(sum).expect("checksum is folded to 16 bits")
 }
 
 /// Collects echo replies until the deadline set by the sender passes.
@@ -188,7 +193,7 @@ fn receive(
                     && kind == reply
                 {
                     live.lock()
-                        .unwrap_or_else(|poison| poison.into_inner())
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
                         .insert(source.ip());
                 }
             }
@@ -199,7 +204,9 @@ fn receive(
                 ) => {}
             Err(error) => return Err(error).context("receiving echo replies"),
         }
-        let deadline = *deadline.lock().unwrap_or_else(|poison| poison.into_inner());
+        let deadline = *deadline
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
             return Ok(());
         }
@@ -219,7 +226,7 @@ fn connect_all(addresses: &[IpAddr], live: &Mutex<BTreeSet<IpAddr>>) -> Result<(
         |target, connected| {
             if connected {
                 live.lock()
-                    .unwrap_or_else(|poison| poison.into_inner())
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .insert(target.ip());
             }
             Ok(())

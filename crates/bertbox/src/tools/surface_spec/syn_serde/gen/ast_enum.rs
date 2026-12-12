@@ -4,7 +4,7 @@
 // It is not intended for manual editing.
 
 #![cfg_attr(rustfmt, rustfmt::skip)]
-use crate::tools::surface_spec::syn_serde::*;
+use crate::tools::surface_spec::syn_serde::{Serialize, Deserialize, Lifetime, Ident, ExprArray, ExprAssign, ExprAsync, ExprAwait, ExprBinary, ExprBlock, ExprBreak, ExprCall, ExprCast, ExprClosure, ExprConst, ExprContinue, ExprField, ExprForLoop, ExprGroup, ExprIf, ExprIndex, ExprInfer, ExprLet, ExprLit, ExprLoop, ExprMacro, ExprMatch, ExprMethodCall, ExprParen, ExprPath, ExprRange, ExprRawAddr, ExprReference, ExprRepeat, ExprReturn, ExprStruct, ExprTry, ExprTryBlock, ExprTuple, ExprUnary, ExprUnsafe, TokenStream, ExprWhile, ExprYield, FieldsNamed, FieldsUnnamed, Receiver, PatType, ForeignItemFn, ForeignItemStatic, ForeignItemType, ForeignItemMacro, AssocType, AssocConst, Constraint, LifetimeParam, TypeParam, ConstParam, ImplItemConst, ImplItemFn, ImplItemType, ImplItemMacro, ItemConst, ItemEnum, ItemExternCrate, ItemFn, ItemForeignMod, ItemImpl, ItemMacro, ItemMod, ItemStatic, ItemStruct, ItemTrait, ItemTraitAlias, ItemType, ItemUnion, ItemUse, LitStr, LitByteStr, LitCStr, LitByte, LitChar, LitInt, LitFloat, LitBool, Literal, Index, Path, MetaList, MetaNameValue, PatIdent, PatOr, PatParen, PatReference, PatRest, PatSlice, PatStruct, PatTuple, PatTupleStruct, PatWild, AngleBracketedGenericArguments, ParenthesizedGenericArguments, TraitItemConst, TraitItemFn, TraitItemType, TraitItemMacro, TypeArray, TypeFnPtr, TypeGroup, TypeImplTrait, TypeMacro, TypeParen, TypePath, TypePtr, TypeReference, TypeSlice, TypeTraitObject, TypeTuple, TraitBound, PreciseCapture, UsePath, UseName, UseRename, UseGroup, VisRestricted, PredicateLifetime, PredicateType};
 /// An adapter for [`enum@syn::AttrStyle`].
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -132,7 +132,9 @@ pub enum Expr {
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
+#[derive(Default)]
 pub enum FieldMutability {
+    #[default]
     None,
 }
 /// An adapter for [`enum@syn::Fields`].
@@ -286,7 +288,9 @@ pub enum Pat {
 /// An adapter for [`enum@syn::PathArguments`].
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[derive(Default)]
 pub enum PathArguments {
+    #[default]
     None,
     AngleBracketed(AngleBracketedGenericArguments),
     Parenthesized(ParenthesizedGenericArguments),
@@ -304,15 +308,19 @@ pub enum RangeLimits {
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
+#[derive(Default)]
 pub enum StaticMutability {
     #[serde(rename = "mut")]
     Mut,
+    #[default]
     None,
 }
 /// An adapter for `syn::TraitBoundModifier` (removed in syn 3; kept for JSON compatibility).
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[derive(Default)]
 pub enum TraitBoundModifier {
+    #[default]
     None,
     Maybe,
 }
@@ -387,10 +395,12 @@ pub enum UseTree {
 /// An adapter for [`enum@syn::Visibility`].
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[derive(Default)]
 pub enum Visibility {
     #[serde(rename = "pub")]
     Public,
     Restricted(VisRestricted),
+    #[default]
     Inherited,
 }
 /// An adapter for [`enum@syn::WherePredicate`].

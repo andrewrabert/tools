@@ -110,7 +110,12 @@ pub fn volumes(archive: &Path) -> Vec<PathBuf> {
     let is_gog_installer = archive
         .file_name()
         .and_then(|name| name.to_str())
-        .is_some_and(|name| name.starts_with(GOG_INSTALLER_PREFIX) && name.ends_with(".exe"));
+        .is_some_and(|name| {
+            name.starts_with(GOG_INSTALLER_PREFIX)
+                && Path::new(name)
+                    .extension()
+                    .is_some_and(|extension| extension.eq_ignore_ascii_case("exe"))
+        });
     if let (true, Some(stem)) = (is_gog_installer, archive.file_stem()) {
         for number in 1u64.. {
             let mut name = stem.to_owned();

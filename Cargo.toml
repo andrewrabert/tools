@@ -6,6 +6,9 @@ resolver = "3"
 version = "0.1.0-dev"
 edition = "2024"
 
+[workspace.lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+
 [workspace.dependencies]
 base64 = "0.23"
 bertbox-forgejo = { path = "crates/forgejo" }
@@ -17,8 +20,10 @@ bertbox-ipapi = { path = "crates/ipapi" }
 bertbox-jdownloader = { path = "crates/jdownloader" }
 bertbox-nightlylink = { path = "crates/nightlylink" }
 bertbox-redump = { path = "crates/redump" }
+byte-unit = "5"
 regex = "1"
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls"] }
+rust_decimal = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 thiserror = "2"

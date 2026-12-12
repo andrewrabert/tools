@@ -68,6 +68,7 @@ impl Shell {
     }
 }
 
+#[derive(Clone, Copy)]
 pub enum Placement {
     NewWindow,
     CurrentPane,

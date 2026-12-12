@@ -16,7 +16,7 @@ pub struct Mime {
 
 impl Tool for Mime {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -26,7 +26,7 @@ impl Tool for Mime {
     }
 }
 
-fn run(args: Mime) -> Result<()> {
+fn run(args: &Mime) -> Result<()> {
     for path in &args.paths {
         println!("{}", mime::detect(path)?);
     }

@@ -1,4 +1,4 @@
-//! Log readings from a ChargerLAB POWER-Z KM003C USB meter through the `powerz` hwmon driver.
+//! Log readings from a `ChargerLAB` POWER-Z KM003C USB meter through the `powerz` hwmon driver.
 
 use std::collections::BTreeMap;
 use std::fs::{self, File};
@@ -13,6 +13,7 @@ use clap::Args as ClapArgs;
 use clap::builder::styling::{AnsiColor, Style};
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
 use crate::tools::Tool;
@@ -36,7 +37,7 @@ pub struct PowerzLogger {
 
 impl Tool for PowerzLogger {
     fn run(self) -> ExitCode {
-        match run(self) {
+        match run(&self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -56,7 +57,7 @@ struct Record {
     timestamp: Timestamp,
 }
 
-fn run(args: PowerzLogger) -> Result<()> {
+fn run(args: &PowerzLogger) -> Result<()> {
     if let Some(input) = &args.input {
         return replay(input);
     }
@@ -170,12 +171,12 @@ fn read_device(hwmon: &Path) -> Result<State> {
 
 /// Format a reading as local time, bus voltage, bus current, and power.
 fn format_human(record: &Record) -> Result<String> {
-    let milli = |label: &str| {
-        record
+    let milli = |label: &str| -> Result<Decimal> {
+        let value = *record
             .state
             .get(label)
-            .map(|&value| value as f64 * 0.001)
-            .with_context(|| format!("reading has no {label}"))
+            .with_context(|| format!("reading has no {label}"))?;
+        Ok(Decimal::new(value, 3))
     };
     let volts = milli("VBUS")?;
     let amps = milli("IBUS")?.abs();
@@ -183,15 +184,21 @@ fn format_human(record: &Record) -> Result<String> {
         .timestamp
         .to_zoned_datetime(TimeZone::system())
         .strftime("%Y-%m-%d %H:%M:%S");
-    let field = |color: AnsiColor, key: &str, value: f64| {
+    let field = |color: AnsiColor, key: &str, value: Decimal| {
         let style = Style::new().bold().fg_color(Some(color.into()));
-        format!("{style}{key}:{style:#} {value:.3}")
+        format!("{style}{key}:{style:#} {:.3}", value.round_dp(3))
     };
     Ok([
         time.to_string(),
         field(AnsiColor::Green, "VBUS (V)", volts),
         field(AnsiColor::Red, "IBUS (A)", amps),
-        field(AnsiColor::Blue, "PWR (W)", volts * amps),
+        field(
+            AnsiColor::Blue,
+            "PWR (W)",
+            volts
+                .checked_mul(amps)
+                .context("power reading is out of range")?,
+        ),
     ]
     .join("   "))
 }

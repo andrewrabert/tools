@@ -70,7 +70,7 @@ fn run(args: Pathbin) -> Result<()> {
                     .push(&executable.name);
             }
             for commands in commands_by_dir.values_mut() {
-                commands.sort();
+                commands.sort_unstable();
             }
             println!("{}", serde_json::to_string_pretty(&commands_by_dir)?);
         }
