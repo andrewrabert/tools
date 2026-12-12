@@ -17,6 +17,7 @@ pub mod cue_tool;
 pub mod dl;
 pub mod empty_tree;
 pub mod encode_utf8;
+pub mod epubmeta;
 #[cfg(target_os = "linux")]
 pub mod evhz;
 pub mod exit_code;

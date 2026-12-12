@@ -57,6 +57,7 @@ mozjpeg-sys = { version = "2", default-features = false, features = ["parallel",
 nix = { version = "0.32", features = ["fs", "hostname", "ioctl", "poll", "signal", "user"] }
 nucleo-matcher = "0.3"
 percent-encoding = "2"
+quick-xml = "0.42"
 prettyplease = { version = "0.3", features = ["verbatim"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }
 qrcode = { version = "0.15", default-features = false, features = ["std"] }

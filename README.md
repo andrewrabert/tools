@@ -47,6 +47,7 @@ Create and unpack archives
 - `broken-links`: List broken symlinks: the paths given, or those directly inside them
 - `code-nuke`: Delete Rust code in bulk: statements around a pattern, tests, or comments
 - `empty-tree`: List the tops of empty directory trees
+- `epub-metadata`: Print an EPUB's metadata as epubmeta does
 - `file-hash-recorder`: Record file hashes in a file_info.db and query them
 - `find-dupes`: Find duplicate files by content
 - `find-file-exts`: List the file extensions found under paths or named on stdin

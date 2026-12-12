@@ -151,6 +151,7 @@ tool_groups! {
         "broken-links" => broken_links::BrokenLinks,
         "code-nuke" => code_nuke::CodeNuke,
         "empty-tree" => empty_tree::EmptyTree,
+        "epub-metadata" => epubmeta::EpubMetadata,
         "file-hash-recorder" => file_hash_recorder::FileHashRecorder,
         "find-dupes" => find_dupes::FindDupes,
         "find-file-exts" => find_file_exts::FindFileExts,
