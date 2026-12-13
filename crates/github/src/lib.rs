@@ -129,7 +129,11 @@ impl Api {
         reply
             .body
             .lines()
-            .filter_map(checksum_line)
+            .filter_map(|line| {
+                let (digest, rest) = line.split_once(' ')?;
+                let name = rest.strip_prefix(' ').or_else(|| rest.strip_prefix('*'))?;
+                Some((digest, name))
+            })
             .find(|(_, name)| *name == asset)
             .map(|(digest, _)| digest.to_owned())
             .ok_or_else(|| Error::NoChecksum {
@@ -142,11 +146,4 @@ impl Api {
         self.base
             .join(path.into_iter().chain(segments.iter().copied()))
     }
-}
-
-/// The digest and file name of one `sha256sum` output line.
-fn checksum_line(line: &str) -> Option<(&str, &str)> {
-    let (digest, rest) = line.split_once(' ')?;
-    let name = rest.strip_prefix(' ').or_else(|| rest.strip_prefix('*'))?;
-    Some((digest, name))
 }

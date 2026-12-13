@@ -1,7 +1,6 @@
 //! A blocking client for nightly.link, which locates the latest artifacts of CI workflows.
 
 use reqwest::Url;
-use reqwest::blocking::Client;
 use reqwest::header::LOCATION;
 use reqwest::redirect::Policy;
 
@@ -37,7 +36,10 @@ pub fn artifact_url(
     branch: &str,
     artifact: &str,
 ) -> Result<Url, Error> {
-    let client = client()?;
+    let client = bertbox_http::client_builder()?
+        .redirect(Policy::none())
+        .build()
+        .map_err(bertbox_http::Error::Client)?;
     let endpoint = Url::parse(ENDPOINT).expect("the endpoint is a valid url");
     let url = bertbox_http::BaseUrl::new(endpoint, &[])?.join([
         owner,
@@ -69,12 +71,4 @@ pub fn artifact_url(
             })
         }
     }
-}
-
-/// A client that reports redirects rather than follows them, since the redirect is the answer.
-fn client() -> Result<Client, Error> {
-    Ok(bertbox_http::client_builder()?
-        .redirect(Policy::none())
-        .build()
-        .map_err(bertbox_http::Error::Client)?)
 }

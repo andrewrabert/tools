@@ -206,12 +206,8 @@ pub fn parse_archive(system: System, archive: &[u8]) -> Result<Vec<Game>, Error>
         });
     }
     let member = archive.by_index(0).map_err(zip_error)?;
-    parse_datfile(system, BufReader::new(member))
-}
-
-fn parse_datfile(system: System, source: impl io::BufRead) -> Result<Vec<Game>, Error> {
     let xml_error = |source| Error::Xml { system, source };
-    let mut reader = quick_xml::Reader::from_reader(source);
+    let mut reader = quick_xml::Reader::from_reader(BufReader::new(member));
     let mut buffer = Vec::new();
     let mut games = Vec::new();
     let mut game: Option<Game> = None;
@@ -281,7 +277,17 @@ mod tests {
     <rom name="Tom &amp; Jerry (USA).bin" size="1" crc="0" md5="0" sha1="cc"/>
   </game>
 </datafile>"#;
-        let games = parse_datfile(System::Psx, &xml[..]).unwrap();
+        let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        archive
+            .start_file(
+                "psx.dat",
+                zip::write::SimpleFileOptions::default()
+                    .compression_method(zip::CompressionMethod::Stored),
+            )
+            .unwrap();
+        std::io::Write::write_all(&mut archive, xml).unwrap();
+        let archive = archive.finish().unwrap().into_inner();
+        let games = parse_archive(System::Psx, &archive).unwrap();
         let summary: Vec<(&str, Vec<(&str, &str)>)> = games
             .iter()
             .map(|game| {
