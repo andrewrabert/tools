@@ -1,0 +1,20 @@
+[package]
+name = "bertbox-core"
+version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64 = { workspace = true }
+chardetng = "1"
+encoding_rs = "0.8"
+jiff = "1"
+nix = { version = "0.32", features = ["user"] }
+regex = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tempfile = "3"
+winnow = "1"
+zip = { workspace = true, features = ["deflate-flate2-zlib-rs"] }

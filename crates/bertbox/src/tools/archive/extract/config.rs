@@ -1,10 +1,8 @@
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 
-pub enum Names {
-    Raw,
-    Base64,
-}
+pub use bertbox_core::archive::Overwrite;
+pub use bertbox_core::archive::listing::Names;
 
 pub enum Layout {
     Lines,
@@ -22,12 +20,6 @@ pub enum Target {
         parent: Option<PathBuf>,
         placement: Placement,
     },
-}
-
-#[derive(Clone, Copy)]
-pub enum Overwrite {
-    Keep,
-    Replace,
 }
 
 pub enum ArchiveFate {

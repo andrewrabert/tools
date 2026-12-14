@@ -13,6 +13,7 @@ pedantic = { level = "deny", priority = -1 }
 
 [workspace.dependencies]
 base64 = "0.23"
+bertbox-core = { path = "crates/core" }
 bertbox-forgejo = { path = "crates/forgejo" }
 bertbox-github = { path = "crates/github" }
 bertbox-http = { path = "crates/http" }

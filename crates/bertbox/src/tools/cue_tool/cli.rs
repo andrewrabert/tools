@@ -1,10 +1,72 @@
 //! clap argument definitions.
 use std::path::PathBuf;
 
-use clap::{ArgGroup, Args as ClapArgs, Subcommand};
+use clap::{ArgGroup, Args as ClapArgs, Subcommand, ValueEnum};
 
-use crate::cue::bin::LeadIn;
-use crate::cue::split::{Gaps, LeadIn as AudioLeadIn};
+use crate::cue::{bin, split};
+
+#[derive(Clone, Copy, ValueEnum)]
+pub enum LeadIn {
+    /// Refuse to split
+    Error,
+    /// Keep them at the start of the first track's file
+    FirstTrack,
+    /// Leave them out
+    Discard,
+}
+
+impl From<LeadIn> for bin::LeadIn {
+    fn from(lead_in: LeadIn) -> Self {
+        match lead_in {
+            LeadIn::Error => Self::Error,
+            LeadIn::FirstTrack => Self::FirstTrack,
+            LeadIn::Discard => Self::Discard,
+        }
+    }
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub enum AudioLeadIn {
+    /// Refuse to split
+    Error,
+    /// Put it at the start of the first track
+    FirstTrack,
+    /// Write it as split00.flac
+    Separate,
+    /// Leave it out
+    Discard,
+}
+
+impl From<AudioLeadIn> for split::LeadIn {
+    fn from(lead_in: AudioLeadIn) -> Self {
+        match lead_in {
+            AudioLeadIn::Error => Self::Error,
+            AudioLeadIn::FirstTrack => Self::FirstTrack,
+            AudioLeadIn::Separate => Self::Separate,
+            AudioLeadIn::Discard => Self::Discard,
+        }
+    }
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub enum Gaps {
+    /// Put it at the end of the track before
+    Append,
+    /// Put it at the start of its own track
+    Prepend,
+    /// Leave it out
+    Discard,
+}
+
+impl From<Gaps> for split::Gaps {
+    fn from(gaps: Gaps) -> Self {
+        match gaps {
+            Gaps::Append => Self::Append,
+            Gaps::Prepend => Self::Prepend,
+            Gaps::Discard => Self::Discard,
+        }
+    }
+}
 
 #[derive(ClapArgs)]
 #[command(

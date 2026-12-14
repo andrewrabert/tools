@@ -1,7 +1,7 @@
 mod atomic_write;
-mod chardet;
+use bertbox_core::chardet;
 mod clipboard;
-mod cue;
+use bertbox_core::cue;
 mod dirs;
 mod dispatch;
 mod env_file;
@@ -13,7 +13,7 @@ mod mime;
 mod mkvmerge;
 mod paths;
 mod picker;
-mod pool;
+use bertbox_core::pool;
 mod source;
 mod sqlite;
 mod tmux;

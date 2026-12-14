@@ -103,7 +103,7 @@ fn run(args: &MkvConvert) -> Result<bool> {
                 eprintln!("error: {}: {error:?}", job.dest.display());
                 ok = false;
             }
-            Ok(())
+            Ok::<(), anyhow::Error>(())
         },
     )?;
     Ok(ok)

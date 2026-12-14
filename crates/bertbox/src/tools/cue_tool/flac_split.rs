@@ -37,8 +37,8 @@ fn tracks(args: &FlacSplit) -> Result<Vec<PathBuf>> {
     }
     .with_context(|| format!("parsing {}", cuefile.display()))?;
     let options = Options {
-        lead_in: args.lead_in,
-        gaps: args.gaps,
+        lead_in: args.lead_in.into(),
+        gaps: args.gaps.into(),
     };
     let written = split::tracks(&args.flac, &sheet, outdir, options)?;
     fs::remove_file(&args.flac).with_context(|| format!("removing {}", args.flac.display()))?;

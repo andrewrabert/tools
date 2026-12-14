@@ -71,7 +71,7 @@ fn run(args: FfmpegRemoveDuplicateFrames) -> Result<bool> {
                 eprintln!("Error: {}: {error:?}", path.display());
                 ok = false;
             }
-            Ok(())
+            Ok::<(), anyhow::Error>(())
         },
     )?;
     Ok(ok)

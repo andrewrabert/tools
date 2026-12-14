@@ -134,7 +134,7 @@ fn ast_grep(rule: &Value, path: &Path, apply: bool) -> Result<()> {
                     failed += 1;
                 }
             }
-            Ok(())
+            Ok::<(), anyhow::Error>(())
         },
     )?;
     rewritten.sort_by(|a, b| a.0.cmp(&b.0));

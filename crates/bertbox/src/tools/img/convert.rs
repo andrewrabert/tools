@@ -133,7 +133,7 @@ pub fn run(args: &Convert) -> Result<ExitCode> {
                 Err(error) => {
                     failed = true;
                     eprintln!("Error: {error:#}");
-                    return Ok(());
+                    return Ok::<(), anyhow::Error>(());
                 }
             };
             println!("{} -> {}", source.display(), dest.display());

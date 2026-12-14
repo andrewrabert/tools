@@ -141,12 +141,12 @@ fn seven_zip(source: &Path, dest: &Path, speed: Speed, password: Option<&Passwor
             .with_context(|| format!("{} has no parent", source.display()))?;
         command.arg(source).current_dir(parent);
     }
-    process::run(command.stdout(Stdio::null()))
+    Ok(process::run(command.stdout(Stdio::null()))?)
 }
 
 fn gzip(source: &Path, dest: &Path, speed: Speed) -> Result<()> {
     let output = File::create(dest).with_context(|| format!("opening {}", dest.display()))?;
-    process::run(
+    Ok(process::run(
         Command::new("gzip")
             .arg("-c")
             .arg(match speed {
@@ -155,7 +155,7 @@ fn gzip(source: &Path, dest: &Path, speed: Speed) -> Result<()> {
             })
             .arg(source)
             .stdout(output),
-    )
+    )?)
 }
 
 fn xz(source: &Path, dest: &Path, speed: Speed) -> Result<()> {
@@ -166,7 +166,7 @@ fn xz(source: &Path, dest: &Path, speed: Speed) -> Result<()> {
         Speed::Fast => command.arg("-0"),
         Speed::Best => command.args(["-9", "--extreme"]),
     };
-    process::run(command.arg(source).stdout(output))
+    Ok(process::run(command.arg(source).stdout(output))?)
 }
 
 const fn zstd_level(speed: Speed) -> &'static str {
@@ -177,13 +177,13 @@ const fn zstd_level(speed: Speed) -> &'static str {
 }
 
 fn zstd(source: &Path, dest: &Path, speed: Speed) -> Result<()> {
-    process::run(
+    Ok(process::run(
         Command::new("zstd")
             .args(["--quiet", "-f", "-T0", "--ultra", zstd_level(speed), "-o"])
             .arg(dest)
             .arg("--")
             .arg(source),
-    )
+    )?)
 }
 
 fn iso(source: &Path, dest: &Path) -> Result<()> {
@@ -195,13 +195,13 @@ fn iso(source: &Path, dest: &Path) -> Result<()> {
         .chars()
         .take(ISO_VOLUME_ID_LENGTH)
         .collect();
-    process::run(
+    Ok(process::run(
         Command::new("mkisofs")
             .args(["-J", "-volid", volume_id.as_str(), "-o"])
             .arg(dest)
             .arg("--")
             .arg(source),
-    )
+    )?)
 }
 
 const fn scratch_level(speed: Speed) -> &'static str {
@@ -232,7 +232,7 @@ fn nsz(source: &Path, dest: &Path, speed: Speed) -> Result<()> {
 fn rvz(source: &Path, dest: &Path, speed: Speed) -> Result<()> {
     // Concurrent dolphin-tool processes cannot share a user directory.
     let scratch = scratch_dir(dest)?;
-    process::run(
+    Ok(process::run(
         Command::new("dolphin-tool")
             .arg("convert")
             .arg(process::prefixed("--user=", scratch.path().as_os_str()))
@@ -240,7 +240,7 @@ fn rvz(source: &Path, dest: &Path, speed: Speed) -> Result<()> {
             .args(["--format=rvz", "--block_size=131072", "--compression=zstd"])
             .arg(process::prefixed("--input=", source.as_os_str()))
             .arg(process::prefixed("--output=", dest.as_os_str())),
-    )
+    )?)
 }
 
 fn scratch_dir(dest: &Path) -> Result<tempfile::TempDir> {
@@ -250,7 +250,7 @@ fn scratch_dir(dest: &Path) -> Result<tempfile::TempDir> {
     let name = dest
         .file_name()
         .with_context(|| format!("{} has no file name", dest.display()))?;
-    temp::dir(parent, name, TEMP_PREFIX)
+    Ok(temp::dir(parent, name, TEMP_PREFIX)?)
 }
 
 fn tar_listing(members: &Members, archive: &Path, holes: TarHoles) -> Command {
@@ -273,10 +273,10 @@ fn tar(source: &Path, dest: &Path, filter: TarFilter) -> Result<()> {
     if let TarFilter::Program(program) = filter {
         command.args(["-I", program]);
     }
-    process::feed(
+    Ok(process::feed(
         command.args(["--verbatim-files-from", "--null", "-T", "-"]),
         &members.joined(b'\0'),
-    )
+    )?)
 }
 
 fn tar_zstd(source: &Path, dest: &Path, speed: Speed, holes: TarHoles) -> Result<()> {

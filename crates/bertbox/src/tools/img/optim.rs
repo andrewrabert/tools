@@ -180,7 +180,7 @@ fn optimize_all(
                     }
                 }
             }
-            Ok(())
+            Ok::<(), anyhow::Error>(())
         },
     )?;
     signal_hook::low_level::unregister(signal);
@@ -353,7 +353,7 @@ fn hash_unknown(
         |file| optimize::sha256_of(&file.candidate.path),
         |file, sha256| {
             hashed.push((file, sha256));
-            Ok(())
+            Ok::<(), anyhow::Error>(())
         },
     )?;
     hashed.sort_by(|(a, _), (b, _)| a.candidate.path.cmp(&b.candidate.path));

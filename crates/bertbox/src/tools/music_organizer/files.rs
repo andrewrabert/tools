@@ -3,7 +3,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use crate::cue::split::{self, Gaps, LeadIn, LeadInError, Options};
+use crate::cue::split::{self, Gaps, LeadIn, Options};
 use crate::cue::{self, CueSheet, CueSheetError};
 use crate::tools::music_organizer::log::Log;
 use crate::tools::music_organizer::name::safe_rename;
@@ -224,7 +224,9 @@ fn split_flac(
         gaps: Gaps::Append,
     };
     match split::tracks(flac, sheet, parent, options) {
-        Err(error) if error.downcast_ref::<LeadInError>().is_some() => {
+        Err(split::Error::Splitting { source, .. })
+            if matches!(*source, split::Error::LeadIn { .. }) =>
+        {
             log.error(format!("Audio before the first track: {}", flac.display()));
             return Ok(());
         }

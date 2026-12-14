@@ -1,9 +1,9 @@
-mod backend;
 mod cli;
 mod config;
 mod dest;
-mod detect;
-mod listing;
+use bertbox_core::archive::detect;
+use bertbox_core::archive::listing;
+use bertbox_core::archive::reader;
 
 use std::collections::HashSet;
 use std::fs;
@@ -18,8 +18,6 @@ use anyhow::{Context, Result};
 
 use crate::pool;
 use crate::tools::Tool;
-pub use crate::tools::archive::extract::backend::seven_zip::program as seven_zip_program;
-use crate::tools::archive::extract::backend::{Backend, Destination, Request, TEMP_PREFIX};
 pub use crate::tools::archive::extract::cli::Extract;
 pub use crate::tools::archive::extract::config::Names;
 use crate::tools::archive::extract::config::{
@@ -28,11 +26,13 @@ use crate::tools::archive::extract::config::{
 };
 pub use crate::tools::archive::extract::detect::is_seven_zip;
 pub use crate::tools::archive::extract::listing::Contents;
+pub use crate::tools::archive::extract::reader::seven_zip::program as seven_zip_program;
+use crate::tools::archive::extract::reader::{Destination, Reader, Request, TEMP_PREFIX};
 use crate::tools::archive::password::Password;
 use crate::tools::archive::temp;
 
 struct Job {
-    backend: Backend,
+    reader: &'static dyn Reader,
     archive: PathBuf,
     volumes: Vec<PathBuf>,
 }
@@ -52,9 +52,9 @@ impl Tool for Extract {
 pub fn list(archive: &Path) -> Result<Contents> {
     let archive =
         path::absolute(archive).with_context(|| format!("resolving {}", archive.display()))?;
-    let backend = detect::backend(&archive)?;
-    backend.check()?;
-    backend.contents(&archive)
+    let reader = detect::reader(&archive)?;
+    reader.check()?;
+    Ok(reader.contents(&archive)?)
 }
 
 pub fn extract_to(archive: &Path, directory: &Path) -> Result<()> {
@@ -62,11 +62,11 @@ pub fn extract_to(archive: &Path, directory: &Path) -> Result<()> {
         path::absolute(archive).with_context(|| format!("resolving {}", archive.display()))?;
     let directory =
         path::absolute(directory).with_context(|| format!("resolving {}", directory.display()))?;
-    let backend = detect::backend(&archive)?;
-    backend.check()?;
-    let volumes = backend.volumes(&archive, None)?;
+    let reader = detect::reader(&archive)?;
+    reader.check()?;
+    let volumes = reader.volumes(&archive, None)?;
     let job = Job {
-        backend,
+        reader,
         archive,
         volumes,
     };
@@ -87,11 +87,11 @@ pub fn extract_to(archive: &Path, directory: &Path) -> Result<()> {
 pub fn extract_member(archive: &Path, member: &str, output: OwnedFd) -> Result<()> {
     let archive =
         path::absolute(archive).with_context(|| format!("resolving {}", archive.display()))?;
-    let backend = detect::backend(&archive)?;
-    backend.check()?;
-    let volumes = backend.volumes(&archive, None)?;
+    let reader = detect::reader(&archive)?;
+    reader.check()?;
+    let volumes = reader.volumes(&archive, None)?;
     let job = Job {
-        backend,
+        reader,
         archive,
         volumes,
     };
@@ -131,14 +131,14 @@ fn run(args: Extract) -> Result<ExitCode> {
         if claimed_volumes.contains(archive) {
             continue;
         }
-        let backend = detect::backend(archive)?;
+        let reader = detect::reader(archive)?;
         if matches!(config.diagnostics, Diagnostics::Debug) {
-            eprintln!("Using {backend:?} for {}", archive.display());
+            eprintln!("Using {reader:?} for {}", archive.display());
         }
-        backend.check()?;
+        reader.check()?;
 
         if let Action::List { names, layout } = &config.action {
-            let contents = backend.contents(archive)?;
+            let contents = reader.contents(archive)?;
             let mut stdout = io::stdout().lock();
             match layout {
                 Layout::Json => writeln!(stdout, "{}", contents.json(names)?)?,
@@ -148,7 +148,7 @@ fn run(args: Extract) -> Result<ExitCode> {
             continue;
         }
 
-        let volumes = match backend.volumes(archive, password.as_ref()) {
+        let volumes = match reader.volumes(archive, password.as_ref()) {
             Ok(volumes) => volumes,
             Err(error) => {
                 eprintln!("Error: {error:?}");
@@ -172,7 +172,7 @@ fn run(args: Extract) -> Result<ExitCode> {
         }
         claimed_volumes.extend(volumes.iter().cloned());
         jobs.push(Job {
-            backend,
+            reader,
             archive: archive.clone(),
             volumes,
         });
@@ -188,7 +188,7 @@ fn run(args: Extract) -> Result<ExitCode> {
                     eprintln!("Error: {error:?}");
                     failed.push(job.archive);
                 }
-                Ok(())
+                Ok::<(), anyhow::Error>(())
             },
         )?;
     }
@@ -216,13 +216,13 @@ impl Work<'_> {
             .volumes
             .first()
             .with_context(|| format!("{} has no volumes", self.job.archive.display()))?;
-        self.job.backend.extract(&Request {
+        Ok(self.job.reader.extract(&Request {
             archive,
             destination,
             members: &self.extraction.members,
             password: self.password,
             overwrite: self.extraction.overwrite,
-        })
+        })?)
     }
 
     fn extract_staged(&self, dest: &Path, on_error: &OnError) -> Result<()> {

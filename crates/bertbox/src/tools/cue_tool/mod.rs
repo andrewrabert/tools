@@ -32,7 +32,9 @@ impl Tool for CueTool {
             Command::Json(args) => json::run(&args),
             Command::Files(args) => files::run(&args),
             Command::FileMerge(args) => bin_files::run(&args, Operation::Merge),
-            Command::FileSplit(args) => bin_files::run(&args.files, Operation::Split(args.lead_in)),
+            Command::FileSplit(args) => {
+                bin_files::run(&args.files, Operation::Split(args.lead_in.into()))
+            }
             Command::TrackExtract(args) => track_extract::run(&args),
             Command::FlacSplit(args) => flac_split::run(&args),
         }

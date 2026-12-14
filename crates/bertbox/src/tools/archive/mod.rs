@@ -1,9 +1,9 @@
 pub mod create;
 mod extract;
-mod password;
-mod process;
-pub mod temp;
-mod tree;
+use bertbox_core::archive::password;
+use bertbox_core::archive::process;
+pub use bertbox_core::archive::temp;
+use bertbox_core::archive::tree;
 
 pub use crate::tools::archive::create::Archive;
 pub use crate::tools::archive::extract::{

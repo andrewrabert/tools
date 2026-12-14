@@ -77,7 +77,7 @@ pub fn recompress_bytes(input: &[u8], workers: NonZeroUsize) -> Result<Vec<u8>> 
             compressed[index] = Some(
                 result.with_context(|| format!("entry {}", String::from_utf8_lossy(entry.name)))?,
             );
-            Ok(())
+            Ok::<(), anyhow::Error>(())
         },
     )?;
     let compressed: Vec<Compressed> = compressed.into_iter().flatten().collect();

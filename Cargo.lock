@@ -423,6 +423,7 @@ dependencies = [
  "ast-grep-language",
  "base64 0.23.1",
  "bat",
+ "bertbox-core",
  "bertbox-forgejo",
  "bertbox-github",
  "bertbox-http",
@@ -509,6 +510,23 @@ dependencies = [
  "zbus",
  "zip",
  "zopfli",
+]
+
+[[package]]
+name = "bertbox-core"
+version = "0.1.0-dev"
+dependencies = [
+ "base64 0.23.1",
+ "chardetng",
+ "encoding_rs",
+ "jiff 1.1.1",
+ "nix",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "winnow",
+ "zip",
 ]
 
 [[package]]

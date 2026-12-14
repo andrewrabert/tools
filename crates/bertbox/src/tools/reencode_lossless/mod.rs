@@ -62,7 +62,7 @@ fn run(args: &ReencodeLossless) -> Result<ExitCode> {
                 Ok(Reencoded { before, after }) => report.print(before, after, &path),
                 Err(error) => errors.push(format!("{}: {error:?}", path.display())),
             }
-            Ok(())
+            Ok::<(), anyhow::Error>(())
         },
     )?;
     report.print_total();

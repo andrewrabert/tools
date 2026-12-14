@@ -58,7 +58,7 @@ fn run(args: Archive) -> Result<ExitCode> {
                     code = ExitCode::FAILURE;
                 }
             }
-            Ok(())
+            Ok::<(), anyhow::Error>(())
         },
     )?;
     report.print_total();

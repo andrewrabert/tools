@@ -35,7 +35,7 @@ fn tracks(args: &TrackExtract) -> Result<Vec<PathBuf>> {
     if let Some(outdir) = &args.outdir {
         fs::create_dir_all(outdir).with_context(|| format!("creating {}", outdir.display()))?;
     }
-    extract::tracks(
+    Ok(extract::tracks(
         &bin,
         &args.cuefile,
         &basename,
@@ -45,7 +45,7 @@ fn tracks(args: &TrackExtract) -> Result<Vec<PathBuf>> {
             swap_audio: args.audio.swap_audio,
             force: args.force,
         },
-    )
+    )?)
 }
 
 fn basename(args: &TrackExtract) -> Result<OsString> {

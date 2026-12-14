@@ -47,7 +47,7 @@ pub fn run(args: &Fixcolorspace) -> Result<ExitCode> {
             }
             done += 1;
             println!("{done} / {total}");
-            Ok(())
+            Ok::<(), anyhow::Error>(())
         },
     )?;
     if let Some(error) = failure {
@@ -68,7 +68,7 @@ pub fn run(args: &Fixcolorspace) -> Result<ExitCode> {
             }
             done += 1;
             println!("{done} / {total}");
-            Ok(())
+            Ok::<(), anyhow::Error>(())
         },
     )?;
     failure.map_or_else(|| Ok(ExitCode::SUCCESS), Err)
