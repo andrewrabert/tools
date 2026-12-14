@@ -29,6 +29,9 @@ use crate::which;
 #[derive(ClapArgs)]
 #[command(about = "Run a program inside a sandbox with filesystem isolation")]
 pub struct Bwrapped {
+    /// Describe the project file and its format
+    #[arg(long, exclusive = true)]
+    docs: bool,
     #[command(flatten)]
     sandbox: SandboxArgs,
     /// Disable noted integration and remove NOTED_ variables
@@ -38,8 +41,8 @@ pub struct Bwrapped {
     #[arg(short, long, value_name = "PATH")]
     write_config: Option<PathBuf>,
     /// Program to run inside the sandbox
-    #[arg(value_name = "PROGRAM")]
-    program: String,
+    #[arg(value_name = "PROGRAM", required_unless_present = "docs")]
+    program: Option<String>,
     /// Arguments passed to PROGRAM
     #[arg(
         value_name = "ARGS",
@@ -51,7 +54,12 @@ pub struct Bwrapped {
 
 impl Tool for Bwrapped {
     fn run(self) -> ExitCode {
-        let result = if cfg!(target_os = "macos") {
+        let result = if self.docs {
+            settings::docs().map(|docs| {
+                print!("{docs}");
+                ExitCode::SUCCESS
+            })
+        } else if cfg!(target_os = "macos") {
             run::<Seatbelt>(self)
         } else {
             run::<Bubblewrap>(self)
@@ -64,6 +72,7 @@ impl Tool for Bwrapped {
 }
 
 fn run<S: Sandbox>(args: Bwrapped) -> Result<ExitCode> {
+    let program_name = args.program.context("PROGRAM is required")?;
     let host = Host::current()?;
     let config = settings::find_config(&host.work_dir);
     which::first(S::BIN).with_context(|| format!("{} not found", S::BIN))?;
@@ -71,7 +80,7 @@ fn run<S: Sandbox>(args: Bwrapped) -> Result<ExitCode> {
     if let Some(path) = &args.write_config {
         settings.write(path)?;
     }
-    let program = resolve_program(&args.program)?;
+    let program = resolve_program(&program_name)?;
     let server = if args.no_noted {
         None
     } else {
@@ -83,7 +92,7 @@ fn run<S: Sandbox>(args: Bwrapped) -> Result<ExitCode> {
         None => Noted::Disabled,
         Some(server) => Noted::Enabled {
             endpoint: server.endpoint(),
-            source: settings.noted_source.as_deref().unwrap_or(&args.program),
+            source: settings.noted_source.as_deref().unwrap_or(&program_name),
         },
     };
     let mut sandbox = S::new(&host)?;

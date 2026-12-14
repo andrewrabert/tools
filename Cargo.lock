@@ -487,6 +487,7 @@ dependencies = [
  "rust_decimal",
  "rustix",
  "ruzstd",
+ "schemars 1.2.3",
  "serde",
  "serde-saphyr",
  "serde_json",

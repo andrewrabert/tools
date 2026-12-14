@@ -46,6 +46,10 @@ fn run(args: PiConfig) -> Result<ExitCode> {
         Command::Export { dir, force } => {
             export::run(&dir, force, &agent_dir()?).map(|()| ExitCode::SUCCESS)
         }
+        Command::Docs => {
+            print!("{}", spec::docs()?);
+            Ok(ExitCode::SUCCESS)
+        }
         Command::Validate { dir, host } => {
             Config::load(spec_dir(&dir)?, &host.resolve()?).map(|_| ExitCode::SUCCESS)
         }

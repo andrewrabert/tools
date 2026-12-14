@@ -34,6 +34,8 @@ pub enum Command {
         #[arg(short = 'n', long, help = "show what would change without writing")]
         dry_run: bool,
     },
+    #[command(about = "describe the spec directory and the format of its files")]
+    Docs,
     #[command(about = "print a commented mcp, marketplace, or plugin spec template")]
     New {
         #[arg(value_enum)]

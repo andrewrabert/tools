@@ -5,12 +5,14 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
+use schemars::JsonSchema;
+use schemars::generate::SchemaSettings;
 use serde::{Deserialize, Serialize};
 
-use crate::atomic_write;
+use crate::{atomic_write, yaml};
 
 /// A version of a repository package that check and update skip, and why.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Ignore {
     pub package: String,
@@ -18,7 +20,9 @@ pub struct Ignore {
     pub reason: String,
 }
 
-#[derive(Debug, Default, Serialize, Deserialize)]
+/// The `--config` file, in TOML: the repository's packages. add, remove and ignore rewrite it,
+/// and a missing one is empty.
+#[derive(Debug, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Document {
     /// Packages wanted explicitly; their dependencies are kept too.
@@ -30,6 +34,24 @@ struct Document {
     /// Sorted by package, then version.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     ignore: Vec<Ignore>,
+}
+
+pub fn docs() -> Result<String> {
+    let schema = SchemaSettings::default()
+        .with(|settings| {
+            settings.inline_subschemas = true;
+            settings.meta_schema = None;
+        })
+        .into_generator()
+        .into_root_schema_for::<Document>();
+    let description = schema
+        .get("description")
+        .and_then(|description| description.as_str())
+        .unwrap_or_default();
+    Ok(format!(
+        "{description}\n\nThe JSON Schema of the --config file:\n\n{}",
+        yaml::dump(&schema)?
+    ))
 }
 
 pub struct State {

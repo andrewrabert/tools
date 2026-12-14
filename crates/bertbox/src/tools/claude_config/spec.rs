@@ -4,6 +4,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
+use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Map, Value};
@@ -44,11 +45,15 @@ fn from_value<T: DeserializeOwned>(value: Value) -> Result<T> {
     Ok(serde_json::from_value(value)?)
 }
 
-#[derive(Deserialize, Serialize, Default, Debug, PartialEq, Eq)]
+/// `claude-config.yaml`: the settings and `.claude.json` keys Claude Code runs with.
+#[derive(Deserialize, Serialize, JsonSchema, Default, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Spec {
+    /// Keys set in `.claude.json`; keys not named here are left as they are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub config: Option<ConfigSpec>,
+    /// The whole of `settings.json`: apply removes every key not named here, except the keys
+    /// Claude Code manages itself.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub settings: Option<Map<String, Value>>,
 }
@@ -79,7 +84,7 @@ impl Spec {
     }
 }
 
-#[derive(Deserialize, Serialize, Default, Debug, PartialEq, Eq)]
+#[derive(Deserialize, Serialize, JsonSchema, Default, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct ConfigSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -96,6 +101,7 @@ pub struct ConfigSpec {
     pub theme: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verbose: Option<bool>,
+    /// Not written to `.claude.json`: apply trusts every project whatever this says.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub has_trust_dialog_accepted: Option<bool>,
 }
@@ -128,7 +134,7 @@ impl ConfigSpec {
     }
 }
 
-#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Deserialize, Serialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum MarketplaceType {
     Github,
@@ -156,18 +162,25 @@ fn serialize_plugins<S: Serializer>(
     serializer.collect_seq(names)
 }
 
-#[derive(Deserialize, Serialize, Debug, PartialEq, Eq)]
+/// A `marketplaces/<name>.yaml` file: a plugin marketplace, named by its file, and the plugins
+/// installed from it. The name `claude-config` is reserved.
+#[derive(Deserialize, Serialize, JsonSchema, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct MarketplaceEntry {
     #[serde(skip)]
     pub name: Option<String>,
     #[serde(rename = "type")]
     pub kind: MarketplaceType,
+    /// Where the marketplace is: `owner/repo` for github, a URL, or a path.
     pub source: String,
+    /// Plugins installed and enabled.
     #[serde(default, serialize_with = "serialize_plugins")]
     pub enabled: BTreeSet<String>,
+    /// Plugins installed and disabled; none may also be enabled.
     #[serde(default, serialize_with = "serialize_plugins")]
     pub disabled: BTreeSet<String>,
+    /// Plugins the marketplace offers that are not installed; export lists them and apply
+    /// ignores them.
     #[serde(default, serialize_with = "serialize_plugins")]
     pub available: BTreeSet<String>,
 }
@@ -226,21 +239,23 @@ impl MarketplaceEntry {
     }
 }
 
-#[derive(Deserialize, Serialize, Clone, Copy, Default, Debug, PartialEq, Eq)]
+#[derive(Deserialize, Serialize, JsonSchema, Clone, Copy, Default, Debug, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum StdioTransport {
     #[default]
     Stdio,
 }
 
-#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Deserialize, Serialize, JsonSchema, Clone, Copy, Default, Debug, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum RemoteTransport {
+    #[default]
     Http,
     Sse,
 }
 
-#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
+/// A server Claude Code runs as a command and talks to over stdio.
+#[derive(Deserialize, Serialize, JsonSchema, Clone, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct McpStdioServer {
     #[serde(default, rename = "type")]
@@ -250,27 +265,32 @@ pub struct McpStdioServer {
     pub args: Vec<String>,
     #[serde(default)]
     pub env: BTreeMap<String, String>,
+    /// False keeps the server out of `.claude.json`.
     #[serde(default = "enabled", skip_serializing_if = "Clone::clone")]
     pub enabled: bool,
 }
 
-#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
+/// A server Claude Code reaches at a URL.
+#[derive(Deserialize, Serialize, JsonSchema, Clone, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct McpRemoteServer {
-    #[serde(rename = "type")]
+    #[serde(default, rename = "type")]
     pub transport: RemoteTransport,
     pub url: String,
     #[serde(default)]
     pub headers: BTreeMap<String, String>,
+    /// A command whose output is the headers to send.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub headers_helper: Option<String>,
+    /// False keeps the server out of `.claude.json`.
     #[serde(default = "enabled", skip_serializing_if = "Clone::clone")]
     pub enabled: bool,
 }
 
-/// An `mcp/<name>.yaml` file, or a `.claude.json` `mcpServers` entry. `enabled` exists only in the
-/// spec, and is written only when false.
-#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+/// An `mcp/<name>.yaml` file, or a `.claude.json` `mcpServers` entry: an MCP server, named by its
+/// file. Without a `type`, a server with a `url` is http and any other is stdio. `enabled` exists
+/// only in the spec, and is written only when false.
+#[derive(Serialize, JsonSchema, Clone, Debug, PartialEq, Eq)]
 #[serde(untagged)]
 pub enum McpServer {
     Stdio(McpStdioServer),
@@ -286,10 +306,7 @@ impl McpServer {
         let transport = match server.get("type") {
             Some(Value::String(transport)) => transport.clone(),
             Some(other) => bail!("invalid type: {other}"),
-            None if server.contains_key("url") => {
-                server.insert("type".to_owned(), Value::String("http".to_owned()));
-                "http".to_owned()
-            }
+            None if server.contains_key("url") => "http".to_owned(),
             None => "stdio".to_owned(),
         };
         match transport.as_str() {
@@ -316,9 +333,12 @@ impl McpServer {
     }
 }
 
-#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
+/// A `plugins/<name>.yaml` file: a plugin, named by its file, installed through the generated
+/// `claude-config` marketplace. The name must match the plugin's own `plugin.json` name.
+#[derive(Deserialize, Serialize, JsonSchema, Clone, Debug, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum PluginSpec {
+    /// `source` is `owner/repo`.
     Github {
         source: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -328,6 +348,7 @@ pub enum PluginSpec {
         #[serde(default = "enabled", skip_serializing_if = "Clone::clone")]
         enabled: bool,
     },
+    /// `source` is a git URL.
     Git {
         source: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -337,6 +358,7 @@ pub enum PluginSpec {
         #[serde(default = "enabled", skip_serializing_if = "Clone::clone")]
         enabled: bool,
     },
+    /// `source` is a git URL and `path` the plugin's directory in it.
     GitSubdir {
         source: String,
         path: String,
@@ -347,6 +369,7 @@ pub enum PluginSpec {
         #[serde(default = "enabled", skip_serializing_if = "Clone::clone")]
         enabled: bool,
     },
+    /// `source` is an npm package name.
     Npm {
         source: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -29,6 +29,8 @@ pub enum Command {
         #[arg(short, long, help = "overwrite a spec that already exists")]
         force: bool,
     },
+    #[command(about = "describe the spec directory and the format of its files")]
+    Docs,
     #[command(about = "validate a spec directory without changing anything")]
     Validate {
         #[arg(value_name = "DIR")]

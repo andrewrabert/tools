@@ -7,12 +7,9 @@ use std::process::{ExitCode, ExitStatus};
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
 
-use crate::tools::pi_config::spec::{Config, HostName};
+use crate::tools::pi_config::spec::{AGENTS_FILENAME, Config, HostName, OPTIONAL_FILENAMES};
 use crate::tools::pi_config::{write, write_json};
 
-const AGENTS_FILENAME: &str = "AGENTS.md";
-/// Copied when the spec directory has them, removed from the agent directory when it does not.
-const OPTIONAL_FILENAMES: [&str; 2] = ["SYSTEM.md", "APPEND_SYSTEM.md"];
 const MODELS_FILENAME: &str = "models.json";
 const SETTINGS_FILENAME: &str = "settings.json";
 

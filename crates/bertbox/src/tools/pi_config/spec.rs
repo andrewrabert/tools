@@ -1,11 +1,13 @@
 //! The spec directory: `pi-config.yaml` and its `hosts/`, `providers/` and `packages/` files.
 use std::collections::BTreeMap;
-use std::fmt;
+use std::fmt::{self, Write as _};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Component, Path};
 
 use anyhow::{Context, Result, bail};
+use schemars::JsonSchema;
+use schemars::generate::SchemaSettings;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
@@ -16,9 +18,12 @@ pub const SPEC_FILENAME: &str = "pi-config.yaml";
 const HOSTS_DIRNAME: &str = "hosts";
 const PACKAGES_DIRNAME: &str = "packages";
 const PROVIDERS_DIRNAME: &str = "providers";
+pub const AGENTS_FILENAME: &str = "AGENTS.md";
+/// Copied when the spec directory has them, removed from the agent directory when it does not.
+pub const OPTIONAL_FILENAMES: [&str; 2] = ["SYSTEM.md", "APPEND_SYSTEM.md"];
 
-/// A file or folder name that is safe to place in a path or a glob as written.
-#[derive(Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+/// A name of letters, digits, `_` and `-`, starting with a letter or digit.
+#[derive(Deserialize, JsonSchema, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(try_from = "String")]
 struct Name(String);
 
@@ -67,14 +72,17 @@ impl fmt::Display for HostName {
 }
 
 /// `pi-config.yaml`, and each provider file layered over it.
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, JsonSchema, Debug)]
 #[serde(deny_unknown_fields)]
 struct Spec {
     /// Names of files in `packages/`. Only the main spec's are used.
     #[serde(default)]
     packages: Vec<Name>,
+    /// Pi's `settings.json`; a provider's settings merge over these key by key.
     #[serde(default)]
     settings: Map<String, Value>,
+    /// Pi's `models.json`; a provider's models merge over these key by key. Without any, Pi has
+    /// no `models.json`.
     #[serde(default)]
     models: Option<Map<String, Value>>,
 }
@@ -88,31 +96,41 @@ impl Spec {
     }
 }
 
-/// Which of a package's extensions load: all of them unless `enabled` names some.
-#[derive(Deserialize, Debug)]
+/// Which of a package's extensions load on a host: all of them unless `enabled` names some.
+#[derive(Deserialize, JsonSchema, Debug)]
 #[serde(deny_unknown_fields)]
 struct Selection {
+    /// Replaces the package's `enabled`.
     #[serde(default)]
     enabled: Option<Vec<Name>>,
+    /// Added to the package's `disabled`.
     #[serde(default)]
     disabled: Vec<Name>,
 }
 
-#[derive(Deserialize, Debug)]
+/// A `packages/<name>.yaml` file: a Pi package and which of its extensions load.
+#[derive(Deserialize, JsonSchema, Debug)]
 #[serde(deny_unknown_fields)]
 struct PackageSpec {
+    /// What `pi install` installs.
     source: String,
+    /// The extensions that load; all of them when omitted.
     #[serde(default)]
     enabled: Option<Vec<Name>>,
+    /// Extensions that do not load.
     #[serde(default)]
     disabled: Vec<Name>,
 }
 
-#[derive(Deserialize, Debug)]
+/// A `hosts/<host>.yaml` file: what one machine adds, for the host `--host` names or else this
+/// machine's hostname.
+#[derive(Deserialize, JsonSchema, Debug)]
 #[serde(deny_unknown_fields)]
 struct HostSpec {
-    /// Names of files in `providers/`. The first one supplies the default provider and model.
+    /// Names of files in `providers/`, without `.yaml`, merged over `pi-config.yaml` in order.
+    /// The first one supplies the default provider and model.
     providers: Vec<String>,
+    /// Extension selections, by the name of a package `pi-config.yaml` lists.
     #[serde(default)]
     packages: BTreeMap<Name, Selection>,
 }
@@ -305,6 +323,65 @@ fn package_source(entry: &Value) -> Result<&str> {
         entry => entry.get("source").and_then(Value::as_str),
     };
     source.with_context(|| format!("invalid package entry: {entry}"))
+}
+
+pub fn docs() -> Result<String> {
+    let generator = || {
+        SchemaSettings::default()
+            .with(|settings| {
+                settings.inline_subschemas = true;
+                settings.meta_schema = None;
+            })
+            .into_generator()
+    };
+    let yaml_files = [
+        (
+            SPEC_FILENAME.to_owned(),
+            generator().into_root_schema_for::<Spec>(),
+        ),
+        (
+            format!("{HOSTS_DIRNAME}/<host>.yaml"),
+            generator().into_root_schema_for::<HostSpec>(),
+        ),
+        (
+            format!("{PROVIDERS_DIRNAME}/<provider>.yaml"),
+            generator().into_root_schema_for::<Spec>(),
+        ),
+        (
+            format!("{PACKAGES_DIRNAME}/<name>.yaml"),
+            generator().into_root_schema_for::<PackageSpec>(),
+        ),
+    ];
+    let mut text = format!(
+        "A spec directory describes Pi's agent directory for each host: apply makes the agent \
+         directory match it, and export writes one from it. {SPEC_FILENAME} and \
+         {AGENTS_FILENAME} are required.\n\n"
+    );
+    for (path, schema) in &yaml_files {
+        let description = schema
+            .get("description")
+            .and_then(|description| description.as_str())
+            .unwrap_or_default();
+        writeln!(text, "{path}\n    {description}")?;
+    }
+    writeln!(
+        text,
+        "{AGENTS_FILENAME}\n    Pi's instructions; {HOSTS_DIRNAME}/<host>/{AGENTS_FILENAME}, when \
+         present, follows them after one blank line."
+    )?;
+    writeln!(
+        text,
+        "{}\n    Copied into the agent directory; apply removes the copy of a file the spec lacks.",
+        OPTIONAL_FILENAMES.join(", ")
+    )?;
+    for (path, schema) in &yaml_files {
+        write!(
+            text,
+            "\nThe JSON Schema of {path}:\n\n{}",
+            yaml::dump(schema)?
+        )?;
+    }
+    Ok(text)
 }
 
 /// What a spec directory resolves to for one host: the contents of `settings.json` and `models.json`.

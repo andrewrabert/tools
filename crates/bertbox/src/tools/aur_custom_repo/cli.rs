@@ -2,9 +2,20 @@ use std::path::PathBuf;
 
 use clap::{ArgGroup, Args, Subcommand};
 
+use crate::tools::aur_custom_repo::repo::Settings;
+
 #[derive(Args)]
 #[command(about = "Maintain a custom pacman repository of AUR packages built with aurutils")]
 pub struct AurCustomRepo {
+    /// Print debug output; check and update also report ignored versions
+    #[arg(short, long, global = true)]
+    pub verbose: bool,
+    #[command(subcommand)]
+    pub command: Command,
+}
+
+#[derive(Args)]
+pub struct RepoArgs {
     /// TOML file listing the repository's packages; add, remove and ignore rewrite it
     #[arg(long, value_name = "PATH")]
     pub config: PathBuf,
@@ -20,54 +31,91 @@ pub struct AurCustomRepo {
     /// `GnuPG` key that signs packages and the database, instead of the default key
     #[arg(long, value_name = "KEY")]
     pub sign_key: Option<String>,
-    /// Print debug output; check and update also report ignored versions
-    #[arg(short, long, global = true)]
-    pub verbose: bool,
-    #[command(subcommand)]
-    pub command: Command,
+}
+
+impl From<RepoArgs> for Settings {
+    fn from(args: RepoArgs) -> Self {
+        Self {
+            name: args.name,
+            directory: args.directory,
+            config: args.config,
+            remote: args.remote,
+            sign_key: args.sign_key,
+        }
+    }
 }
 
 #[derive(Subcommand)]
 pub enum Command {
+    /// Describe the config file and its format
+    Docs,
     /// Build AUR packages, or add package files, into the repository
-    Add(AddArgs),
+    Add {
+        #[command(flatten)]
+        repository: RepoArgs,
+        #[command(flatten)]
+        add: AddArgs,
+    },
     /// List packages in the repository
-    List(ListArgs),
+    List {
+        #[command(flatten)]
+        repository: RepoArgs,
+        #[command(flatten)]
+        list: ListArgs,
+    },
     /// Remove packages the config no longer needs and clean the aurutils cache
     Prune {
+        #[command(flatten)]
+        repository: RepoArgs,
         /// Show what would be removed without removing it
         #[arg(long)]
         dry_run: bool,
     },
     /// Print the dependencies of repository packages as JSON
     ShowDeps {
+        #[command(flatten)]
+        repository: RepoArgs,
         /// Packages to show; all when omitted
         #[arg(value_name = "PACKAGE")]
         packages: Vec<String>,
     },
     /// Check that every dependency of every repository package is satisfied
-    CheckDeps,
+    CheckDeps {
+        #[command(flatten)]
+        repository: RepoArgs,
+    },
     /// Remove packages from the repository and the config
     Remove {
+        #[command(flatten)]
+        repository: RepoArgs,
         #[arg(value_name = "PACKAGE", required = true)]
         packages: Vec<String>,
     },
     /// Sign unsigned package files and the database
     Sign {
+        #[command(flatten)]
+        repository: RepoArgs,
         /// Re-sign package files that already have a signature
         #[arg(long)]
         all: bool,
     },
     /// Publish the repository directory to --remote
-    Sync,
+    Sync {
+        #[command(flatten)]
+        repository: RepoArgs,
+    },
     /// List out-of-date packages without building them
     Check {
+        #[command(flatten)]
+        repository: RepoArgs,
         /// Packages or pkgbases to check; all but manual ones when omitted
         #[arg(value_name = "PACKAGE")]
         packages: Vec<String>,
     },
     /// Build out-of-date packages
     Update {
+        #[command(flatten)]
+        repository: RepoArgs,
         /// Packages or pkgbases to update; all but manual ones when omitted
         #[arg(value_name = "PACKAGE")]
         packages: Vec<String>,
@@ -82,6 +130,8 @@ pub enum Command {
     /// Rebuild packages even when they are up to date
     #[command(group(ArgGroup::new("targets").required(true).args(["packages", "depends_on", "all"])))]
     Rebuild {
+        #[command(flatten)]
+        repository: RepoArgs,
         /// Packages or pkgbases to rebuild
         #[arg(value_name = "PACKAGE")]
         packages: Vec<String>,
@@ -136,6 +186,8 @@ pub struct ListArgs {
 pub enum IgnoreCommand {
     /// Ignore a repository version of a package
     Add {
+        #[command(flatten)]
+        repository: RepoArgs,
         package: String,
         /// Repository version to ignore
         #[arg(id = "ignored_version", value_name = "VERSION")]
@@ -146,12 +198,18 @@ pub enum IgnoreCommand {
     },
     /// Stop ignoring a version, or every version when VERSION is omitted
     Remove {
+        #[command(flatten)]
+        repository: RepoArgs,
         package: String,
         #[arg(id = "ignored_version", value_name = "VERSION")]
         version: Option<String>,
     },
     /// List ignored versions
-    List { package: Option<String> },
+    List {
+        #[command(flatten)]
+        repository: RepoArgs,
+        package: Option<String>,
+    },
 }
 
 #[derive(Args, Clone, Copy)]

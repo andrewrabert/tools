@@ -7,10 +7,12 @@ use std::str::FromStr;
 
 use anyhow::{Context, Result};
 use clap::Args;
+use schemars::JsonSchema;
+use schemars::generate::SchemaSettings;
 use serde::{Deserialize, Serialize};
 
 use super::paths;
-use crate::atomic_write;
+use crate::{atomic_write, yaml};
 
 /// The project file, found at or above the working directory.
 pub const CONFIG_NAME: &str = ".bwrapped.conf";
@@ -110,19 +112,22 @@ impl FromStr for Bind {
 }
 
 /// A bind as a project file writes it: a `SOURCE[:DESTINATION[:ro|rw]]` string or a table.
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, JsonSchema)]
 #[serde(untagged)]
 enum BindEntry {
+    /// `SOURCE[:DESTINATION[:ro|rw]]`, where `\:` and `\\` escape a colon and a backslash.
     Spec(String),
     Table(BindTable),
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct BindTable {
+    /// The host path, relative to the project file's directory.
     source: PathBuf,
     #[serde(default)]
     read_only: bool,
+    /// Where the sandbox sees `source`; `source` itself when omitted or empty.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     target: Option<PathBuf>,
 }
@@ -202,24 +207,53 @@ impl SandboxArgs {
     }
 }
 
-/// The project file's contents, and the effective settings of one invocation.
-#[derive(Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+/// The project file `.bwrapped.conf`, in TOML, found at or above the working directory;
+/// `--write-config` writes one. Command-line options replace its single values and add to its
+/// lists, relative paths resolve against its directory, and of two binds with one destination the
+/// later wins.
+#[derive(Debug, Default, PartialEq, Eq, Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
+    /// Mount the working directory read-only.
     #[serde(default)]
     pub ro: bool,
+    /// Bind mounts.
     #[serde(default)]
+    #[schemars(with = "Vec<BindEntry>")]
     pub bind: Vec<Bind>,
+    /// Paths hidden inside the sandbox.
     #[serde(default)]
     pub exclude: Vec<PathBuf>,
+    /// Names whose every PATH match is disabled.
     #[serde(default)]
     pub disable: Vec<String>,
+    /// Environment variables set inside the sandbox.
     #[serde(default)]
     pub env: BTreeMap<String, String>,
+    /// The scope the notes server is restricted to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub noted_scope: Option<String>,
+    /// `NOTED_SOURCE`; PROGRAM when omitted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub noted_source: Option<String>,
+}
+
+pub fn docs() -> Result<String> {
+    let schema = SchemaSettings::default()
+        .with(|settings| {
+            settings.inline_subschemas = true;
+            settings.meta_schema = None;
+        })
+        .into_generator()
+        .into_root_schema_for::<Settings>();
+    let description = schema
+        .get("description")
+        .and_then(|description| description.as_str())
+        .unwrap_or_default();
+    Ok(format!(
+        "{CONFIG_NAME}\n    {description}\n\nThe JSON Schema of {CONFIG_NAME}:\n\n{}",
+        yaml::dump(&schema)?
+    ))
 }
 
 /// The nearest project file at or above `directory`.

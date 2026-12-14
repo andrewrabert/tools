@@ -1,5 +1,6 @@
 mod apply;
 mod cli;
+mod docs;
 mod export;
 mod files;
 mod paths;
@@ -42,6 +43,10 @@ fn run(args: ClaudeConfig) -> Result<ExitCode> {
             force,
             dry_run,
         } => export::run(&dir, force, dry_run, &ClaudeDir::locate()?, log),
+        Command::Docs => {
+            print!("{}", docs::text()?);
+            Ok(ExitCode::SUCCESS)
+        }
         Command::New { kind } => {
             print!("{}", kind.text());
             Ok(ExitCode::SUCCESS)

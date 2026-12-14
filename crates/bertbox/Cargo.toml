@@ -79,6 +79,7 @@ ruff_text_size = "=0.0.24"
 rusqlite = { version = "0.44", features = ["bundled", "fallible_uint"] }
 rust_decimal = { workspace = true }
 ruzstd = "0.9"
+schemars = { version = "1", features = ["preserve_order"] }
 serde = { workspace = true }
 serde-saphyr = "3"
 serde_json = { workspace = true }
