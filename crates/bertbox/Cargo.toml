@@ -57,6 +57,8 @@ mailparse = "0.19"
 md5 = { package = "md-5", version = "0.11" }
 minijinja = { version = "3", features = ["json", "loop_controls", "preserve_order", "serde", "unicode", "urlencode"] }
 minijinja-contrib = { version = "3", features = ["datetime", "html_entities", "pycompat", "rand", "timezone", "unicode_wordwrap", "wordcount"] }
+monty = "1.7"
+monty-types = "1.7"
 mozjpeg-sys = { version = "2", default-features = false, features = ["parallel", "unwinding"] }
 nix = { version = "0.32", features = ["fs", "hostname", "ioctl", "poll", "signal", "user"] }
 nucleo-matcher = "0.3"

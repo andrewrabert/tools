@@ -57,6 +57,7 @@ pub mod mkv_info_recorder;
 pub mod mkv_language_strip;
 pub mod mkv_preview;
 pub mod mkv_set_title_from_filename;
+pub mod monty;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub mod ms_sys;
 pub mod multihash;

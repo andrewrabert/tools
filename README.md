@@ -136,6 +136,10 @@ Create and unpack archives
 
 - `pi-config`: Manage Pi settings, models and packages from a spec directory
 
+### Python
+
+- `monty`: Run Python in the Monty sandbox
+
 ### System
 
 - `aur-custom-repo`: Maintain a custom pacman repository of AUR packages built with aurutils
