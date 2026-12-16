@@ -1,22 +1,15 @@
-//! Globals beyond stock minijinja:
-//! - `ENV`: environment variables
-//! - `DATA`: the object being rendered
-//! - `now`, `lipsum`, `randrange`, `cycler`, `joiner` (minijinja-contrib)
+//! Besides the globals of every template, `DATA` is the object being rendered.
 mod cli;
 
 use std::collections::BTreeMap;
-use std::fs::{self, File};
+use std::fs::File;
 use std::io::{self, BufReader, BufWriter, IsTerminal, Write};
-use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Context, Error, Result, bail};
-use minijinja::syntax::SyntaxConfig;
+use bertbox_core::jinja;
 use minijinja::value::ValueKind;
-use minijinja::{
-    AutoEscape, Environment, Error as MError, ErrorKind, Template, UndefinedBehavior, Value,
-    context,
-};
+use minijinja::{Error as MError, Template, Value, context};
 use serde::{Deserialize, Deserializer};
 
 use crate::atomic_write;
@@ -24,7 +17,6 @@ use crate::source::Source;
 use crate::tools::Tool;
 pub use crate::tools::minijinja::cli::Minijinja;
 
-const STRING_TEMPLATE_NAME: &str = "<string>";
 const TEMP_PREFIX: &str = ".minijinja-";
 
 impl Tool for Minijinja {
@@ -48,46 +40,15 @@ fn run(args: Minijinja) -> Result<()> {
     );
 
     let cwd = std::env::current_dir().context("locating the current directory")?;
-    let (template_name, template_source) = match (args.template_string, args.template) {
-        (Some(source), _) => (STRING_TEMPLATE_NAME.to_owned(), Some(source)),
-        (None, Some(path)) => (cwd.join(path).to_string_lossy().into_owned(), None),
+    let mut env = jinja::environment(cwd.clone())?;
+    let template_name = match (args.template_string, args.template) {
+        (Some(source), _) => {
+            env.add_template_owned(jinja::STRING_TEMPLATE, source)?;
+            jinja::STRING_TEMPLATE.to_owned()
+        }
+        (None, Some(path)) => cwd.join(path).to_string_lossy().into_owned(),
         (None, None) => bail!("a template string or --template is required"),
     };
-
-    let mut env = Environment::new();
-    env.set_debug(true);
-    env.add_global("ENV", Value::from_pairs(std::env::vars()));
-    minijinja_contrib::add_to_environment(&mut env);
-    env.set_unknown_method_callback(minijinja_contrib::pycompat::unknown_method_callback);
-    env.set_auto_escape_callback(|_| AutoEscape::None);
-    env.set_undefined_behavior(UndefinedBehavior::Strict);
-    env.set_syntax(
-        SyntaxConfig::builder()
-            .keep_trailing_newline(true)
-            .build()
-            .context("could not configure syntax")?,
-    );
-    env.set_path_join_callback(move |name, parent| {
-        let dir = Path::new(parent)
-            .parent()
-            .filter(|dir| !dir.as_os_str().is_empty())
-            .unwrap_or(&cwd);
-        let path = dir.join(name);
-        fs::canonicalize(&path)
-            .unwrap_or(path)
-            .to_string_lossy()
-            .into_owned()
-            .into()
-    });
-    let loader_template_name = template_name.clone();
-    env.set_loader(move |name| {
-        if name == loader_template_name
-            && let Some(source) = &template_source
-        {
-            return Ok(Some(source.clone()));
-        }
-        load_template(Path::new(name))
-    });
 
     let template = env.get_template(&template_name)?;
     let inputs: Vec<Source> = match (args.inputs.is_empty(), io::stdin().is_terminal()) {
@@ -154,16 +115,6 @@ impl<'de> Deserialize<'de> for InputObject {
             )));
         }
         Ok(Self(value))
-    }
-}
-
-fn load_template(path: &Path) -> Result<Option<String>, MError> {
-    match fs::read_to_string(path) {
-        Ok(contents) => Ok(Some(contents)),
-        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(err) => {
-            Err(MError::new(ErrorKind::TemplateNotFound, "cannot find template").with_source(err))
-        }
     }
 }
 

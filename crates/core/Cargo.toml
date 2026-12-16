@@ -11,6 +11,8 @@ base64 = { workspace = true }
 chardetng = "1"
 encoding_rs = "0.8"
 jiff = "1"
+minijinja = { workspace = true }
+minijinja-contrib = { workspace = true }
 nix = { version = "0.32", features = ["user"] }
 regex = { workspace = true }
 serde = { workspace = true }

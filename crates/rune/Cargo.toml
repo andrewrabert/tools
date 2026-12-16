@@ -1,0 +1,39 @@
+[package]
+name = "bertbox-rune"
+version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anstream = "1"
+anstyle = "1"
+bertbox-core = { workspace = true }
+clap = { version = "4", features = ["string"] }
+configparser = { version = "3.3", features = ["indexmap"] }
+dotenvy = { workspace = true }
+etcetera = "0.11"
+glob = "0.3"
+hex = "0.4"
+jiff = "1"
+minijinja = { workspace = true }
+nix = { version = "0.32", features = ["hostname", "user"] }
+regex = { workspace = true }
+rune = "0.14"
+rune-modules = { version = "0.14", features = ["base64", "fs", "http", "rand", "signal", "time"] }
+serde = { workspace = true }
+serde-saphyr = { workspace = true }
+serde_json = { workspace = true }
+sha2 = "0.11"
+shlex = "1"
+tempfile = "3"
+thiserror = { workspace = true }
+tokio = { version = "1", features = ["io-util", "macros", "process"] }
+toml = { workspace = true }
+uuid = { version = "1", features = ["v4"] }
+walkdir = "3"
+which = "8"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt"] }

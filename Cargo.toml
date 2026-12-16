@@ -23,13 +23,19 @@ bertbox-ipapi = { path = "crates/ipapi" }
 bertbox-jdownloader = { path = "crates/jdownloader" }
 bertbox-nightlylink = { path = "crates/nightlylink" }
 bertbox-redump = { path = "crates/redump" }
+bertbox-rune = { path = "crates/rune" }
 byte-unit = "5"
+dotenvy = "0.15"
+minijinja = { version = "3", features = ["json", "loop_controls", "preserve_order", "serde", "unicode", "urlencode"] }
+minijinja-contrib = { version = "3", features = ["datetime", "html_entities", "pycompat", "rand", "timezone", "unicode_wordwrap", "wordcount"] }
 regex = "1"
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls"] }
 rust_decimal = "1"
 serde = { version = "1", features = ["derive"] }
+serde-saphyr = "3"
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 thiserror = "2"
+toml = "1"
 url = { version = "2", features = ["serde"] }
 webpki-root-certs = "1"
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }

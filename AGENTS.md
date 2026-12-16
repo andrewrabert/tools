@@ -23,6 +23,9 @@ Library crates for external services, free of CLI concerns (no clap, terminal ou
 - `crates/jdownloader/` JDownloader API client
 - `crates/redump/` redump.org datfile client
 
+What Rune scripts can use, command-line parsing with clap and terminal output included.
+- `crates/rune/` modules for files, processes, users, the terminal and the command line, documented in `src/docs.md`
+
 Starts the binary and dispatches to a tool.
 - `crates/bertbox/src/main.rs` entry point & tool registry
 - `crates/bertbox/src/dispatch.rs` running bertbox

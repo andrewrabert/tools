@@ -5,9 +5,9 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use anyhow::{Context as _, Error, Result, anyhow, bail};
+use bertbox_rune::{Scripts, Stopped};
 use rune::runtime::{Value, VmError, VmExecution};
-use rune::termcolor::Buffer;
-use rune::{Diagnostics, Hash, Options, Sources, Unit, Vm};
+use rune::{Hash, Options, Vm};
 
 use crate::source::Source;
 use crate::tools::Tool;
@@ -18,6 +18,9 @@ impl Tool for Rune {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
+                if let Some(stopped) = error.downcast_ref::<Stopped>() {
+                    return stopped.print().unwrap_or(ExitCode::FAILURE);
+                }
                 anstream::eprintln!("Error: {error:?}");
                 ExitCode::FAILURE
             }
@@ -26,14 +29,25 @@ impl Tool for Rune {
 }
 
 fn run(args: Rune) -> Result<()> {
-    let script = match (args.code, args.script) {
+    if args.docs {
+        io::stdout().write_all(bertbox_rune::DOCS.as_bytes())?;
+        return Ok(());
+    }
+    let mut words = args.script.into_iter();
+    let source = words.next().map_or(Source::Stdin, Source::from);
+    let script = match (args.code, source) {
         (Some(code), _) => Script::body(&code)?,
-        (None, Some(Source::File(path))) => Script::read(&Source::File(path), args.args)?,
-        (None, Some(Source::Stdin) | None) => {
-            if io::stdin().is_terminal() {
-                bail!("a FILE or --code is required when stdin is a terminal");
-            }
-            Script::read(&Source::Stdin, args.args)?
+        (None, Source::Stdin) if io::stdin().is_terminal() => {
+            bail!("a FILE or --code is required when stdin is a terminal");
+        }
+        (None, source) => {
+            let arguments = words
+                .map(|word| {
+                    word.into_string()
+                        .map_err(|word| anyhow!("argument {} is not UTF-8", word.display()))
+                })
+                .collect::<Result<_>>()?;
+            Script::read(&source, arguments)?
         }
     };
     let returned = script.run()?;
@@ -95,10 +109,11 @@ impl Script {
     }
 
     fn run(self) -> Result<Returned> {
-        let context = rune_modules::default_context()?;
-        let mut sources = Sources::new();
-        sources.insert(self.source)?;
-        let unit = compile(&context, &mut sources, &self.entry)?;
+        let scripts = Scripts::default();
+        let context = bertbox_rune::context(&scripts)?;
+        let mut options = Options::default();
+        options.script(matches!(self.entry, Entry::Body));
+        let unit = scripts.compile(&context, self.source, &options)?;
         let mut vm = Vm::new(Arc::new(context.runtime()?), Arc::new(unit));
         // The fs, http, process, signal and time modules need a Tokio runtime.
         let tokio = tokio::runtime::Builder::new_current_thread()
@@ -108,13 +123,19 @@ impl Script {
             .entry
             .call(&mut vm)
             .and_then(|mut call| tokio.block_on(call.async_complete()).into_result())
-            .map_err(|error| runtime_error(&error, &sources))?;
+            .map_err(|error| match scripts.report(&error) {
+                Ok(report) => anyhow!("{error}\n{report}"),
+                Err(emit) => Error::from(emit).context(error.to_string()),
+            })?;
         vm.with(|| {
             if value.into_unit().is_ok() {
                 return Ok(Returned::Unit);
             }
             match rune::from_value::<Result<Value, Value>>(value.clone()) {
-                Ok(Err(error)) => Err(anyhow!("the script returned Err({error:?})")),
+                Ok(Err(error)) => Err(rune::from_value::<Stopped>(error.clone()).map_or_else(
+                    |_| anyhow!("the script returned Err({error:?})"),
+                    Error::from,
+                )),
                 Ok(Ok(value)) if value.into_unit().is_ok() => Ok(Returned::Unit),
                 Ok(Ok(_)) | Err(_) => Ok(Returned::Value(format!("{value:?}"))),
             }
@@ -135,33 +156,6 @@ impl Entry {
             }
             Self::Main(args) => vm.execute(["main"], (args,)),
         }
-    }
-}
-
-fn compile(context: &rune::Context, sources: &mut Sources, entry: &Entry) -> Result<Unit> {
-    let mut options = Options::default();
-    options.script(matches!(entry, Entry::Body));
-    let mut diagnostics = Diagnostics::without_warnings();
-    let built = rune::prepare(sources)
-        .with_context(context)
-        .with_options(&options)
-        .with_diagnostics(&mut diagnostics)
-        .build();
-    built.map_err(|error| {
-        let mut report = Buffer::ansi();
-        match diagnostics.emit(&mut report, sources) {
-            Ok(()) => anyhow!("{error}\n{}", String::from_utf8_lossy(report.as_slice())),
-            Err(emit) => Error::from(emit).context(error),
-        }
-    })
-}
-
-/// `error` with the lines of the script it passed through.
-fn runtime_error(error: &VmError, sources: &Sources) -> Error {
-    let mut report = Buffer::ansi();
-    match error.emit(&mut report, sources) {
-        Ok(()) => anyhow!("{error}\n{}", String::from_utf8_lossy(report.as_slice())),
-        Err(emit) => Error::from(emit).context(error.to_string()),
     }
 }
 
@@ -205,6 +199,23 @@ mod tests {
     fn awaits_an_async_main() {
         let code = "pub async fn main() { time::sleep(time::Duration::from_millis(1)).await; 7 }";
         assert_eq!(main(code, &[]).unwrap(), value("7"));
+    }
+
+    #[test]
+    fn shows_the_lines_of_every_script_a_panic_passed_through() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("loaded.rn");
+        std::fs::write(
+            &path,
+            "// A line.\npub async fn main() { panic!(\"broken\") }",
+        )
+        .unwrap();
+        let code = format!(
+            "pub async fn main() {{\n\n  let main = script::load({path:?})?.function(\"main\")?;\n  main().await;\n}}"
+        );
+        let error = format!("{:?}", main(&code, &[]).unwrap_err());
+        assert!(error.contains("loaded.rn:2:"), "{error}");
+        assert!(error.contains("<test>:4:"), "{error}");
     }
 
     #[test]

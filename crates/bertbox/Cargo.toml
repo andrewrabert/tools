@@ -28,6 +28,7 @@ bertbox-ipapi = { workspace = true }
 bertbox-jdownloader = { workspace = true }
 bertbox-nightlylink = { workspace = true }
 bertbox-redump = { workspace = true }
+bertbox-rune = { workspace = true }
 byte-unit = { workspace = true }
 chardetng = "1"
 clap = { version = "4", features = ["derive", "env", "string"] }
@@ -38,7 +39,7 @@ encoding_rs = "0.8"
 ctr = "0.10"
 digest-io = "0.1"
 dns-lookup = "4"
-dotenvy = "0.15"
+dotenvy = { workspace = true }
 etcetera = "0.11"
 flate2 = "1"
 globset = "0.4"
@@ -55,8 +56,7 @@ lzma-rs = "0.3"
 lofty = "0.26"
 mailparse = "0.19"
 md5 = { package = "md-5", version = "0.11" }
-minijinja = { version = "3", features = ["json", "loop_controls", "preserve_order", "serde", "unicode", "urlencode"] }
-minijinja-contrib = { version = "3", features = ["datetime", "html_entities", "pycompat", "rand", "timezone", "unicode_wordwrap", "wordcount"] }
+minijinja = { workspace = true }
 monty = "1.7"
 monty-types = "1.7"
 mozjpeg-sys = { version = "2", default-features = false, features = ["parallel", "unwinding"] }
@@ -79,13 +79,12 @@ ruff_python_parser = "=0.0.24"
 ruff_source_file = "=0.0.24"
 ruff_text_size = "=0.0.24"
 rune = "0.14"
-rune-modules = { version = "0.14", features = ["full"] }
 rusqlite = { version = "0.44", features = ["bundled", "fallible_uint"] }
 rust_decimal = { workspace = true }
 ruzstd = "0.9"
 schemars = { version = "1", features = ["preserve_order"] }
 serde = { workspace = true }
-serde-saphyr = "3"
+serde-saphyr = { workspace = true }
 serde_json = { workspace = true }
 sha1 = "0.11"
 sha2 = "0.11"
@@ -96,7 +95,7 @@ syn = { version = "3", features = ["full", "visit", "visit-mut"] }
 tar = { version = "0.4", default-features = false }
 tempfile = "3"
 tokio = { version = "1", features = ["rt"] }
-toml = "1"
+toml = { workspace = true }
 tracing = "0.1"
 tracing-subscriber = "0.3"
 unicode-normalization = "0.1"

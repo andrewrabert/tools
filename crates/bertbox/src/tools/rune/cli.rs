@@ -1,6 +1,6 @@
-use clap::Args as ClapArgs;
+use std::ffi::OsString;
 
-use crate::source::Source;
+use clap::Args as ClapArgs;
 
 #[derive(ClapArgs)]
 #[command(
@@ -8,10 +8,12 @@ use crate::source::Source;
     after_help = "\
 A script starts at `pub fn main()`, or at `pub fn main(args)` to take ARGS as a vector of strings.
 --code is run as the body of a function, so it needs no main.
-Either can reach files, processes and the network: the std, base64, fs, http, json, process, rand, signal, time and toml modules are available.
+Either can reach files, processes and the network. These modules are available:
+  cli, date, directory, env, files, hash, host, ini, jinja, json, path, process, regex, script, symlink, temp, terminal, toml, user, uuid, yaml: described by --docs
+  std, base64, fs, http, rand, signal, time: described at https://docs.rs/rune-modules
 
 What the script prints goes to stdout, followed by the value it returns, in debug form, unless that is ().
-A script that does not compile, panics, or returns an Err prints why to stderr and exits 1.
+A script that does not compile, panics, or returns an Err prints why to stderr and exits 1, or 2 for wrong arguments to its `cli` command.
 
 The language is described at https://rune-rs.github.io/book/
 
@@ -22,16 +24,19 @@ Examples:
 )]
 pub struct Rune {
     /// Rune file to run, or - for stdin [default: stdin, unless it is a terminal]
-    #[arg(value_name = "FILE", conflicts_with = "code")]
-    pub script: Option<Source>,
-    /// Arguments for the script's main
+    /// and the arguments for its main, where options after FILE belong too
+    // One argument, as an option right after FILE would otherwise be taken for one of this tool.
     #[arg(
-        value_name = "ARGS",
+        value_names = ["FILE", "ARGS"],
+        num_args = 0..,
         trailing_var_arg = true,
-        allow_hyphen_values = true
+        conflicts_with = "code"
     )]
-    pub args: Vec<String>,
+    pub script: Vec<OsString>,
     /// Rune code to run
     #[arg(short, long, value_name = "CODE")]
     pub code: Option<String>,
+    /// Print the reference of the modules for files, processes, users, the terminal and the command line
+    #[arg(long, exclusive = true)]
+    pub docs: bool,
 }
