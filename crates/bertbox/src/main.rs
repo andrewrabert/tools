@@ -237,6 +237,9 @@ tool_groups! {
     "Python" {
         "monty" => monty::Monty,
     }
+    "Rune" {
+        "rune" => rune::Rune,
+    }
     "System" {
         "aur-custom-repo" => aur_custom_repo::AurCustomRepo,
         "base16-shell-preview" => base16_shell_preview::Base16ShellPreview,

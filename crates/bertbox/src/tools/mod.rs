@@ -80,6 +80,7 @@ pub mod redump_verifier;
 pub mod reencode_lossless;
 pub mod rerename;
 pub mod rife;
+pub mod rune;
 pub mod surface_spec;
 pub mod syncthing_conflicts;
 pub mod syncthing_stversions;

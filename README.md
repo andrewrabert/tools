@@ -140,6 +140,10 @@ Create and unpack archives
 
 - `monty`: Run Python in the Monty sandbox
 
+### Rune
+
+- `rune`: Run a Rune script
+
 ### System
 
 - `aur-custom-repo`: Maintain a custom pacman repository of AUR packages built with aurutils
