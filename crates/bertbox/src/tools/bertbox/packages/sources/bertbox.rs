@@ -22,7 +22,6 @@ fn recipe(target: InstallTarget) -> Result<Recipe> {
     let artifact = match target {
         InstallTarget(Linux, X86_64, None) => "bertbox-x86_64-unknown-linux-musl.zip",
         InstallTarget(Linux, Aarch64, None) => "bertbox-aarch64-unknown-linux-musl.zip",
-        InstallTarget(Macos, X86_64, None) => "bertbox-x86_64-apple-darwin.zip",
         InstallTarget(Macos, Aarch64, None) => "bertbox-aarch64-apple-darwin.zip",
         InstallTarget(Termux, Aarch64, None) => {
             return Ok(Recipe::TermuxPackage(REPOSITORY));
