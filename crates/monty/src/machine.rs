@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
+use std::fs::File;
+use std::os::fd::RawFd;
 
 /// What a script can change without it reaching beyond the script and the programs it runs.
 pub struct Machine {
@@ -10,6 +12,8 @@ pub struct Machine {
     /// What runs the script again, if it is a file.
     pub rerun: Option<Vec<String>>,
     pub environment: Environment,
+    /// The files that the script has open, by file descriptor.
+    pub files: BTreeMap<RawFd, File>,
 }
 
 /// The environment variables of the script, which the programs it runs inherit.

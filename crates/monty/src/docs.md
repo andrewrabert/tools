@@ -1,13 +1,12 @@
 # Python scripts that act on the machine
 
 A script is Python as Monty runs it: no third-party packages, and only part of the language and of
-the standard library. What it lacks for working with files, programs and the command line is in the
-`bertbox` module:
+the standard library. Some of the modules it lacks are added, with Python's own API; what they do not
+cover is in the `bertbox` module:
 
-    from bertbox import cli, directory, env, files, host, process, symlink, user
+    from bertbox import cli, env, files, process, symlink, user
 
 - A path is a str or a `pathlib.Path`. A relative one is from the directory the script was started in.
-- CONTENTS is a str or bytes.
 - What fails raises an `OSError`, such as `FileNotFoundError`, unless it was asked for wrongly, which
   is a `ValueError` or `TypeError`.
 
@@ -21,13 +20,97 @@ the standard library. What it lacks for working with files, programs and the com
 - `os.environ` is a copy. Change a variable with `env.set`.
 - `import` finds modules next to the script, and packages that have an `__init__.py`. Their `__file__` is right; that of the
   script itself is not.
-- `getpass` is Python's: `getpass(prompt="Password: ", stream=None, *, echo_char=None)` and `getuser()`.
-  `getpass` raises an `OSError` on Ctrl-D, as there is no `EOFError`, and without a terminal, where
-  Python's would read stdin.
 - There is no `yield`, `async with`, `@staticmethod`, `@classmethod`, `@property`, `del`, or class that
   inherits from an exception.
 - `raise SystemExit` ends the script. With "3" the exit code is 3; with any other text that is printed
   to stderr and the exit code is 1. The argument has to be a str.
+
+## The standard library that is added
+
+Each has only what is named here, and behaves as in Python 3.14 except where noted.
+
+    asyncio_subprocess      create_subprocess_exec(program, *args, stdin, stdout, stderr, cwd, env), PIPE, DEVNULL
+                            asyncio.subprocess, by a name that Monty can import. Its Process has pid,
+                            returncode and communicate(input=None); returncode is None until communicate
+                            is done.
+    configparser            RawConfigParser(): add_section, defaults, get, has_option, has_section, options,
+                            optionxform, read_string, remove_section, sections, set, write
+                            All its errors are a ValueError.
+    getpass                 getpass(prompt="Password: ", stream=None, *, echo_char=None), getuser()
+                            Ctrl-D raises an OSError, as Monty has no EOFError.
+    grp                     getgrall(), getgrgid(id), getgrnam(name)
+    io                      StringIO(initial_value=""): getvalue, write
+    multiprocessing         cpu_count()
+    platform                system()
+    posix                   close(fd), fsync(fd), getuid(), lseek(fd, position, whence), read(fd, length),
+                            write(fd, data)
+    pwd                     getpwnam(name), getpwuid(uid)
+    shlex                   join(split_command), quote(s)
+    shutil                  copyfile(src, dst, *, follow_symlinks=True), rmtree(path, ignore_errors=False),
+                            which(cmd, mode=os.F_OK | os.X_OK, path=None)
+    socket                  gethostname()
+    tempfile                mkdtemp(suffix=None, prefix=None, dir=None),
+                            mkstemp(suffix=None, prefix=None, dir=None, text=False),
+                            NamedTemporaryFile(mode="w+b", *, suffix=None, prefix=None, dir=None, delete=True,
+                            delete_on_close=True): close, closed, fileno, flush, mode, name, read,
+                            readable, readline, readlines, seek, tell, write
+                            posix.fsync takes their fileno(). Go through readlines(), not the file itself.
+    uuid                    uuid4()
+
+```python
+import asyncio
+import os
+
+import asyncio_subprocess
+
+
+async def main():
+    sort = await asyncio_subprocess.create_subprocess_exec(
+        "sort",
+        "-r",
+        stdin=asyncio_subprocess.PIPE,
+        stdout=asyncio_subprocess.PIPE,
+    )
+    stdout, stderr = await sort.communicate(b"a\nb\n")
+    assert stdout == b"b\na\n"
+    assert stderr is None
+
+    shell = await asyncio_subprocess.create_subprocess_exec(
+        "sh",
+        "-c",
+        'echo "$GREETING from $PWD"; exit 3',
+        cwd="/",
+        env={**os.environ, "GREETING": "hello"},
+        stdout=asyncio_subprocess.PIPE,
+    )
+    stdout, _ = await shell.communicate()
+    assert shell.returncode == 3
+    assert stdout == b"hello from /\n"
+
+
+asyncio.run(main())
+```
+
+```python
+import grp
+import pathlib
+import platform
+import pwd
+import shutil
+import tempfile
+
+scratch = pathlib.Path(tempfile.mkdtemp())
+file = scratch / "file"
+file.write_text("text")
+assert shutil.copyfile(file, scratch / "copy") == scratch / "copy"
+owner = pwd.getpwuid(file.stat().st_uid)
+assert pwd.getpwnam(owner.pw_name) == owner
+assert grp.getgrgid(0).gr_gid == 0
+shutil.rmtree(scratch)
+assert not scratch.exists()
+assert shutil.which("sh") is not None
+assert platform.system() in ("Linux", "Darwin", "Android")
+```
 
 ## cli
 
@@ -66,92 +149,25 @@ dotfiles = cli.command(
     ],
 )
 
-given = cli.parse(dotfiles, ["-v", "update", "--skip", "kde", "--skip=uv", "rust", "--force"])
-assert given.verbose
-assert given.command == "update"
-assert given.arguments.skip == ["kde", "uv"]
-assert given.arguments.pattern == "rust"
-assert given.arguments.args == ["--force"]
+args = cli.parse(dotfiles, ["-v", "update", "--skip", "kde", "--skip=uv", "rust", "--force"])
+assert args.verbose
+assert args.command == "update"
+assert args.arguments.skip == ["kde", "uv"]
+assert args.arguments.pattern == "rust"
+assert args.arguments.args == ["--force"]
 assert cli.parse(dotfiles, ["link-bin"]).command == "link-bin"
 ```
 
 ## process
 
-    await run(program, *arguments, check=True, cwd=None, env=None, stdin=None, stdout=None, stderr=None)
-        Run a program to its end. No shell is involved.
-        check       whether a nonzero exit code raises OSError
-        cwd         the directory to run it in
-        env         variables to set on top of the script's
-        stdin       CONTENTS for the program to read; without it, the script's stdin
-        stdout, stderr
-            CAPTURE         to the script, as a str
-            CAPTURE_BYTES   to the script, as bytes
-            DISCARD         nowhere
-            None            the script's own
-        The result has exit_code, stdout and stderr, the latter two None unless captured. A program that
-        a signal ended has 128 plus the signal's number for its exit code.
-    find(program)                               its path on PATH, or None
     this_script()
         The command that runs this script file again, as a list for sudo or env to run. It is the
-        running bertbox and script, wherever they are:
-            await process.run("sudo", *process.this_script(), "--as-root")
-
-```python
-import asyncio
-
-from bertbox import process
-
-
-async def main():
-    sorted_lines = await process.run("sort", "-r", stdin="a\nb\n", stdout=process.CAPTURE)
-    assert sorted_lines.stdout.splitlines() == ["b", "a"]
-
-    shell = await process.run(
-        "sh",
-        "-c",
-        'echo "$GREETING from $PWD"; exit 3',
-        cwd="/",
-        env={"GREETING": "hello"},
-        check=False,
-        stdout=process.CAPTURE,
-    )
-    assert shell.exit_code == 3
-    assert shell.stdout == "hello from /\n"
-    assert shell.stderr is None
-
-    # Side by side.
-    first, second = await asyncio.gather(
-        process.run("echo", "1", stdout=process.CAPTURE),
-        process.run("echo", "2", stdout=process.CAPTURE_BYTES),
-    )
-    assert (first.stdout, second.stdout) == ("1\n", b"2\n")
-
-    try:
-        await process.run("false")
-    except OSError as error:
-        assert str(error) == "false exited with 1"
-
-
-asyncio.run(main())
-assert process.find("sh") is not None
-assert process.find("no-such-program") is None
-```
+        running bertbox and script, wherever they are.
 
 ## files
 
-    copy(source, target)                        the contents, not the mode
-    group(path), owner(path)                    the name, or the number if it has none
-    mode(path)                                  such as 0o644
     set_mode(path, mode)
     touch(path)                                 create it, or set its modification time to now
-    write_atomic(path, CONTENTS)
-        Replace the file in one step, so it is never seen half written. It keeps its mode. A symlink is
-        itself replaced.
-
-## directory
-
-    delete(path)                                and all that is in it; nothing there is fine
-    temporary()                                 the Path of a new one, which the script is to delete
 
 ## symlink
 
@@ -159,15 +175,21 @@ assert process.find("no-such-program") is None
     target(path)                                what it says, as a Path, followed or not
 
 ```python
-from bertbox import directory, files, symlink, user
+import pathlib
+import shutil
+import stat
+import tempfile
 
-scratch = directory.temporary()
+from bertbox import files, symlink
+
+scratch = pathlib.Path(tempfile.mkdtemp())
 try:
     script = scratch / "hello.sh"
-    files.write_atomic(script, "#!/bin/sh\necho hello\n")
+    with tempfile.NamedTemporaryFile("w", dir=scratch, delete=False) as file:
+        file.write("#!/bin/sh\necho hello\n")
+    pathlib.Path(file.name).rename(script)
     files.set_mode(script, 0o755)
-    assert files.mode(script) == 0o755
-    assert files.owner(script) == user.name()
+    assert stat.S_IMODE(script.stat().st_mode) == 0o755
 
     link = scratch / "link"
     symlink.create(link, script)
@@ -176,35 +198,23 @@ try:
     assert link.resolve() == script.resolve()
     assert [path.name for path in scratch.glob("*.sh")] == ["hello.sh"]
 finally:
-    directory.delete(scratch)
-assert not scratch.exists()
+    shutil.rmtree(scratch)
 ```
 
 ## env
 
     set(name, value)                            for the script and the programs it runs afterwards
 
-## host
-
-    cpus()                                      how many threads can run at once
-    name()                                      the hostname
-    os()                                        such as "linux" or "macos"
-
 ## user
 
-    id()                                        the number
-    name()
     home()                                      a Path
-    groups(name)                                the set of groups a user is in, by name
 
 ```python
 import os
 
-from bertbox import env, host, user
+from bertbox import env, user
 
 env.set("GREETING", "hello")
 assert os.environ["GREETING"] == "hello"
-assert host.os() in ("linux", "macos", "android")
-assert len(user.groups(user.name())) > 0
 assert user.home().is_absolute()
 ```

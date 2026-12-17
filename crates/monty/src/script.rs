@@ -1,6 +1,6 @@
 //! Running a script.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::panic::resume_unwind;
 use std::path::PathBuf;
 use std::{io, thread};
@@ -18,7 +18,7 @@ use crate::error::Error;
 use crate::filesystem::{self, read_text};
 use crate::machine::{Environment, Machine};
 use crate::printed::Printed;
-use crate::{bertbox, getpass, process};
+use crate::{bertbox, stdlib};
 
 /// Python code that may do to the machine what the user may.
 pub struct Script {
@@ -80,7 +80,9 @@ impl Script {
                 arguments: self.arguments,
                 rerun: self.rerun,
                 environment: Environment::inherited(),
+                files: BTreeMap::new(),
             },
+            programs: stdlib::Programs::default(),
             modules: self.directory,
             waits: Waits {
                 tokio: tokio::runtime::Builder::new_current_thread()
@@ -113,25 +115,33 @@ impl Script {
 /// What a running script reaches the machine through.
 struct Host {
     machine: Machine,
+    programs: stdlib::Programs,
     /// The directory of the script.
     modules: PathBuf,
     waits: Waits,
 }
 
 impl Host {
-    /// Does what a function of the `bertbox` or `getpass` module does.
+    /// Does what a function of the `bertbox` module or the standard library does.
     fn call(&mut self, call: FunctionCall) -> Result<RunProgress, MontyException> {
-        let result = if call.function_name == bertbox::PROCESS_RUN {
-            process::Run::read(&call.args).map(|run| {
-                let completed = run.complete(self.machine.environment.clone());
-                self.waits.start(call.call_id, completed)
-            })
-        } else {
-            getpass::call(&mut self.machine, &call.function_name, &call.args)
-                .unwrap_or_else(|| {
-                    bertbox::call(&mut self.machine, &call.function_name, &call.args)
-                })
-                .map(ExtFunctionResult::Return)
+        let name = call.function_name.as_str();
+        let result = match name {
+            stdlib::SPAWN => {
+                let _tokio = self.waits.tokio.enter();
+                self.programs
+                    .spawn(&self.machine.environment, &call.args)
+                    .map(ExtFunctionResult::Return)
+            }
+            stdlib::COMMUNICATE => self
+                .programs
+                .communicate(&call.args)
+                .map(|completed| self.waits.start(call.call_id, completed)),
+            _ => bertbox::call(&mut self.machine, name, &call.args)
+                .or_else(|| stdlib::call(&mut self.machine, name, &call.args))
+                .map_or_else(
+                    || Ok(ExtFunctionResult::NotFound(name.to_owned())),
+                    |result| result.map(ExtFunctionResult::Return),
+                ),
         };
         call.resume(
             result.unwrap_or_else(|error| ExtFunctionResult::Error(error.into())),
@@ -179,10 +189,8 @@ impl Host {
     }
 
     fn import(&self, import: &ImportArgs) -> Result<ExtFunctionResult, Error> {
-        match import.module.as_str() {
-            bertbox::NAME => return Ok(ExtFunctionResult::Return(bertbox::module())),
-            getpass::NAME => return Ok(ExtFunctionResult::Return(getpass::module())),
-            _ => {}
+        if import.module == bertbox::NAME {
+            return Ok(ExtFunctionResult::Return(bertbox::module()));
         }
         let mut import = import.clone();
         if !import.module.contains('.') {
@@ -196,7 +204,9 @@ impl Host {
             Ok(code) => ModuleRead::Text(code),
             Err(error) => ModuleRead::from_exception(error.into()),
         });
-        Ok(file.unwrap_or(ExtFunctionResult::NotFound(import.module)))
+        Ok(file
+            .or_else(|| stdlib::import(&import.module))
+            .unwrap_or(ExtFunctionResult::NotFound(import.module)))
     }
 
     fn environ(&self) -> Result<MontyObject, Error> {

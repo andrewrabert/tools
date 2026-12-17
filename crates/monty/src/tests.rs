@@ -23,7 +23,7 @@ fn run(code: &str) -> Result<String, Stopped> {
     run_in(
         directory.path(),
         &format!(
-            "import pathlib\nfrom bertbox import *\nroot = pathlib.Path({:?})\n{code}",
+            "import pathlib\nfrom asyncio_subprocess import create_subprocess_exec as create\nfrom bertbox import *\nroot = pathlib.Path({:?})\n{code}",
             directory.path()
         ),
     )
@@ -108,13 +108,13 @@ file.parent.mkdir(parents=True, exist_ok=True)
 file.parent.mkdir(parents=True, exist_ok=True)
 file.write_text('text')
 files.set_mode(file, 0o600)
-files.write_atomic(file, b'bytes')
-files.copy(file, root / 'copy')
+file.write_bytes(b'bytes')
+(root / 'copy').write_bytes(file.read_bytes())
 file.unlink()
 file.unlink(missing_ok=True)
-((root / 'copy').read_bytes(), files.mode(root / 'copy') == 0o600, file.exists())")
+((root / 'copy').read_bytes(), file.exists())")
         .unwrap(),
-        "(b'bytes', False, False)"
+        "(b'bytes', False)"
     );
 }
 
@@ -130,33 +130,47 @@ fn says_what_failed_and_why() {
             "symlink.target(root)",
             "OSError: [Errno 22] Invalid argument: '",
         ),
-        ("files.copy(root)", "TypeError: missing field `target`"),
+        ("symlink.create(root)", "TypeError: missing field `target`"),
         (
-            "files.mode(root, root)",
+            "files.touch(root, root)",
             "TypeError: takes 1 arguments, not 2",
         ),
-        ("files.mode(path=root, nope=1)", "unknown field `nope`"),
+        ("files.touch(path=root, nope=1)", "unknown field `nope`"),
         (
             "files.set_mode(root, 0o70000)",
             "ValueError: 70000 is not a file mode",
         ),
         ("env.set('A=B', '')", "ValueError: \"A=B\" cannot name"),
         (
-            "await process.run()",
-            "ValueError: there is no command to run",
+            "await create('no-such-program', 'a b')",
+            "FileNotFoundError: [Errno 2] No such file or directory: 'no-such-program'",
+        ),
+        ("await create('pwd', cwd=root / 'missing')", "/missing'"),
+        (
+            "await create('true', stdout=7)",
+            "7 is neither PIPE nor DEVNULL",
         ),
         (
-            "await process.run('no-such-program', 'a b')",
-            "FileNotFoundError: [Errno 2] No such file or directory: running no-such-program 'a b'",
+            "await (await create('cat', stdin=-1)).communicate('text')",
+            "TypeError: a bytes-like object is required, not 'str'",
         ),
         (
-            "await process.run('pwd', cwd=root / 'missing')",
-            "/missing'",
+            "import shutil\nshutil.rmtree(root / 'missing')",
+            "FileNotFoundError: [Errno 2] No such file or directory: '",
         ),
         (
-            "await process.run('sh', '-c', 'echo oops >&2; exit 3', stderr=process.CAPTURE)",
-            "exited with 3: oops",
+            "import shutil\nsymlink.create(root / 'link', root)\nshutil.rmtree(root / 'link')",
+            "OSError: Cannot call rmtree on a symbolic link",
         ),
+        (
+            "import shutil\nfiles.touch(root / 'a')\nshutil.copyfile(root / 'a', root / 'a')",
+            "are the same file",
+        ),
+        (
+            "import pwd\npwd.getpwnam('no such user')",
+            "getpwnam(): name not found: 'no such user'",
+        ),
+        ("nope()", "NameError: name 'nope' is not defined"),
         (
             "cli.parse(cli.command('x', '', [cli.flag('a'), cli.flag('a')]))",
             "the name \"a\" is taken",
@@ -222,9 +236,9 @@ fn takes_the_arguments_of_the_script() {
 #[test]
 fn runs_itself_again() {
     assert_eq!(
-        run("(await process.run(*process.this_script(), 'again', stdout=process.CAPTURE)).stdout")
+        run("await (await create(*process.this_script(), 'again', stdout=-1)).communicate()")
             .unwrap(),
-        "'script again\\n'"
+        "(b'script again\\n', None)"
     );
 }
 
@@ -233,10 +247,12 @@ fn passes_the_environment_on() {
     assert_eq!(
         run("import os
 env.set('GREETING', 'hello')
-shell = await process.run('sh', '-c', 'echo $GREETING $OTHER', env={'OTHER': 'you'}, stdout=process.CAPTURE)
-(shell.stdout, os.getenv('GREETING'), os.getenv('NO_SUCH_VARIABLE', 'default'), 'OTHER' in os.environ)")
+async def output(**options):
+    shell = await create('sh', '-c', 'echo $GREETING $OTHER', stdout=-1, **options)
+    return (await shell.communicate())[0]
+(await output(), await output(env={'OTHER': 'you'}), os.getenv('GREETING'), os.getenv('NO_SUCH_VARIABLE', 'default'))")
         .unwrap(),
-        "('hello you\\n', 'hello', 'default', False)"
+        "(b'hello\\n', b'you\\n', 'hello', 'default')"
     );
 }
 
@@ -246,11 +262,48 @@ fn waits_for_what_it_started_in_any_order() {
         run("import asyncio
 async def main():
     slow = asyncio.create_task(asyncio.sleep(0.05))
-    quick = process.run('true')
+    quick = await create('sh', '-c', 'kill -9 $$')
     await slow
-    return (await quick).exit_code
+    await quick.communicate()
+    return quick.returncode
 asyncio.run(main())")
         .unwrap(),
-        "0"
+        "-9"
+    );
+}
+
+#[test]
+fn reads_and_writes_configurations() {
+    assert_eq!(
+        run("import configparser, io
+config = configparser.RawConfigParser()
+config.optionxform = str
+config.read_string('# c\\n[A][B]\\nKey = 1\\n  2\\n\\nOther: x\\n[Empty]\\n')
+config.set('A][B', 'New', 'é')
+config.remove_section('Empty')
+text = io.StringIO()
+config.write(text, space_around_delimiters=False)
+(text.getvalue(), config.options('A][B'), config.get('No', 'x', fallback=None))")
+        .unwrap(),
+        "('[A][B]\\nKey=1\\n\\t2\\nOther=x\\nNew=é\\n\\n', ['Key', 'Other', 'New'], None)"
+    );
+}
+
+#[test]
+fn writes_temporary_files() {
+    assert_eq!(
+        run("import tempfile, posix
+with tempfile.NamedTemporaryFile(dir=root, prefix='.a.', suffix='.b') as file:
+    written = file.write(b'bytes')
+    file.flush()
+    posix.fsync(file.fileno())
+    path = pathlib.Path(file.name)
+    file.seek(1)
+    contents, mode = file.read(), path.stat().st_mode & 0o777
+with tempfile.NamedTemporaryFile('w', dir=root, delete=False) as kept:
+    kept.write('text')
+(written, contents, mode == 0o600, path.name.startswith('.a.'), path.exists(), file.closed, pathlib.Path(kept.name).read_text())")
+        .unwrap(),
+        "(5, b'ytes', True, True, False, True, 'text')"
     );
 }

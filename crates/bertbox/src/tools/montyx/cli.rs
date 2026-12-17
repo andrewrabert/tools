@@ -8,14 +8,15 @@ use clap::Args as ClapArgs;
     after_help = "\
 Monty runs a subset of Python: only part of the standard library and no third-party packages.
 The script can reach files, environment variables and processes, and import the modules next to it.
-The bertbox module has what that takes: cli, directory, env, files, host, process, symlink, user.
---docs describes it, and what Monty lacks. The `monty` tool runs Python in a sandbox instead.
+Modules of the standard library that Monty lacks are added in part, such as shutil and asyncio_subprocess,
+and the bertbox module has the rest: cli, env, files, process, symlink, user.
+--docs describes both, and what Monty lacks. The `monty` tool runs Python in a sandbox instead.
 
 What the script prints goes to stdout, followed by the value of its last expression unless that is None.
 An uncaught exception prints its traceback to stderr and exits 1; SystemExit exits as it says.
 
 Examples:
-  montyx -c 'from bertbox import host; host.name()'
+  montyx -c 'import socket; socket.gethostname()'
   montyx script.py first second
   echo 'print(1 + 1)' | montyx"
 )]
@@ -33,7 +34,7 @@ pub struct Montyx {
     /// Python code to run
     #[arg(short, long, value_name = "CODE")]
     pub code: Option<String>,
-    /// Print the reference of the bertbox module and of what Monty lacks
+    /// Print the reference of the added modules and of what Monty lacks
     #[arg(long, exclusive = true)]
     pub docs: bool,
 }

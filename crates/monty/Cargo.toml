@@ -10,11 +10,10 @@ workspace = true
 clap = { version = "4", features = ["string"] }
 monty = "1.7"
 monty-types = "1.7"
-nix = { version = "0.32", features = ["hostname", "user"] }
+nix = { version = "0.32", features = ["feature", "fs", "hostname", "user"] }
 rpassword = "7"
 serde = { workspace = true }
-shlex = "1"
 tempfile = "3"
 thiserror = { workspace = true }
 tokio = { version = "1", features = ["io-util", "macros", "process", "rt", "time"] }
-which = "8"
+uuid = { version = "1", features = ["v4"] }

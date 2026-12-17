@@ -27,7 +27,7 @@ What Rune scripts can use, command-line parsing with clap and terminal output in
 - `crates/rune/` modules for files, processes, users, the terminal and the command line, documented in `src/docs.md`
 
 What Python scripts can use in Monty, command-line parsing with clap and terminal output included.
-- `crates/monty/` the `bertbox` module for files, processes, users and the command line, documented in `src/docs.md`
+- `crates/monty/` the standard library modules that Monty lacks, and the `bertbox` module for the command line and what Python has no module for, documented in `src/docs.md`
 
 Starts the binary and dispatches to a tool.
 - `crates/bertbox/src/main.rs` entry point & tool registry

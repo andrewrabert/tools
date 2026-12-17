@@ -16,24 +16,18 @@ pub enum Error {
     TextEncoding(PathBuf),
     #[error("{0:o} is not a file mode")]
     Mode(u32),
-    #[error("creating a temporary directory: {}", described(.0))]
-    Temporary(io::Error),
+    #[error("{}", described(.0))]
+    Descriptor(io::Error),
     #[error("asking for a password: {}", described(.0))]
     Password(io::Error),
-    #[error("there is no command to run")]
-    NoCommand,
-    #[error("{0:?} is not a command")]
-    CommandLine(String),
-    #[error("{}: running {command}", described(source))]
-    Run { command: String, source: io::Error },
-    #[error("{command} exited with {exit_code}{}{stderr}", if stderr.is_empty() { "" } else { ": " })]
-    Exit {
-        command: String,
-        exit_code: i32,
-        stderr: String,
-    },
-    #[error("the output of {0} is not UTF-8; capture it with process.CAPTURE_BYTES")]
-    OutputEncoding(String),
+    #[error("running process {pid}: {}", described(source))]
+    Program { pid: u32, source: io::Error },
+    #[error("{:?} and {:?} are the same file", src, dst)]
+    SameFile { src: PathBuf, dst: PathBuf },
+    #[error("Cannot call rmtree on a symbolic link")]
+    RmtreeSymlink,
+    #[error("cannot determine number of cpus")]
+    CpuCount,
     #[error("{0:?} cannot name an environment variable")]
     VariableName(String),
     #[error("the value of environment variable {0} cannot hold a NUL")]
@@ -42,6 +36,9 @@ pub enum Error {
     VariableEncoding(String),
     #[error("looking up {what}: {}", described(source))]
     Lookup { what: String, source: io::Error },
+    /// No user or group is what was looked for.
+    #[error("{0}")]
+    NoEntry(String),
     #[error("there is no user {0}")]
     NoUser(String),
     #[error("the hostname is not UTF-8")]
@@ -65,12 +62,20 @@ impl Error {
         let path = path.as_ref().to_owned();
         move |source| Self::Path { path, source }
     }
+
+    /// For `map_err` on asking the system about `what`.
+    pub fn lookup(what: String) -> impl FnOnce(Errno) -> Self {
+        move |source| Self::Lookup {
+            what,
+            source: source.into(),
+        }
+    }
 }
 
 impl From<Error> for MontyException {
     fn from(error: Error) -> Self {
         let exception = match &error {
-            Error::Path { source, .. } | Error::Run { source, .. } => match source.kind() {
+            Error::Path { source, .. } => match source.kind() {
                 ErrorKind::NotFound => ExcType::FileNotFoundError,
                 ErrorKind::AlreadyExists => ExcType::FileExistsError,
                 ErrorKind::PermissionDenied => ExcType::PermissionError,
@@ -78,18 +83,19 @@ impl From<Error> for MontyException {
                 ErrorKind::NotADirectory => ExcType::NotADirectoryError,
                 _ => ExcType::OSError,
             },
-            Error::Temporary(_)
+            Error::Descriptor(_)
             | Error::Password(_)
-            | Error::Exit { .. }
+            | Error::Program { .. }
+            | Error::SameFile { .. }
+            | Error::RmtreeSymlink
             | Error::Lookup { .. }
             | Error::NoUser(_) => ExcType::OSError,
+            Error::NoEntry(_) => ExcType::KeyError,
+            Error::CpuCount => ExcType::NotImplementedError,
             Error::PathEncoding(_)
             | Error::TextEncoding(_)
             | Error::Mode(_)
-            | Error::NoCommand
             | Error::NoScriptFile
-            | Error::CommandLine(_)
-            | Error::OutputEncoding(_)
             | Error::VariableName(_)
             | Error::VariableValue(_)
             | Error::VariableEncoding(_)

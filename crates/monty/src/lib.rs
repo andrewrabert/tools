@@ -4,17 +4,15 @@
 mod arguments;
 mod bertbox;
 mod cli;
-mod directory;
 mod env;
 mod error;
 mod files;
 mod filesystem;
-mod getpass;
-mod host;
 mod machine;
 mod printed;
 mod process;
 mod script;
+mod stdlib;
 mod symlink;
 mod user;
 

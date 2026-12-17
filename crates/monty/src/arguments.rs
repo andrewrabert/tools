@@ -8,31 +8,9 @@ use serde::{Deserialize, Deserializer, forward_to_deserialize_any};
 
 use crate::error::Error;
 
-/// What the arguments without a name are.
-#[derive(Clone, Copy)]
-enum Positional {
-    /// The fields, in order.
-    Each,
-    /// All of them the first field, as with `*command`.
-    Gathered,
-}
-
 /// Reads a call's arguments into the fields of `T`.
 pub fn read<'a, T: Deserialize<'a>>(arguments: &'a CallArgs) -> Result<T, Error> {
-    let call = Call {
-        arguments,
-        positional: Positional::Each,
-    };
-    T::deserialize(call).map_err(|error| Error::Arguments(error.to_string()))
-}
-
-/// Reads a call's arguments, those without a name all into the first field of `T`.
-pub fn read_gathered<'a, T: Deserialize<'a>>(arguments: &'a CallArgs) -> Result<T, Error> {
-    let call = Call {
-        arguments,
-        positional: Positional::Gathered,
-    };
-    T::deserialize(call).map_err(|error| Error::Arguments(error.to_string()))
+    T::deserialize(Call { arguments }).map_err(|error| Error::Arguments(error.to_string()))
 }
 
 /// Makes sure that a call has no arguments, for a function that takes none.
@@ -45,7 +23,6 @@ pub fn none(arguments: &CallArgs) -> Result<(), Error> {
 
 struct Call<'a> {
     arguments: &'a CallArgs,
-    positional: Positional,
 }
 
 impl<'a> Deserializer<'a> for Call<'a> {
@@ -58,28 +35,30 @@ impl<'a> Deserializer<'a> for Call<'a> {
         visitor: V,
     ) -> Result<V::Value, ReadError> {
         let positional: Vec<_> = self.arguments.args().collect();
-        let mut arguments: Vec<(&str, Argument)> = match self.positional {
-            Positional::Gathered => vec![(fields[0], Argument::Gathered(positional))],
-            Positional::Each if positional.len() > fields.len() => {
-                return Err(ReadError::custom(format!(
-                    "takes {} arguments, not {}",
-                    fields.len(),
-                    positional.len()
-                )));
-            }
-            Positional::Each => fields
+        if positional.len() > fields.len() {
+            return Err(ReadError::custom(format!(
+                "takes {} arguments, not {}",
+                fields.len(),
+                positional.len()
+            )));
+        }
+        let named = self
+            .arguments
+            .kwargs()
+            .map(|(name, value)| {
+                let name = name
+                    .as_str()
+                    .ok_or_else(|| ReadError::custom("an argument's name is not a string"))?;
+                Ok((name, Argument(value)))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        visitor.visit_map(MapDeserializer::new(
+            fields
                 .iter()
                 .copied()
-                .zip(positional.into_iter().map(Argument::One))
-                .collect(),
-        };
-        for (name, value) in self.arguments.kwargs() {
-            let name = name
-                .as_str()
-                .ok_or_else(|| ReadError::custom("an argument's name is not a string"))?;
-            arguments.push((name, Argument::One(value)));
-        }
-        visitor.visit_map(MapDeserializer::new(arguments.into_iter()))
+                .zip(positional.into_iter().map(Argument))
+                .chain(named),
+        ))
     }
 
     fn deserialize_any<V: Visitor<'a>>(self, _visitor: V) -> Result<V::Value, ReadError> {
@@ -93,10 +72,7 @@ impl<'a> Deserializer<'a> for Call<'a> {
     }
 }
 
-enum Argument<'a> {
-    One(ObjectRef<'a>),
-    Gathered(Vec<ObjectRef<'a>>),
-}
+struct Argument<'a>(ObjectRef<'a>);
 
 impl<'a> IntoDeserializer<'a, ReadError> for Argument<'a> {
     type Deserializer = Self;
@@ -110,13 +86,7 @@ impl<'a> Deserializer<'a> for Argument<'a> {
     type Error = ReadError;
 
     fn deserialize_any<V: Visitor<'a>>(self, visitor: V) -> Result<V::Value, ReadError> {
-        let value = match self {
-            Self::One(value) => value,
-            Self::Gathered(values) => {
-                return visitor
-                    .visit_seq(SeqDeserializer::new(values.into_iter().map(Argument::One)));
-            }
-        };
+        let Self(value) = self;
         match node(value) {
             MontyNode::None => visitor.visit_unit(),
             MontyNode::Bool(value) => visitor.visit_bool(*value),
@@ -128,13 +98,13 @@ impl<'a> Deserializer<'a> for Argument<'a> {
             | MontyNode::Tuple(items)
             | MontyNode::Set(items)
             | MontyNode::FrozenSet(items) => visitor.visit_seq(SeqDeserializer::new(
-                items.iter().map(|&item| Self::One(child(value, item))),
+                items.iter().map(|&item| Self(child(value, item))),
             )),
-            MontyNode::Dict(entries) => {
-                visitor.visit_map(MapDeserializer::new(entries.iter().map(|&(key, item)| {
-                    (Self::One(child(value, key)), Self::One(child(value, item)))
-                })))
-            }
+            MontyNode::Dict(entries) => visitor.visit_map(MapDeserializer::new(
+                entries
+                    .iter()
+                    .map(|&(key, item)| (Self(child(value, key)), Self(child(value, item)))),
+            )),
             MontyNode::NamedTuple {
                 field_names,
                 values,
@@ -143,7 +113,7 @@ impl<'a> Deserializer<'a> for Argument<'a> {
                 field_names
                     .iter()
                     .map(String::as_str)
-                    .zip(values.iter().map(|&item| Self::One(child(value, item)))),
+                    .zip(values.iter().map(|&item| Self(child(value, item)))),
             )),
             _ => Err(ReadError::custom(format!(
                 "cannot take a value of type {}",
@@ -153,9 +123,9 @@ impl<'a> Deserializer<'a> for Argument<'a> {
     }
 
     fn deserialize_option<V: Visitor<'a>>(self, visitor: V) -> Result<V::Value, ReadError> {
-        match &self {
-            Self::One(value) if matches!(node(*value), MontyNode::None) => visitor.visit_none(),
-            Self::One(_) | Self::Gathered(_) => visitor.visit_some(self),
+        match node(self.0) {
+            MontyNode::None => visitor.visit_none(),
+            _ => visitor.visit_some(self),
         }
     }
 
@@ -173,11 +143,9 @@ impl<'a> Deserializer<'a> for Argument<'a> {
         _variants: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, ReadError> {
-        match &self {
-            Self::One(value) if value.as_str().is_some() => {
-                visitor.visit_enum(value.as_str().unwrap_or_default().into_deserializer())
-            }
-            Self::One(_) | Self::Gathered(_) => self.deserialize_any(visitor),
+        match self.0.as_str() {
+            Some(variant) => visitor.visit_enum(variant.into_deserializer()),
+            None => self.deserialize_any(visitor),
         }
     }
 
