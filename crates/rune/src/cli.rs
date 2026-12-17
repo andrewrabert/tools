@@ -1,283 +1,318 @@
-//! The command line of a script. The only module that talks to `clap`.
+//! The command line of a script: the part of `clap` that scripts use, under clap's own names.
 
-use std::collections::BTreeMap;
 use std::io;
 use std::process::ExitCode;
 
-use clap::{Arg, ArgAction, ArgMatches};
+use clap::builder::ValueRange;
 use rune::alloc::fmt::TryWrite;
-use rune::runtime::{Formatter, Protocol, VmResult};
-use rune::{Any, ContextError, Module, vm_panic, vm_try, vm_write};
+use rune::runtime::{
+    Formatter, Range, RangeFrom, RangeFull, RangeInclusive, RangeTo, RangeToInclusive,
+    RuntimeError, Value, VmResult,
+};
+use rune::{Any, ContextError, FromValue, Module, vm_panic, vm_try, vm_write};
 
 use crate::arguments::Arguments;
 
-/// What `--help` is called, which every command has.
+/// What `--help` and `-h` are called, which every command has.
 const HELP: &str = "help";
+const HELP_SHORT: char = 'h';
 
-/// A command the script offers: the script itself, or one of its subcommands.
+#[derive(Any, Debug, Clone, Copy)]
+#[rune(item = ::cli)]
+enum ArgAction {
+    #[rune(constructor)]
+    SetTrue,
+    #[rune(constructor)]
+    Append,
+}
+
+impl From<ArgAction> for clap::ArgAction {
+    fn from(action: ArgAction) -> Self {
+        match action {
+            ArgAction::SetTrue => Self::SetTrue,
+            ArgAction::Append => Self::Append,
+        }
+    }
+}
+
+/// How many values an argument takes: a number or a range of them.
+struct NumArgs(ValueRange);
+
+impl FromValue for NumArgs {
+    fn from_value(value: Value) -> Result<Self, RuntimeError> {
+        let range = if let Ok(range) = value.borrow_ref::<Range>() {
+            (range.start.as_usize()?..range.end.as_usize()?).into()
+        } else if let Ok(range) = value.borrow_ref::<RangeFrom>() {
+            (range.start.as_usize()?..).into()
+        } else if let Ok(range) = value.borrow_ref::<RangeInclusive>() {
+            (range.start.as_usize()?..=range.end.as_usize()?).into()
+        } else if let Ok(range) = value.borrow_ref::<RangeTo>() {
+            (..range.end.as_usize()?).into()
+        } else if let Ok(range) = value.borrow_ref::<RangeToInclusive>() {
+            (..=range.end.as_usize()?).into()
+        } else if value.borrow_ref::<RangeFull>().is_ok() {
+            (..).into()
+        } else {
+            value.as_usize()?.into()
+        };
+        Ok(Self(range))
+    }
+}
+
+impl rune::runtime::MaybeTypeOf for NumArgs {
+    fn maybe_type_of() -> rune::alloc::Result<rune::compile::meta::DocType> {
+        // Any of several types, which a signature cannot say.
+        Value::maybe_type_of()
+    }
+}
+
 #[derive(Any)]
 #[rune(item = ::cli)]
-struct Command {
-    name: String,
-    about: String,
-    arguments: Vec<Argument>,
-    subcommands: Vec<Self>,
+struct Arg(clap::Arg);
+
+impl Arg {
+    #[rune::function(keep, path = Self::new)]
+    fn new(id: &str) -> Self {
+        Self(clap::Arg::new(id.to_owned()))
+    }
+
+    #[rune::function(keep)]
+    fn long(self, long: &str) -> Self {
+        Self(self.0.long(long.to_owned()))
+    }
+
+    #[rune::function(keep)]
+    fn short(self, short: char) -> Self {
+        Self(self.0.short(short))
+    }
+
+    #[rune::function(keep)]
+    fn help(self, help: &str) -> Self {
+        Self(self.0.help(help.to_owned()))
+    }
+
+    #[rune::function(keep)]
+    fn value_name(self, name: &str) -> Self {
+        Self(self.0.value_name(name.to_owned()))
+    }
+
+    #[rune::function(keep)]
+    fn required(self, required: bool) -> Self {
+        Self(self.0.required(required))
+    }
+
+    #[rune::function(keep)]
+    fn action(self, action: ArgAction) -> Self {
+        Self(self.0.action(clap::ArgAction::from(action)))
+    }
+
+    #[rune::function(keep)]
+    fn num_args(self, NumArgs(range): NumArgs) -> Self {
+        Self(self.0.num_args(range))
+    }
+
+    #[rune::function(keep)]
+    fn trailing_var_arg(self, trailing: bool) -> Self {
+        Self(self.0.trailing_var_arg(trailing))
+    }
+
+    #[rune::function(keep)]
+    fn allow_hyphen_values(self, allow: bool) -> Self {
+        Self(self.0.allow_hyphen_values(allow))
+    }
 }
 
-struct Argument {
-    name: String,
-    help: String,
-    form: Form,
-}
-
-/// How an argument is written on the command line.
-enum Form {
-    /// `--name`
-    Flag,
-    /// `--name VALUE`
-    Option { value: String },
-    /// `--name VALUE`, any number of times
-    Repeated { value: String },
-    /// `NAME`
-    Required,
-    /// `[NAME]`
-    Optional,
-    /// `[NAME]...`, which takes whatever is left, options included
-    Rest,
-}
+#[derive(Any)]
+#[rune(item = ::cli)]
+struct Command(clap::Command);
 
 impl Command {
     #[rune::function(keep, path = Self::new)]
-    fn new(name: &str, about: &str) -> Self {
-        Self {
-            name: name.to_owned(),
-            about: about.to_owned(),
-            arguments: Vec::new(),
-            subcommands: Vec::new(),
-        }
+    fn new(name: &str) -> Self {
+        Self(clap::Command::new(name.to_owned()))
     }
 
     #[rune::function(keep)]
-    fn flag(self, name: &str, help: &str) -> VmResult<Self> {
-        self.declare(name, help, Form::Flag)
+    fn about(self, about: &str) -> Self {
+        Self(self.0.about(about.to_owned()))
     }
 
     #[rune::function(keep)]
-    fn option(self, name: &str, value: &str, help: &str) -> VmResult<Self> {
-        let value = value.to_owned();
-        self.declare(name, help, Form::Option { value })
+    fn arg(self, Arg(arg): Arg) -> Self {
+        Self(self.0.arg(arg))
     }
 
     #[rune::function(keep)]
-    fn repeated(self, name: &str, value: &str, help: &str) -> VmResult<Self> {
-        let value = value.to_owned();
-        self.declare(name, help, Form::Repeated { value })
+    fn subcommand(self, Self(subcommand): Self) -> Self {
+        Self(self.0.subcommand(subcommand))
     }
 
     #[rune::function(keep)]
-    fn required(self, name: &str, help: &str) -> VmResult<Self> {
-        self.declare(name, help, Form::Required)
+    fn subcommand_required(self, required: bool) -> Self {
+        Self(self.0.subcommand_required(required))
     }
 
     #[rune::function(keep)]
-    fn optional(self, name: &str, help: &str) -> VmResult<Self> {
-        self.declare(name, help, Form::Optional)
+    fn arg_required_else_help(self, help: bool) -> Self {
+        Self(self.0.arg_required_else_help(help))
     }
 
     #[rune::function(keep)]
-    fn rest(self, name: &str, help: &str) -> VmResult<Self> {
-        self.declare(name, help, Form::Rest)
+    fn try_get_matches_from(
+        &self,
+        Arguments(arguments): Arguments,
+    ) -> VmResult<Result<ArgMatches, Stopped>> {
+        if let Err(mistake) = declared_soundly(&self.0) {
+            vm_panic!(mistake);
+        }
+        VmResult::Ok(
+            self.0
+                .clone()
+                .bin_name(self.0.get_name().to_owned())
+                .no_binary_name(true)
+                .try_get_matches_from(arguments)
+                .map(|matches| ArgMatches {
+                    command: self.0.clone(),
+                    matches,
+                })
+                .map_err(Stopped),
+        )
+    }
+}
+
+/// Finds what `clap` would only notice in a debug build.
+fn declared_soundly(command: &clap::Command) -> Result<(), String> {
+    let args: Vec<_> = command.get_arguments().collect();
+    for (index, arg) in args.iter().enumerate() {
+        let id = arg.get_id();
+        let long = arg.get_long();
+        let short = arg.get_short();
+        if id == HELP || long == Some(HELP) || short == Some(HELP_SHORT) {
+            return Err(format!("argument {id:?} is in the way of --help"));
+        }
+        if long.is_some_and(|long| long.is_empty() || long.starts_with('-') || long.contains('='))
+            || short.is_some_and(|short| matches!(short, '-' | '=') || short.is_whitespace())
+        {
+            return Err(format!("argument {id:?} cannot be written like that"));
+        }
+        if args[..index].iter().any(|earlier| {
+            earlier.get_id() == id
+                || long.is_some() && earlier.get_long() == long
+                || short.is_some() && earlier.get_short() == short
+        }) {
+            return Err(format!("argument {id:?} is declared twice"));
+        }
+        let takes_no_value = matches!(arg.get_action(), clap::ArgAction::SetTrue)
+            || arg.get_num_args() == Some(ValueRange::EMPTY);
+        if takes_no_value
+            && (arg.is_positional()
+                || arg.is_allow_hyphen_values_set()
+                || arg
+                    .get_num_args()
+                    .is_some_and(|range| range != ValueRange::EMPTY))
+        {
+            return Err(format!("argument {id:?} takes no value"));
+        }
+        if arg.is_trailing_var_arg_set() && !(arg.is_positional() && takes_several(arg)) {
+            return Err(format!(
+                "argument {id:?} cannot be trailing_var_arg without taking several values by position"
+            ));
+        }
     }
 
-    /// Adds an argument, or panics on one the command line could not tell from the others.
-    fn declare(mut self, name: &str, help: &str, form: Form) -> VmResult<Self> {
-        if name == HELP || name.is_empty() || name.starts_with('-') || name.contains(['=', ' ']) {
-            vm_panic!(format!("{name:?} cannot name an argument"));
+    let positionals: Vec<_> = command.get_positionals().collect();
+    for pair in positionals.windows(2) {
+        let [earlier, later] = [pair[0], pair[1]];
+        let is_last_pair = later.get_id() == positionals[positionals.len() - 1].get_id();
+        if later.is_required_set() && !earlier.is_required_set()
+            || earlier.is_trailing_var_arg_set()
+            || takes_several(earlier)
+                && !(is_last_pair && later.is_required_set() && !takes_several(later))
+        {
+            return Err(format!(
+                "argument {:?} cannot come after {:?}, which would take its value",
+                later.get_id(),
+                earlier.get_id()
+            ));
         }
-        if self.argument_names().contains(&name) {
-            vm_panic!(format!("argument {name:?} is declared twice"));
-        }
-        if let Form::Required | Form::Optional | Form::Rest = form {
-            if !self.subcommands.is_empty() {
-                vm_panic!(format!(
-                    "{:?} has subcommands, so it cannot take {name:?}",
-                    self.name
-                ));
-            }
-            for earlier in &self.arguments {
-                match (&earlier.form, &form) {
-                    (Form::Rest, _) | (Form::Optional, Form::Required) => vm_panic!(format!(
-                        "{name:?} cannot come after {:?}, which would take its value",
-                        earlier.name
-                    )),
-                    _ => {}
-                }
-            }
-        }
-        self.arguments.push(Argument {
-            name: name.to_owned(),
-            help: help.to_owned(),
-            form,
-        });
-        VmResult::Ok(self)
     }
 
-    #[rune::function(keep)]
-    fn subcommand(mut self, subcommand: Self) -> VmResult<Self> {
-        let name = &subcommand.name;
-        if name.is_empty() || name.starts_with('-') || name.contains(' ') {
-            vm_panic!(format!("{name:?} cannot name a subcommand"));
-        }
-        if self.subcommands.iter().any(|other| other.name == *name) {
-            vm_panic!(format!("subcommand {name:?} is declared twice"));
-        }
-        let inner = subcommand.argument_names();
-        for argument in &self.arguments {
-            if inner.contains(&argument.name.as_str()) {
-                vm_panic!(format!("argument {:?} is declared twice", argument.name));
-            }
-            if let Form::Required | Form::Optional | Form::Rest = argument.form {
-                vm_panic!(format!(
-                    "{:?} takes {:?}, so it cannot have subcommands",
-                    self.name, argument.name
-                ));
-            }
-        }
-        self.subcommands.push(subcommand);
-        VmResult::Ok(self)
-    }
-
-    /// The names of the arguments of this command and of every command under it, which can be given
-    /// together.
-    fn argument_names(&self) -> Vec<&str> {
-        self.arguments
+    let subcommands: Vec<_> = command.get_subcommands().collect();
+    for (index, subcommand) in subcommands.iter().enumerate() {
+        let name = subcommand.get_name();
+        if subcommands[..index]
             .iter()
-            .map(|argument| argument.name.as_str())
-            .chain(self.subcommands.iter().flat_map(Self::argument_names))
-            .collect()
-    }
-
-    #[rune::function(keep)]
-    fn parse(&self, Arguments(arguments): Arguments) -> Result<Given, Stopped> {
-        let matches = self
-            .parser()
-            .bin_name(self.name.clone())
-            .no_binary_name(true)
-            .try_get_matches_from(arguments)
-            .map_err(Stopped)?;
-        let mut given = Given {
-            subcommand: Vec::new(),
-            values: BTreeMap::new(),
-        };
-        given.take(self, &matches);
-        Ok(given)
-    }
-
-    fn parser(&self) -> clap::Command {
-        let parser = clap::Command::new(self.name.clone())
-            .about(self.about.clone())
-            .disable_help_subcommand(true)
-            .args(self.arguments.iter().map(Argument::parser));
-        if self.subcommands.is_empty() {
-            return parser;
+            .any(|earlier| earlier.get_name() == name)
+        {
+            return Err(format!("subcommand {name:?} is declared twice"));
         }
-        parser
-            .subcommand_required(true)
-            .arg_required_else_help(true)
-            .subcommands(self.subcommands.iter().map(Self::parser))
+        declared_soundly(subcommand)?;
     }
+    Ok(())
 }
 
-impl Argument {
-    fn parser(&self) -> Arg {
-        let argument = Arg::new(self.name.clone()).help(self.help.clone());
-        match &self.form {
-            Form::Flag => argument.long(self.name.clone()).action(ArgAction::SetTrue),
-            Form::Option { value } => argument.long(self.name.clone()).value_name(value.clone()),
-            Form::Repeated { value } => argument
-                .long(self.name.clone())
-                .value_name(value.clone())
-                .action(ArgAction::Append),
-            Form::Required => argument.value_name(self.name.to_uppercase()).required(true),
-            Form::Optional => argument.value_name(self.name.to_uppercase()),
-            Form::Rest => argument
-                .value_name(self.name.to_uppercase())
-                .num_args(0..)
-                .trailing_var_arg(true)
-                .allow_hyphen_values(true),
-        }
-    }
+fn takes_several(arg: &clap::Arg) -> bool {
+    matches!(arg.get_action(), clap::ArgAction::Append)
+        || arg
+            .get_num_args()
+            .is_some_and(|range| range.max_values() > 1)
 }
 
-/// What the command line gave the script.
 #[derive(Any)]
 #[rune(item = ::cli)]
-struct Given {
-    /// The subcommand, below the subcommand it belongs to.
-    subcommand: Vec<String>,
-    values: BTreeMap<String, Held>,
+struct ArgMatches {
+    /// What was declared, as `clap` only tells an unknown argument from one not given in a debug
+    /// build.
+    command: clap::Command,
+    matches: clap::ArgMatches,
 }
 
-/// What was given for an argument.
-enum Held {
-    Flag(bool),
-    One(Option<String>),
-    Many(Vec<String>),
-}
-
-impl Given {
-    /// Takes what `matches` has for `command` and the subcommand given.
-    fn take(&mut self, command: &Command, matches: &ArgMatches) {
-        for Argument { name, form, .. } in &command.arguments {
-            let value = match form {
-                Form::Flag => Held::Flag(matches.get_flag(name)),
-                Form::Option { .. } | Form::Required | Form::Optional => {
-                    Held::One(matches.get_one(name).cloned())
-                }
-                Form::Repeated { .. } | Form::Rest => Held::Many(
-                    matches
-                        .get_many(name)
-                        .unwrap_or_default()
-                        .cloned()
-                        .collect(),
-                ),
-            };
-            self.values.insert(name.clone(), value);
-        }
-        for subcommand in &command.subcommands {
-            if let Some(matches) = matches.subcommand_matches(&subcommand.name) {
-                self.subcommand.push(subcommand.name.clone());
-                self.take(subcommand, matches);
-            }
+impl ArgMatches {
+    #[rune::function(keep)]
+    fn get_flag(&self, id: &str) -> VmResult<bool> {
+        vm_try!(self.declares(id));
+        match self.matches.try_get_one::<bool>(id) {
+            Ok(Some(flag)) => VmResult::Ok(*flag),
+            Ok(None) | Err(_) => vm_panic!(format!("argument {id:?} is not a flag")),
         }
     }
 
     #[rune::function(keep)]
-    fn flag(&self, name: &str) -> VmResult<bool> {
-        match self.values.get(name) {
-            Some(Held::Flag(given)) => VmResult::Ok(*given),
-            _ => vm_panic!(format!("no flag {name:?} is declared here")),
+    fn get_one(&self, id: &str) -> VmResult<Option<String>> {
+        vm_try!(self.declares(id));
+        match self.matches.try_get_one::<String>(id) {
+            Ok(value) => VmResult::Ok(value.cloned()),
+            Err(_) => vm_panic!(format!("argument {id:?} is a flag")),
         }
     }
 
     #[rune::function(keep)]
-    fn value(&self, name: &str) -> VmResult<Option<String>> {
-        match self.values.get(name) {
-            Some(Held::One(value)) => VmResult::Ok(value.clone()),
-            _ => vm_panic!(format!(
-                "no argument {name:?} with one value is declared here"
-            )),
+    fn get_many(&self, id: &str) -> VmResult<Option<Vec<String>>> {
+        vm_try!(self.declares(id));
+        match self.matches.try_get_many::<String>(id) {
+            Ok(values) => VmResult::Ok(values.map(|values| values.cloned().collect())),
+            Err(_) => vm_panic!(format!("argument {id:?} is a flag")),
         }
     }
 
     #[rune::function(keep)]
-    fn values(&self, name: &str) -> VmResult<Vec<String>> {
-        match self.values.get(name) {
-            Some(Held::Many(values)) => VmResult::Ok(values.clone()),
-            _ => vm_panic!(format!(
-                "no argument {name:?} with many values is declared here"
-            )),
+    fn subcommand(&self) -> Option<(String, Self)> {
+        let (name, matches) = self.matches.subcommand()?;
+        let command = self.command.find_subcommand(name)?.clone();
+        Some((
+            name.to_owned(),
+            Self {
+                command,
+                matches: matches.clone(),
+            },
+        ))
+    }
+
+    fn declares(&self, id: &str) -> VmResult<()> {
+        if !self.command.get_arguments().any(|arg| arg.get_id() == id) {
+            vm_panic!(format!("no argument {id:?} is declared here"));
         }
+        VmResult::Ok(())
     }
 }
 
@@ -318,26 +353,31 @@ impl Stopped {
 #[rune::module(::cli)]
 pub fn module() -> Result<Module, ContextError> {
     let mut module = Module::from_meta(self::module_meta)?;
+    module.ty::<ArgAction>()?;
+    module.ty::<Arg>()?;
+    module.function_meta(Arg::new__meta)?;
+    module.function_meta(Arg::long__meta)?;
+    module.function_meta(Arg::short__meta)?;
+    module.function_meta(Arg::help__meta)?;
+    module.function_meta(Arg::value_name__meta)?;
+    module.function_meta(Arg::required__meta)?;
+    module.function_meta(Arg::action__meta)?;
+    module.function_meta(Arg::num_args__meta)?;
+    module.function_meta(Arg::trailing_var_arg__meta)?;
+    module.function_meta(Arg::allow_hyphen_values__meta)?;
     module.ty::<Command>()?;
     module.function_meta(Command::new__meta)?;
-    module.function_meta(Command::flag__meta)?;
-    module.function_meta(Command::option__meta)?;
-    module.function_meta(Command::repeated__meta)?;
-    module.function_meta(Command::required__meta)?;
-    module.function_meta(Command::optional__meta)?;
-    module.function_meta(Command::rest__meta)?;
+    module.function_meta(Command::about__meta)?;
+    module.function_meta(Command::arg__meta)?;
     module.function_meta(Command::subcommand__meta)?;
-    module.function_meta(Command::parse__meta)?;
-    module.ty::<Given>()?;
-    module.field_function(&Protocol::GET, "subcommand", |given: &Given| {
-        if given.subcommand.is_empty() {
-            vm_panic!("no subcommands are declared");
-        }
-        VmResult::Ok(given.subcommand.join(" "))
-    })?;
-    module.function_meta(Given::flag__meta)?;
-    module.function_meta(Given::value__meta)?;
-    module.function_meta(Given::values__meta)?;
+    module.function_meta(Command::subcommand_required__meta)?;
+    module.function_meta(Command::arg_required_else_help__meta)?;
+    module.function_meta(Command::try_get_matches_from__meta)?;
+    module.ty::<ArgMatches>()?;
+    module.function_meta(ArgMatches::get_flag__meta)?;
+    module.function_meta(ArgMatches::get_one__meta)?;
+    module.function_meta(ArgMatches::get_many__meta)?;
+    module.function_meta(ArgMatches::subcommand__meta)?;
     module.ty::<Stopped>()?;
     module.function_meta(Stopped::display__meta)?;
     module.function_meta(Stopped::debug__meta)?;

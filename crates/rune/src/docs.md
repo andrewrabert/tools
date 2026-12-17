@@ -10,50 +10,65 @@ These come on top of Rune's standard library and the `base64`, `fs`, `http`, `ra
 
 ## cli
 
-    Command::new(name, about)
-        A command, described for its help.
-    Command.flag(name, help)                    --name
-    Command.option(name, VALUE, help)           --name VALUE
-    Command.repeated(name, VALUE, help)         --name VALUE, any number of times
-    Command.required(name, help)                NAME
-    Command.optional(name, help)                [NAME]
-    Command.rest(name, help)                    [NAME]..., all that is left, options included
+The part of Rust's clap that scripts use, under the same names: https://docs.rs/clap/latest/clap/
+
+    Command::new(name) -> Command
+    Command.about(text)
+    Command.arg(Arg)
     Command.subcommand(Command)
-        Each gives the command back, so they chain. VALUE is what the help calls the value. A command
-        with subcommands needs one of them given, and has only options of its own.
-    Command.parse(arguments) -> Result<Given>
-        What main(args) was given. Pass the error on with `?`: the script then ends by printing its
-        help and exiting 0 for --help, or by printing the mistake and exiting 2.
+    Command.subcommand_required(bool)
+    Command.arg_required_else_help(bool)
+        Each gives the command back, so they chain.
+    Command.try_get_matches_from(arguments) -> Result<ArgMatches>
+        Takes what main(args) was given, which has no program name in front. Pass the error on with
+        `?`: the script then ends by printing its help and exiting 0 for --help, or by printing the
+        mistake and exiting 2.
 
-    Given.subcommand                            its name; one below another is "outer inner"
-    Given.flag(name) -> bool
-    Given.value(name) -> Option<String>         of an option, required or optional
-    Given.values(name) -> Vec<String>           of a repeated or rest
+    Arg::new(id) -> Arg                         by position, unless it has a long or short
+    Arg.long(name)                              --name
+    Arg.short(CHARACTER)                        -n
+    Arg.help(text)
+    Arg.value_name(text)                        what the help calls the value
+    Arg.required(bool)
+    Arg.action(ArgAction)
+        ArgAction::SetTrue                      a flag, which takes no value
+        ArgAction::Append                       can be given any number of times
+    Arg.num_args(NUMBER or RANGE)               such as 2 or 0..
+    Arg.trailing_var_arg(bool)                  all that is left, for the last one by position
+    Arg.allow_hyphen_values(bool)               values can start with a hyphen
+        Each gives the argument back, so they chain.
 
-Declaring a name twice panics, and so does reading one that the command given does not declare.
+    ArgMatches.get_flag(id) -> bool
+    ArgMatches.get_one(id) -> Option<String>
+    ArgMatches.get_many(id) -> Option<Vec<String>>
+        None if it was not given.
+    ArgMatches.subcommand() -> Option<(name, ArgMatches)>
+
+A mistake in what is declared panics, and so does reading an argument that is not declared.
 
 ```rune
-use cli::Command;
+use cli::{Arg, ArgAction, Command};
 
 pub fn main() {
-    let command = Command::new("dotfiles", "Set up this machine")
-        .flag("verbose", "Say more")
-        .subcommand(Command::new("update", "Run the update steps")
-            .repeated("skip", "REGEX", "Leave out the steps that match")
-            .optional("pattern", "Only run the steps that match")
-            .rest("args", "Arguments for the step"))
-        .subcommand(Command::new("link-bin", "Link the commands"));
+    let command = Command::new("dotfiles")
+        .about("Set up this machine")
+        .subcommand_required(true)
+        .arg(Arg::new("verbose").long("verbose").short('v').help("Say more").action(ArgAction::SetTrue))
+        .subcommand(Command::new("update")
+            .about("Run the update steps")
+            .arg(Arg::new("skip").long("skip").short('s').value_name("REGEX").action(ArgAction::Append))
+            .arg(Arg::new("pattern").value_name("PATTERN").help("Only run the steps that match"))
+            .arg(Arg::new("args").num_args(0..).trailing_var_arg(true).allow_hyphen_values(true)))
+        .subcommand(Command::new("link-bin").about("Link the commands"));
 
-    let given = command.parse(["update", "--skip", "kde", "--skip=uv", "rust", "--force"])?;
-    assert!(!given.flag("verbose"));
-    match given.subcommand {
-        "update" => {
-            assert_eq!(given.values("skip"), ["kde", "uv"]);
-            assert_eq!(given.value("pattern"), Some("rust"));
-            assert_eq!(given.values("args"), ["--force"]);
-        }
-        other => panic!("{other}"),
-    }
+    let arguments = ["-v", "update", "-s", "kde", "--skip=uv", "rust", "--force"];
+    let matches = command.try_get_matches_from(arguments)?;
+    assert!(matches.get_flag("verbose"));
+    let (name, update) = matches.subcommand().unwrap();
+    assert_eq!(name, "update");
+    assert_eq!(update.get_many("skip"), Some(["kde", "uv"]));
+    assert_eq!(update.get_one("pattern"), Some("rust"));
+    assert_eq!(update.get_many("args"), Some(["--force"]));
     Ok(())
 }
 ```
@@ -496,9 +511,14 @@ pub fn main() {
 
 ## script
 
+    path() -> Result<String>
+        The full path of the script that was started with `runex FILE`, also in a script it loads.
     load(path) -> Result<Script>
         Compiles another script, without running anything of it. Its `mod` files are looked up from
         where it is.
+    load_with_modules(path, directory) -> Result<Script>
+        The same, but a `mod` file that is not there is looked up in the directory instead, so the
+        script can use modules of the one that loads it.
     Script.function(name) -> Result<Function>
         A public function of it, called like any other: an async one gives a future to await.
 

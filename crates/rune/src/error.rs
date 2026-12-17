@@ -52,6 +52,8 @@ pub enum Error {
     Compile { path: String, report: String },
     #[error("{path} has no function {name}")]
     NoFunction { path: String, name: String },
+    #[error("the script was not started from a file")]
+    NotStartedFromFile,
     #[error("setting up the modules of a script")]
     Context(#[source] ContextError),
     /// Its source names the template and line.

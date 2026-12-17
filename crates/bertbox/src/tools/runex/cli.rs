@@ -16,13 +16,14 @@ What the script prints goes to stdout, followed by the value it returns, in debu
 A script that does not compile, panics, or returns an Err prints why to stderr and exits 1, or 2 for wrong arguments to its `cli` command.
 
 The language is described at https://rune-rs.github.io/book/
+The `rune` tool checks, tests, formats and documents scripts.
 
 Examples:
-  rune -c '(1..=10).iter().sum::<i64>()'
-  rune script.rn first second
-  echo 'pub fn main() { println!(\"hello\") }' | rune"
+  runex -c '(1..=10).iter().sum::<i64>()'
+  runex script.rn first second
+  echo 'pub fn main() { println!(\"hello\") }' | runex"
 )]
-pub struct Rune {
+pub struct Runex {
     /// Rune file to run, or - for stdin [default: stdin, unless it is a terminal]
     /// and the arguments for its main, where options after FILE belong too
     // One argument, as an option right after FILE would otherwise be taken for one of this tool.

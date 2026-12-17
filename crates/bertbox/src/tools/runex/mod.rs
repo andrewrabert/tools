@@ -5,15 +5,15 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use anyhow::{Context as _, Error, Result, anyhow, bail};
-use bertbox_rune::{Scripts, Stopped};
+use bertbox_rune::{Printing, Scripts, Stopped};
 use rune::runtime::{Value, VmError, VmExecution};
 use rune::{Hash, Options, Vm};
 
 use crate::source::Source;
 use crate::tools::Tool;
-pub use crate::tools::rune::cli::Rune;
+pub use crate::tools::runex::cli::Runex;
 
-impl Tool for Rune {
+impl Tool for Runex {
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,
@@ -28,7 +28,7 @@ impl Tool for Rune {
     }
 }
 
-fn run(args: Rune) -> Result<()> {
+fn run(args: Runex) -> Result<()> {
     if args.docs {
         io::stdout().write_all(bertbox_rune::DOCS.as_bytes())?;
         return Ok(());
@@ -110,7 +110,7 @@ impl Script {
 
     fn run(self) -> Result<Returned> {
         let scripts = Scripts::default();
-        let context = bertbox_rune::context(&scripts)?;
+        let context = bertbox_rune::context(&scripts, Printing::Stdout)?;
         let mut options = Options::default();
         options.script(matches!(self.entry, Entry::Body));
         let unit = scripts.compile(&context, self.source, &options)?;

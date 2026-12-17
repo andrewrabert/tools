@@ -142,7 +142,7 @@ Create and unpack archives
 
 ### Rune
 
-- `rune`: Run a Rune script
+- `runex`: Run a Rune script
 
 ### System
 
@@ -191,6 +191,7 @@ Commands from upstream crates
 
 - `dotenvy`: Run a command using the environment in a .env file (upstream dotenvy)
 - `qrencode`: Print text as a QR code to the terminal (upstream qrcode)
+- `rune`: Check, test, format, document and run Rune code (upstream rune)
 
 ### Bertbox
 

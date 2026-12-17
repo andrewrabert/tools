@@ -35,6 +35,14 @@ pub use crate::script::{CompileError, Scripts};
 /// The reference of the modules this crate defines, in Markdown.
 pub const DOCS: &str = include_str!("docs.md");
 
+/// Where what a script prints goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Printing {
+    Stdout,
+    /// To whoever runs the script, whose own module has to provide the printing functions.
+    Captured,
+}
+
 /// Everything a script can use. The scripts it loads join `scripts`.
 ///
 /// That is Rune's standard library, the modules of `rune-modules`, and the modules of this crate,
@@ -43,8 +51,8 @@ pub const DOCS: &str = include_str!("docs.md");
 /// # Errors
 ///
 /// When two modules define the same item.
-pub fn context(scripts: &Scripts) -> Result<Context, ContextError> {
-    let mut context = rune_modules::with_config(true)?;
+pub fn context(scripts: &Scripts, printing: Printing) -> Result<Context, ContextError> {
+    let mut context = rune_modules::with_config(printing == Printing::Stdout)?;
     for module in [
         cli::module()?,
         date::module()?,

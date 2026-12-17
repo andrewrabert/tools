@@ -3,11 +3,11 @@ use std::sync::Arc;
 use rune::runtime::Value;
 use rune::{Diagnostics, Source, Sources, Vm};
 
-use crate::{DOCS, Scripts, context};
+use crate::{DOCS, Printing, Scripts, context};
 
 /// Runs a script whose `main` gives a `Result`, giving the debug form of its error.
 fn run(code: &str) -> Result<(), String> {
-    let context = context(&Scripts::default()).unwrap();
+    let context = context(&Scripts::default(), Printing::Stdout).unwrap();
     let mut sources = Sources::new();
     sources.insert(Source::memory(code).unwrap()).unwrap();
     let mut diagnostics = Diagnostics::without_warnings();
@@ -214,12 +214,13 @@ fn stops_the_script_on_wrong_arguments() {
         (r#"["--help"]"#, "Usage: copy [OPTIONS] <FROM> [TO]"),
     ] {
         let error = run(&format!(
-            r#"pub fn main() {{
-                cli::Command::new("copy", "Copy")
-                    .flag("force", "Replace")
-                    .required("from", "Source")
-                    .optional("to", "Destination")
-                    .parse({arguments})?;
+            r#"use cli::{{Arg, ArgAction, Command}};
+            pub fn main() {{
+                Command::new("copy")
+                    .arg(Arg::new("force").long("force").short('f').action(ArgAction::SetTrue))
+                    .arg(Arg::new("from").value_name("FROM").required(true))
+                    .arg(Arg::new("to").value_name("TO"))
+                    .try_get_matches_from({arguments})?;
                 Ok(())
             }}"#
         ))
@@ -231,42 +232,53 @@ fn stops_the_script_on_wrong_arguments() {
 #[test]
 fn panics_on_a_mistaken_declaration() {
     for (declaration, reason) in [
-        (r#".flag("a", "").option("a", "A", "")"#, "declared twice"),
         (
-            r#".subcommand(Command::new("b", "").flag("a", "")).flag("a", "")"#,
+            r#".arg(Arg::new("a")).arg(Arg::new("a"))"#,
             "declared twice",
         ),
         (
-            r#".flag("a", "").subcommand(Command::new("b", "").flag("a", ""))"#,
+            r#".arg(Arg::new("a").long("x")).arg(Arg::new("b").long("x"))"#,
             "declared twice",
         ),
         (
-            r#".subcommand(Command::new("b", "")).subcommand(Command::new("b", ""))"#,
+            r#".arg(Arg::new("a").short('x')).arg(Arg::new("b").short('x'))"#,
             "declared twice",
         ),
-        (r#".flag("--a", "")"#, "cannot name an argument"),
-        (r#".flag("help", "")"#, "cannot name an argument"),
         (
-            r#".optional("a", "").required("b", "")"#,
+            r#".subcommand(Command::new("b")).subcommand(Command::new("b"))"#,
+            "declared twice",
+        ),
+        (
+            r#".subcommand(Command::new("b").arg(Arg::new("a")).arg(Arg::new("a")))"#,
+            "declared twice",
+        ),
+        (r#".arg(Arg::new("a").long("--a"))"#, "written like that"),
+        (r#".arg(Arg::new("a").short('h'))"#, "in the way of --help"),
+        (
+            r#".arg(Arg::new("a").long("help"))"#,
+            "in the way of --help",
+        ),
+        (
+            r#".arg(Arg::new("a").action(ArgAction::SetTrue))"#,
+            "takes no value",
+        ),
+        (
+            r#".arg(Arg::new("a").trailing_var_arg(true))"#,
+            "without taking several values",
+        ),
+        (
+            r#".arg(Arg::new("a")).arg(Arg::new("b").required(true))"#,
             "cannot come after",
         ),
-        (r#".rest("a", "").optional("b", "")"#, "cannot come after"),
         (
-            r#".optional("a", "").subcommand(Command::new("b", ""))"#,
-            "cannot have subcommands",
+            r#".arg(Arg::new("a").num_args(0..)).arg(Arg::new("b"))"#,
+            "cannot come after",
         ),
-        (
-            r#".subcommand(Command::new("b", "")).optional("a", "")"#,
-            "cannot take",
-        ),
-        (r#".parse([])?.flag("a")"#, "no flag"),
-        (r#".flag("a", "").parse([])?.value("a")"#, "with one value"),
-        (".parse([])?.subcommand", "no subcommands"),
     ] {
         let error = run(&format!(
-            r#"use cli::Command;
+            r#"use cli::{{Arg, ArgAction, Command}};
             pub fn main() {{
-                let _ = Command::new("test", ""){declaration};
+                let _ = Command::new("test"){declaration}.try_get_matches_from([]);
                 Ok(())
             }}"#
         ))
@@ -276,19 +288,69 @@ fn panics_on_a_mistaken_declaration() {
 }
 
 #[test]
-fn names_a_nested_subcommand_by_its_path() {
-    run(
-        r#"use cli::Command;
+fn panics_on_reading_an_argument_as_what_it_is_not() {
+    for (reading, reason) in [
+        (r#"get_one("nope")"#, "no argument"),
+        (r#"get_flag("name")"#, "is not a flag"),
+        (r#"get_one("loud")"#, "is a flag"),
+        (r#"get_many("loud")"#, "is a flag"),
+    ] {
+        let error = run(&format!(
+            r#"use cli::{{Arg, ArgAction, Command}};
+            pub fn main() {{
+                let matches = Command::new("greet")
+                    .arg(Arg::new("loud").long("loud").action(ArgAction::SetTrue))
+                    .arg(Arg::new("name").long("name"))
+                    .try_get_matches_from([])?;
+                let _ = matches.{reading};
+                Ok(())
+            }}"#
+        ))
+        .unwrap_err();
+        assert!(error.contains(reason), "{reading}: {error}");
+    }
+}
+
+#[test]
+fn takes_the_number_of_values_an_argument_says() {
+    for (number, fits) in [
+        ("2", true),
+        ("1..3", true),
+        ("1..", true),
+        ("1..=2", true),
+        ("..3", true),
+        ("..=2", true),
+        ("..", true),
+        ("3", false),
+        ("3..", false),
+    ] {
+        let result = run(&format!(
+            r#"pub fn main() {{
+                let matches = cli::Command::new("add")
+                    .arg(cli::Arg::new("numbers").long("numbers").num_args({number}))
+                    .try_get_matches_from(["--numbers", "1", "2"])?;
+                assert_eq!(matches.get_many("numbers"), Some(["1", "2"]));
+                Ok(())
+            }}"#
+        ));
+        assert_eq!(result.is_ok(), fits, "{number}: {result:?}");
+    }
+}
+
+#[test]
+fn gives_a_subcommand_below_another() {
+    run(r#"use cli::{Arg, Command};
         pub fn main() {
-            let add = Command::new("add", "").required("name", "");
-            let git = Command::new("git", "").subcommand(Command::new("remote", "").subcommand(add));
-            let args = ["remote", "add", "origin"];
-            let given = git.parse(args)?;
-            assert_eq!(given.subcommand, "remote add");
-            assert_eq!(given.value("name"), Some(args[2]));
+            let add = Command::new("add").arg(Arg::new("name").required(true));
+            let git = Command::new("git").subcommand(Command::new("remote").subcommand(add));
+            let matches = git.try_get_matches_from(["remote", "add", "origin"])?;
+            let (remote, matches) = matches.subcommand().unwrap();
+            let (add, matches) = matches.subcommand().unwrap();
+            assert_eq!([remote, add], ["remote", "add"]);
+            assert_eq!(matches.get_one("name"), Some("origin"));
+            assert!(matches.subcommand().is_none());
             Ok(())
-        }"#,
-    )
+        }"#)
     .unwrap();
 }
 
@@ -477,6 +539,35 @@ fn matches_a_struct_that_two_scripts_include() {
         let update = script::load(path::join(root, "update.rn")?)?.function("main")?;
         assert_eq!(update(step, []).await, "unsupported");
         assert_eq!(update(step, ["--broken"]).await, "broken");
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn loads_a_script_with_the_modules_of_another() {
+    run_in_directory(
+        r#"
+        let modules = path::join(root, "public")?;
+        directory::create(path::join(modules, "deep")?)?;
+        files::write(path::join(modules, "name.rn")?, "pub fn get() { \"public\" }")?;
+        files::write(path::join(modules, "own.rn")?, "pub fn get() { \"public\" }")?;
+        files::write(path::join(modules, "deep/inner.rn")?, "pub fn get() { crate::name::get() }")?;
+        let private = path::join(root, "private")?;
+        directory::create(private)?;
+        files::write(path::join(private, "own.rn")?, "pub fn get() { \"private\" }")?;
+        let script = path::join(private, "mod.rn")?;
+        files::write(
+            script,
+            "mod name; mod own; mod deep { pub mod inner; } pub fn main() { [name::get(), own::get(), deep::inner::get()] }",
+        )?;
+
+        let main = script::load_with_modules(script, modules)?.function("main")?;
+        assert_eq!(main(), ["public", "private", "public"]);
+        assert!(script::load(script).is_err());
+
+        files::write(script, "mod nowhere;")?;
+        assert!(script::load_with_modules(script, modules).is_err());
         "#,
     )
     .unwrap();
