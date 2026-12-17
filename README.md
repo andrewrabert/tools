@@ -136,18 +136,9 @@ Create and unpack archives
 
 - `pi-config`: Manage Pi settings, models and packages from a spec directory
 
-### Python
-
-- `monty`: Run Python in the Monty sandbox
-- `montyx`: Run a Python script that acts on the machine, in Monty
-
 ### Rhai
 
 - `rhaix`: Run a Rhai script
-
-### Rune
-
-- `runex`: Run a Rune script
 
 ### System
 
@@ -196,7 +187,6 @@ Commands from upstream crates
 
 - `dotenvy`: Run a command using the environment in a .env file (upstream dotenvy)
 - `qrencode`: Print text as a QR code to the terminal (upstream qrcode)
-- `rune`: Check, test, format, document and run Rune code (upstream rune)
 
 ### Bertbox
 

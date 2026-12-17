@@ -21,11 +21,9 @@ bertbox-icanhazip = { path = "crates/icanhazip" }
 bertbox-immich = { path = "crates/immich" }
 bertbox-ipapi = { path = "crates/ipapi" }
 bertbox-jdownloader = { path = "crates/jdownloader" }
-bertbox-monty = { path = "crates/monty" }
 bertbox-nightlylink = { path = "crates/nightlylink" }
 bertbox-redump = { path = "crates/redump" }
 bertbox-rhai = { path = "crates/rhai" }
-bertbox-rune = { path = "crates/rune" }
 byte-unit = "5"
 dotenvy = "0.15"
 minijinja = { version = "3", features = ["json", "loop_controls", "preserve_order", "serde", "unicode", "urlencode"] }

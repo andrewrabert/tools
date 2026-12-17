@@ -234,15 +234,8 @@ tool_groups! {
     "Pi" {
         "pi-config" => pi_config::PiConfig,
     }
-    "Python" {
-        "monty" => monty::Monty,
-        "montyx" => montyx::Montyx,
-    }
     "Rhai" {
         "rhaix" => rhaix::Rhaix,
-    }
-    "Rune" {
-        "runex" => runex::Runex,
     }
     "System" {
         "aur-custom-repo" => aur_custom_repo::AurCustomRepo,
@@ -288,7 +281,6 @@ tool_groups! {
     "External": "Commands from upstream crates" {
         "dotenvy" => external::Dotenvy,
         "qrencode" => external::Qrencode,
-        "rune" => external::Rune,
     }
 }
 
@@ -443,9 +435,6 @@ fn main() -> ExitCode {
         }
     };
     let args: Vec<OsString> = env::args_os().collect();
-    if !as_bertbox {
-        tools::external::Rune::become_started(&args);
-    }
     Invocation::of(as_bertbox, &args).map_or_else(
         || run_any(as_bertbox, &args),
         |invocation| invocation.run(&args),
