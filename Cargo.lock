@@ -495,6 +495,7 @@ dependencies = [
  "bertbox-immich",
  "bertbox-ipapi",
  "bertbox-jdownloader",
+ "bertbox-monty",
  "bertbox-nightlylink",
  "bertbox-redump",
  "bertbox-rune",
@@ -672,6 +673,23 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "bertbox-monty"
+version = "0.1.0-dev"
+dependencies = [
+ "clap",
+ "monty",
+ "monty-types",
+ "nix 0.32.0",
+ "rpassword",
+ "serde",
+ "shlex 1.3.0",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "which",
 ]
 
 [[package]]

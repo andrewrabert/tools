@@ -26,6 +26,9 @@ Library crates for external services, free of CLI concerns (no clap, terminal ou
 What Rune scripts can use, command-line parsing with clap and terminal output included.
 - `crates/rune/` modules for files, processes, users, the terminal and the command line, documented in `src/docs.md`
 
+What Python scripts can use in Monty, command-line parsing with clap and terminal output included.
+- `crates/monty/` the `bertbox` module for files, processes, users and the command line, documented in `src/docs.md`
+
 Starts the binary and dispatches to a tool.
 - `crates/bertbox/src/main.rs` entry point & tool registry
 - `crates/bertbox/src/dispatch.rs` running bertbox

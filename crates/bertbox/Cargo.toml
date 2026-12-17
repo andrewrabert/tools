@@ -26,6 +26,7 @@ bertbox-icanhazip = { workspace = true }
 bertbox-immich = { workspace = true }
 bertbox-ipapi = { workspace = true }
 bertbox-jdownloader = { workspace = true }
+bertbox-monty = { workspace = true }
 bertbox-nightlylink = { workspace = true }
 bertbox-redump = { workspace = true }
 bertbox-rune = { workspace = true }

@@ -139,6 +139,7 @@ Create and unpack archives
 ### Python
 
 - `monty`: Run Python in the Monty sandbox
+- `montyx`: Run a Python script that acts on the machine, in Monty
 
 ### Rune
 

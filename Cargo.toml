@@ -21,6 +21,7 @@ bertbox-icanhazip = { path = "crates/icanhazip" }
 bertbox-immich = { path = "crates/immich" }
 bertbox-ipapi = { path = "crates/ipapi" }
 bertbox-jdownloader = { path = "crates/jdownloader" }
+bertbox-monty = { path = "crates/monty" }
 bertbox-nightlylink = { path = "crates/nightlylink" }
 bertbox-redump = { path = "crates/redump" }
 bertbox-rune = { path = "crates/rune" }

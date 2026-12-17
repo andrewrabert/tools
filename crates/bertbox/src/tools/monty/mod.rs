@@ -1,15 +1,14 @@
 mod cli;
 
-use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::io::{self, IsTerminal, Read, Write};
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail};
+use bertbox_monty::Printed;
 use monty::MontyRun;
 use monty_types::{
-    CompileOptions, ExcType, MontyException, MontyObject, PrintWriter, PrintWriterCallback,
-    ResourceLimits, ResourceTracker,
+    CompileOptions, MontyException, MontyObject, PrintWriter, ResourceLimits, ResourceTracker,
 };
 
 use crate::source::Source;
@@ -97,36 +96,6 @@ impl Program {
             PrintWriter::Callback(&mut Printed),
         )
     }
-}
-
-/// What a program prints, on bertbox's own stdout and stderr. A failed write, such as to a closed
-/// pipe, raises `OSError` in the program.
-struct Printed;
-
-impl PrintWriterCallback for Printed {
-    fn stdout_write(&mut self, output: Cow<'_, str>) -> Result<(), MontyException> {
-        io::stdout()
-            .write_all(output.as_bytes())
-            .map_err(|error| os_error(&error))
-    }
-
-    fn stdout_push(&mut self, end: char) -> Result<(), MontyException> {
-        write!(io::stdout(), "{end}").map_err(|error| os_error(&error))
-    }
-
-    fn stderr_write(&mut self, output: Cow<'_, str>) -> Result<(), MontyException> {
-        io::stderr()
-            .write_all(output.as_bytes())
-            .map_err(|error| os_error(&error))
-    }
-
-    fn stderr_push(&mut self, end: char) -> Result<(), MontyException> {
-        write!(io::stderr(), "{end}").map_err(|error| os_error(&error))
-    }
-}
-
-fn os_error(error: &io::Error) -> MontyException {
-    MontyException::new(ExcType::OSError, Some(error.to_string()))
 }
 
 #[cfg(test)]

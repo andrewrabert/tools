@@ -236,6 +236,7 @@ tool_groups! {
     }
     "Python" {
         "monty" => monty::Monty,
+        "montyx" => montyx::Montyx,
     }
     "Rune" {
         "runex" => runex::Runex,
