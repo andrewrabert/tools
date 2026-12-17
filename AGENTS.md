@@ -23,6 +23,9 @@ Library crates for external services, free of CLI concerns (no clap, terminal ou
 - `crates/jdownloader/` JDownloader API client
 - `crates/redump/` redump.org datfile client
 
+What Rhai scripts can use, command-line parsing with clap and terminal output included.
+- `crates/rhai/` modules for files, processes, users, the terminal and the command line, whose reference `docs()` makes from their doc comments
+
 What Rune scripts can use, command-line parsing with clap and terminal output included.
 - `crates/rune/` modules for files, processes, users, the terminal and the command line, documented in `src/docs.md`
 

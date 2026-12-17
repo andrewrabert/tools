@@ -29,6 +29,7 @@ bertbox-jdownloader = { workspace = true }
 bertbox-monty = { workspace = true }
 bertbox-nightlylink = { workspace = true }
 bertbox-redump = { workspace = true }
+bertbox-rhai = { workspace = true }
 bertbox-rune = { workspace = true }
 byte-unit = { workspace = true }
 clap = { version = "4", features = ["derive", "env", "string"] }
@@ -72,6 +73,7 @@ rand = "0.10"
 ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
 regex = { workspace = true }
 reqwest = { workspace = true }
+rhai = "1"
 rpassword = "7"
 ruff_python_ast = "=0.0.24"
 ruff_python_formatter = "=0.0.24"

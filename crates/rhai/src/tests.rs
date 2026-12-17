@@ -1,0 +1,170 @@
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+
+use rhai::{Dynamic, EvalAltResult};
+
+use crate::{Stopped, docs, engine, modules};
+
+/// What the code ends with, or why it failed.
+fn run(code: &str) -> Result<Dynamic, Box<EvalAltResult>> {
+    engine(None).eval::<Dynamic>(code)
+}
+
+fn failure(code: &str) -> String {
+    run(code).expect_err("the code fails").to_string()
+}
+
+#[test]
+fn documents_every_module_in_the_names_a_script_uses() {
+    let docs = docs();
+    for (name, _) in modules() {
+        assert!(
+            docs.contains(&format!("\n## {name}\n\n")),
+            "{name} is missing:\n{docs}"
+        );
+    }
+    for rust in ["&str", "&mut", "Result<", "i64", "EvalAltResult", "///"] {
+        assert!(!docs.contains(rust), "{rust} shows:\n{docs}");
+    }
+    assert!(
+        docs.contains("- `Command.cwd(directory: string) -> Command`"),
+        "{docs}"
+    );
+    assert!(docs.contains("- `TempFile.path -> string`"), "{docs}");
+    assert!(docs.contains("- `process::CAPTURE`: Output"), "{docs}");
+}
+
+#[test]
+fn says_what_failed_and_why() {
+    let error = failure(r#"files::read("/nonexistent/file")"#);
+    assert!(error.contains("/nonexistent/file"), "{error}");
+    let error = failure(r#"process::command("false", []).run()"#);
+    assert!(error.contains("false") && error.contains('1'), "{error}");
+    let error = failure(r#"process::command("true", []).run().stdout"#);
+    assert!(error.contains("stdout"), "{error}");
+}
+
+#[test]
+fn feeds_and_captures_a_program() {
+    let code = r#"process::command("cat", []).stdin(" hi ").capture().stdout"#;
+    assert_eq!(run(code).unwrap().into_string().unwrap(), " hi ");
+    let code = r#"process::command("sh", ["-c", "exit 3"]).allow_failure().run().exit_code"#;
+    assert_eq!(run(code).unwrap().as_int().unwrap(), 3);
+    let code = r#"process::command("sh", ["-c", "kill -TERM $$"]).allow_failure().run().exit_code"#;
+    assert_eq!(run(code).unwrap().as_int().unwrap(), 128 + 15);
+}
+
+#[test]
+fn exchanges_more_than_a_pipe_holds() {
+    let code = r#"
+        let text = "";
+        text.pad(1_000_000, 'x');
+        process::command("cat", []).stdin(text).capture().stdout.len()
+    "#;
+    assert_eq!(run(code).unwrap().as_int().unwrap(), 1_000_000);
+}
+
+#[test]
+fn replaces_a_file_but_keeps_its_mode() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("file");
+    fs::write(&path, "old").unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o751)).unwrap();
+    let path = path.to_str().unwrap();
+    let _ = run(&format!(r#"files::write_atomic({path:?}, "new")"#)).unwrap();
+    assert_eq!(fs::read_to_string(path).unwrap(), "new");
+    assert_eq!(
+        run(&format!("files::mode({path:?})"))
+            .unwrap()
+            .as_int()
+            .unwrap(),
+        0o751
+    );
+}
+
+#[test]
+fn never_deletes_through_a_symlink() {
+    let directory = tempfile::tempdir().unwrap();
+    let link = directory.path().join("link");
+    std::os::unix::fs::symlink(directory.path(), &link).unwrap();
+    let error = failure(&format!("directory::delete({:?})", link.to_str().unwrap()));
+    assert!(error.contains("not a directory"), "{error}");
+    assert!(directory.path().exists());
+}
+
+#[test]
+fn deletes_what_is_temporary() {
+    let code = r"
+        let file = temp::file();
+        let kept = file.path;
+        let dropped = temp::directory().path;
+        [path::kind(kept), path::kind(dropped)]
+    ";
+    let kinds: Vec<Dynamic> = run(code).unwrap().into_array().unwrap();
+    assert_eq!(kinds[0].clone().into_string().unwrap(), "file");
+    assert!(kinds[1].is_unit());
+}
+
+#[test]
+fn stops_the_script_on_wrong_arguments() {
+    let code = r#"cli::command("tool").arg(cli::arg("name").long("name")).try_get_matches_from(["--nope"])"#;
+    let error = run(code).unwrap_err();
+    let EvalAltResult::ErrorRuntime(value, _) = error.unwrap_inner() else {
+        panic!("{error}");
+    };
+    assert!(value.is::<Stopped>(), "{value:?}");
+}
+
+#[test]
+fn reads_arguments_as_declared() {
+    let code = r#"
+        let matches = cli::command("tool")
+            .arg(cli::arg("force").long("force").action(cli::SET_TRUE))
+            .arg(cli::arg("names").num_args_min(1))
+            .try_get_matches_from(["--force", "a", "b"]);
+        [matches.get_flag("force"), matches.get_many("names")]
+    "#;
+    assert_eq!(format!("{:?}", run(code).unwrap()), r#"[true, ["a", "b"]]"#);
+    let error =
+        failure(r#"cli::command("tool").arg(cli::arg("x").long("help")).try_get_matches_from([])"#);
+    assert!(error.contains("--help"), "{error}");
+    let error = failure(r#"cli::command("tool").try_get_matches_from([]).get_one("x")"#);
+    assert!(error.contains("declared"), "{error}");
+}
+
+#[test]
+fn keeps_the_order_of_an_ini_file() {
+    let code = r#"
+        let format = ini::format().spaces_around_separator(true);
+        let file = format.parse("[b]\nz=1\na=2\n[a]\nk=v\n");
+        file.set("b", "m", "3");
+        file.remove("b", "z");
+        format.text(file)
+    "#;
+    assert_eq!(
+        run(code).unwrap().into_string().unwrap(),
+        "[b]\na = 2\nm = 3\n[a]\nk = v\n"
+    );
+    let error = failure(
+        r#"let file = ini::format().parse(""); file.set("a", "k", "x\ny"); ini::format().text(file)"#,
+    );
+    assert!(error.contains('k'), "{error}");
+}
+
+#[test]
+fn imports_from_the_directory_of_the_started_script() {
+    let directory = tempfile::tempdir().unwrap();
+    fs::create_dir(directory.path().join("deep")).unwrap();
+    fs::write(directory.path().join("name.rhai"), r#"fn get() { "top" }"#).unwrap();
+    fs::write(
+        directory.path().join("deep/inner.rhai"),
+        r#"import "name" as name; fn get() { name::get() }"#,
+    )
+    .unwrap();
+    let started = directory.path().join("main.rhai");
+    let ran = engine(Some(&started))
+        .eval::<String>(r#"import "deep/inner" as inner; inner::get() + " " + script::path()"#)
+        .unwrap();
+    assert_eq!(ran, format!("top {}", started.display()));
+    assert!(failure("script::path()").contains("file"));
+}

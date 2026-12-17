@@ -238,6 +238,9 @@ tool_groups! {
         "monty" => monty::Monty,
         "montyx" => montyx::Montyx,
     }
+    "Rhai" {
+        "rhaix" => rhaix::Rhaix,
+    }
     "Rune" {
         "runex" => runex::Runex,
     }

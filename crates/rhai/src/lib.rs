@@ -1,0 +1,75 @@
+//! What Rhai scripts can do to the machine they run on: files, processes, users, the terminal
+//! and the command line.
+
+mod arguments;
+mod cli;
+mod contents;
+mod directory;
+mod docs;
+mod env;
+mod error;
+mod files;
+mod host;
+mod ini;
+mod path;
+mod process;
+mod regex;
+mod script;
+mod symlink;
+mod temp;
+mod terminal;
+mod user;
+mod uuid;
+
+use std::path::Path;
+
+use rhai::{Dynamic, Engine, Module};
+
+pub use crate::cli::Stopped;
+pub use crate::docs::docs;
+
+/// The modules of this crate, by the name a script uses each under.
+fn modules() -> [(&'static str, Module); 15] {
+    [
+        ("cli", cli::module()),
+        ("directory", directory::module()),
+        ("env", env::module()),
+        ("files", files::module()),
+        ("host", host::module()),
+        ("ini", ini::module()),
+        ("path", path::module()),
+        ("process", process::module()),
+        ("regex", regex::module()),
+        ("script", script::module()),
+        ("symlink", symlink::module()),
+        ("temp", temp::module()),
+        ("terminal", terminal::module()),
+        ("user", user::module()),
+        ("uuid", uuid::module()),
+    ]
+}
+
+/// Everything a script can use: Rhai's standard library and the modules of this crate.
+///
+/// A script started from `file` imports its modules from the directory `file` is in, however
+/// deep the module that imports them.
+#[must_use]
+pub fn engine(file: Option<&Path>) -> Engine {
+    let mut engine = Engine::new();
+    // A script nests as deeply as its author writes it; the limit on calls still stops recursion.
+    engine.set_max_expr_depths(0, 0);
+    for (name, module) in modules() {
+        engine.register_static_module(name, module.into());
+    }
+    if let Some(file) = file {
+        engine.set_default_tag(Dynamic::from(file.to_string_lossy().into_owned()));
+        let directory = file.parent().unwrap_or_else(|| Path::new("."));
+        engine.set_module_resolver(rhai::module_resolvers::FileModuleResolver::new_with_path(
+            directory,
+        ));
+    }
+    engine
+}
+
+#[cfg(test)]
+mod tests;

@@ -24,6 +24,7 @@ bertbox-jdownloader = { path = "crates/jdownloader" }
 bertbox-monty = { path = "crates/monty" }
 bertbox-nightlylink = { path = "crates/nightlylink" }
 bertbox-redump = { path = "crates/redump" }
+bertbox-rhai = { path = "crates/rhai" }
 bertbox-rune = { path = "crates/rune" }
 byte-unit = "5"
 dotenvy = "0.15"

@@ -80,6 +80,7 @@ pub mod radix;
 pub mod redump_verifier;
 pub mod reencode_lossless;
 pub mod rerename;
+pub mod rhaix;
 pub mod rife;
 pub mod runex;
 pub mod surface_spec;
