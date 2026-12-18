@@ -35,6 +35,21 @@ fn documents_every_module_in_the_names_a_script_uses() {
 }
 
 #[test]
+fn a_group_has_its_members_and_those_it_is_the_primary_group_of() {
+    let me = nix::unistd::User::from_uid(nix::unistd::Uid::current())
+        .unwrap()
+        .unwrap();
+    let primary = nix::unistd::Group::from_gid(me.gid).unwrap().unwrap();
+    let code = format!(r#"user::group("{}").has_user("{}")"#, primary.name, me.name);
+    assert!(run(&code).unwrap().as_bool().unwrap());
+    let code = format!(
+        r#"user::group("{}").has_user("no-such-user-here")"#,
+        primary.name
+    );
+    assert!(!run(&code).unwrap().as_bool().unwrap());
+}
+
+#[test]
 fn says_what_failed_and_why() {
     let error = failure(r#"files::read("/nonexistent/file")"#);
     assert!(error.contains("/nonexistent/file"), "{error}");

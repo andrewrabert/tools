@@ -1,6 +1,5 @@
 //! Users and groups.
 
-use nix::unistd::Gid;
 // What the code `export_module` generates uses, by name.
 #[allow(clippy::wildcard_imports)]
 use rhai::plugin::*;
@@ -9,7 +8,6 @@ use rhai::plugin::*;
 pub struct User {
     name: String,
     uid: u32,
-    gid: Gid,
 }
 
 #[derive(Clone)]
@@ -23,7 +21,6 @@ pub struct Group {
 #[export_module]
 pub mod functions {
     use rhai::INT;
-    use std::ffi::CString;
 
     use nix::unistd::{self, Uid};
     use rhai::Array;
@@ -48,7 +45,6 @@ pub mod functions {
         Ok(User {
             name: user.name,
             uid: uid.as_raw(),
-            gid: user.gid,
         })
     }
 
@@ -78,26 +74,6 @@ pub mod functions {
         INT::from(user.uid)
     }
 
-    /// The names of the groups the user is in, their primary group included, sorted.
-    #[rhai_fn(global, pure, return_raw)]
-    pub fn groups(user: &mut User) -> Result<Array, Box<EvalAltResult>> {
-        let failed = |source: nix::Error| Error::Lookup {
-            what: format!("the groups of {}", user.name),
-            source: source.into(),
-        };
-        let name = CString::new(user.name.as_str()).map_err(|_| failed(nix::Error::EINVAL))?;
-        let mut groups = unistd::getgrouplist(&name, user.gid)
-            .map_err(failed)?
-            .into_iter()
-            .map(|gid| {
-                let group = unistd::Group::from_gid(gid).map_err(failed)?;
-                Ok(group.map_or_else(|| gid.to_string(), |group| group.name))
-            })
-            .collect::<Result<Vec<_>, Error>>()?;
-        groups.sort_unstable();
-        Ok(groups.into_iter().map(Dynamic::from).collect())
-    }
-
     #[rhai_fn(get = "name", pure)]
     pub fn group_name(group: &mut Group) -> String {
         group.name.clone()
@@ -112,6 +88,20 @@ pub mod functions {
     #[rhai_fn(get = "members", pure)]
     pub fn members(group: &mut Group) -> Array {
         group.members.iter().cloned().map(Dynamic::from).collect()
+    }
+
+    /// Whether the user of that name is in the group: the group lists them, or
+    /// it is their primary group. False for a user who does not exist.
+    #[rhai_fn(global, pure, return_raw)]
+    pub fn has_user(group: &mut Group, user: &str) -> Result<bool, Box<EvalAltResult>> {
+        if group.members.iter().any(|member| member == user) {
+            return Ok(true);
+        }
+        let found = unistd::User::from_name(user).map_err(|source| Error::Lookup {
+            what: format!("user {user}"),
+            source: source.into(),
+        })?;
+        Ok(found.is_some_and(|found| found.gid.as_raw() == group.gid))
     }
 }
 
