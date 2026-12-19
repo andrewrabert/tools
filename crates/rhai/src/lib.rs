@@ -28,7 +28,7 @@ use std::path::Path;
 
 use rhai::{Dynamic, Engine, Module};
 
-pub use crate::cli::Stopped;
+pub use crate::cli::{Command, Stopped};
 pub use crate::docs::docs;
 
 /// The modules of this crate, by the name a script uses each under.

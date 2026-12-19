@@ -1,6 +1,7 @@
 mod atomic_write;
 use bertbox_core::chardet;
 mod clipboard;
+mod completions;
 use bertbox_core::cue;
 mod dirs;
 mod dispatch;

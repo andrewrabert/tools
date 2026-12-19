@@ -1,27 +1,47 @@
 use std::ffi::OsString;
+use std::path::PathBuf;
 
-use clap::Args as ClapArgs;
+use clap::{Args as ClapArgs, Subcommand};
+
+use crate::completions::Shell;
 
 #[derive(ClapArgs)]
 #[command(
     about = <Self as crate::tools::Tool>::ABOUT,
-    after_help = "\
+    after_help = "Use 'rhaix run --help' for script execution and 'rhaix completions --help' for shell completion setup.\nThe language is described at https://rhai.rs/book/"
+)]
+pub struct Rhaix {
+    #[command(subcommand)]
+    pub command: Command,
+}
+
+#[derive(Subcommand)]
+pub enum Command {
+    /// Run a Rhai script
+    Run(Run),
+    /// Generate shell completions from a script's `command()` declaration
+    Completions(Completions),
+    /// Print the reference of the modules available to scripts
+    Docs,
+}
+
+#[derive(ClapArgs)]
+#[command(after_help = "\
 A script runs from its top, then from `fn main()`, or `fn main(args)` to take ARGS as an array of strings, if it has one.
 --code is run as a script of its own, without ARGS.
-Either can reach files, processes, users, the terminal and the command line through the modules --docs describes.
+Either can reach files, processes, users, the terminal and the command line through the modules 'rhaix docs' describes.
 A relative `import` path is found from the directory of FILE, whichever module imports it.
 
 What the script prints goes to stdout, followed by the value it ends with, in debug form, unless that is ().
 A script that does not compile or throws prints why to stderr and exits 1, or 2 for wrong arguments to its `cli` command.
 
-The language is described at https://rhai.rs/book/
-
 Examples:
-  rhaix -c '[1, 2, 3, 4].reduce(|sum, n| sum + n, 0)'
-  rhaix script.rhai first second
-  echo 'print(\"hello\")' | rhaix"
-)]
-pub struct Rhaix {
+  rhaix run -c '[1, 2, 3, 4].reduce(|sum, n| sum + n, 0)'
+  rhaix run script.rhai first second
+  echo 'print(\"hello\")' | rhaix run -
+
+An executable script can start with: #!/usr/bin/env -S rhaix run")]
+pub struct Run {
     /// Rhai file to run, or - for stdin [default: stdin, unless it is a terminal]
     /// and the arguments for its main, where options after FILE belong too
     // One argument, as an option right after FILE would otherwise be taken for one of this tool.
@@ -35,7 +55,108 @@ pub struct Rhaix {
     /// Rhai code to run
     #[arg(short, long, value_name = "CODE")]
     pub code: Option<String>,
-    /// Print the reference of the modules for files, processes, users, the terminal and the command line
-    #[arg(long, exclusive = true)]
-    pub docs: bool,
+}
+
+#[derive(ClapArgs)]
+#[command(after_help = "\
+FILE must define fn command() returning a cli::Command, for example:
+  fn command() {
+      cli::command(\"backup\")
+          .arg(cli::arg(\"source\").required(true))
+  }
+  fn main(args) {
+      let matches = command().try_get_matches_from(args);
+      // Perform the work here.
+  }
+
+Generation runs top-level initialization, imports, and command(); it does not call main().
+Keep operational work in main(). Imports are resolved as with 'rhaix run'.
+Completions target the executable name declared by cli::command (backup above),
+not arguments after 'rhaix run FILE'. Regenerate after changing the CLI declaration.
+Without --output, script initialization and command() must keep stdout clear.
+
+Zsh setup for an executable named backup:
+  mkdir -p ~/.zsh/completions
+  rhaix completions zsh backup.rhai --output ~/.zsh/completions/_backup
+Add these lines to ~/.zshrc, placing fpath before your existing compinit if any:
+  fpath=(~/.zsh/completions $fpath)
+  autoload -Uz compinit
+  compinit
+Start a new shell, then type 'backup ' and press Tab.
+
+Fish setup (run these commands in fish):
+  mkdir -p $__fish_config_dir/completions
+  rhaix completions fish backup.rhai --output $__fish_config_dir/completions/backup.fish
+Start a new shell, then type 'backup ' and press Tab.")]
+pub struct Completions {
+    #[arg(value_name = "SHELL")]
+    pub shell: Shell,
+    /// Rhai file declaring `command()`
+    #[arg(value_name = "FILE", value_hint = clap::ValueHint::FilePath)]
+    pub file: PathBuf,
+    /// Write completions to this file, separate from script output [default: stdout]
+    #[arg(short, long, value_name = "PATH", value_hint = clap::ValueHint::FilePath)]
+    pub output: Option<PathBuf>,
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::Parser;
+
+    use super::*;
+
+    #[derive(Parser)]
+    struct Cli {
+        #[command(flatten)]
+        rhaix: Rhaix,
+    }
+
+    #[test]
+    fn run_passes_options_after_the_file_to_the_script() {
+        let cli =
+            Cli::try_parse_from(["rhaix", "run", "backup.rhai", "--help", "--code", "x"]).unwrap();
+        let Command::Run(run) = cli.rhaix.command else {
+            panic!("expected run");
+        };
+        assert_eq!(run.script, ["backup.rhai", "--help", "--code", "x"]);
+        assert!(run.code.is_none());
+        assert!(Cli::try_parse_from(["rhaix", "run", "-c", "1", "backup.rhai"]).is_err());
+    }
+
+    #[test]
+    fn requires_explicit_subcommands() {
+        for args in [
+            vec!["rhaix"],
+            vec!["rhaix", "backup.rhai"],
+            vec!["rhaix", "--docs"],
+        ] {
+            assert!(Cli::try_parse_from(args).is_err());
+        }
+        assert!(matches!(
+            Cli::try_parse_from(["rhaix", "docs"])
+                .unwrap()
+                .rhaix
+                .command,
+            Command::Docs
+        ));
+        assert!(Cli::try_parse_from(["rhaix", "completions", "bash", "backup.rhai"]).is_err());
+    }
+
+    #[test]
+    fn completion_options_can_follow_the_file() {
+        let cli = Cli::try_parse_from([
+            "rhaix",
+            "completions",
+            "zsh",
+            "backup.rhai",
+            "--output",
+            "_backup",
+        ])
+        .unwrap();
+        let Command::Completions(completions) = cli.rhaix.command else {
+            panic!("expected completions");
+        };
+        assert_eq!(completions.file, PathBuf::from("backup.rhai"));
+        assert_eq!(completions.output, Some(PathBuf::from("_backup")));
+    }
 }

@@ -3,18 +3,11 @@ use std::iter;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result};
-use clap::{Args as ClapArgs, ValueEnum};
-use clap_complete::Generator;
-use clap_complete::shells::{Fish, Zsh};
+use clap::Args as ClapArgs;
 
+use crate::completions::Shell;
 use crate::tools::Tool;
 use crate::{APP_NAME, Cli};
-
-#[derive(Clone, ValueEnum)]
-enum Shell {
-    Fish,
-    Zsh,
-}
 
 #[derive(ClapArgs)]
 #[command(about = <Self as Tool>::ABOUT)]
@@ -57,7 +50,7 @@ fn fish(all: bool) -> Result<()> {
         if name != APP_NAME && !all {
             continue;
         }
-        Fish.try_generate(command, &mut stdout)?;
+        Shell::Fish.try_generate(command, &mut stdout)?;
         for alias in command.get_all_aliases() {
             writeln!(stdout, "complete -c {alias} -w {name}")?;
         }
@@ -80,7 +73,7 @@ fn zsh(all: bool) -> Result<()> {
             continue;
         }
         let mut script = Vec::new();
-        Zsh.try_generate(command, &mut script)?;
+        Shell::Zsh.try_generate(command, &mut script)?;
         functions.push_str(strip_loader(&String::from_utf8(script)?, name)?);
         let names: Vec<&str> = iter::once(name).chain(command.get_all_aliases()).collect();
         services.push((name, names.join(" ")));

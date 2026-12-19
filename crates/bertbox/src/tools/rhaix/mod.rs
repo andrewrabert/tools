@@ -1,4 +1,5 @@
 mod cli;
+mod completions;
 
 use std::io::{self, IsTerminal, Read, Write};
 use std::path::PathBuf;
@@ -6,7 +7,7 @@ use std::process::ExitCode;
 
 use anyhow::{Context as _, Error, Result, anyhow, bail};
 use bertbox_rhai::Stopped;
-use rhai::{Array, Dynamic, EvalAltResult, Scope};
+use rhai::{AST, Array, Dynamic, Engine, EvalAltResult, Scope};
 
 use crate::source::Source;
 use crate::tools::Tool;
@@ -16,7 +17,14 @@ impl Tool for Rhaix {
     const ABOUT: &'static str = "Run a Rhai script";
 
     fn run(self) -> ExitCode {
-        match run(self) {
+        let result = match self.command {
+            cli::Command::Run(args) => run(args),
+            cli::Command::Completions(args) => completions::run(args),
+            cli::Command::Docs => io::stdout()
+                .write_all(bertbox_rhai::docs().as_bytes())
+                .map_err(Error::from),
+        };
+        match result {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 if let Some(stopped) = error.downcast_ref::<Stopped>() {
@@ -29,11 +37,7 @@ impl Tool for Rhaix {
     }
 }
 
-fn run(args: Rhaix) -> Result<()> {
-    if args.docs {
-        io::stdout().write_all(bertbox_rhai::docs().as_bytes())?;
-        return Ok(());
-    }
+fn run(args: cli::Run) -> Result<()> {
     let mut words = args.script.into_iter();
     let source = words.next().map_or(Source::Stdin, Source::from);
     let script = match (args.code, source) {
@@ -101,6 +105,10 @@ impl Script {
                     .map_or_else(|| "<stdin>".to_owned(), |path| path.display().to_string())
             )
         })?;
+        if code.starts_with("#!") {
+            let end = code.find('\n').unwrap_or(code.len());
+            code.replace_range(..end, "");
+        }
         Ok(Self {
             code,
             file,
@@ -108,7 +116,7 @@ impl Script {
         })
     }
 
-    fn run(self) -> Result<Returned> {
+    fn compile(&self) -> Result<(Engine, AST)> {
         let engine = bertbox_rhai::engine(self.file.as_deref());
         let mut ast = engine
             .compile(&self.code)
@@ -118,6 +126,32 @@ impl Script {
             .as_ref()
             .map_or_else(|| "<stdin>".to_owned(), |path| path.display().to_string());
         ast.set_source(name.as_str());
+        Ok((engine, ast))
+    }
+
+    fn command(&self) -> Result<clap::Command> {
+        let (engine, ast) = self.compile()?;
+        let name = ast.source().unwrap_or("<stdin>");
+        if !ast
+            .iter_functions()
+            .any(|function| function.name == "command" && function.params.is_empty())
+        {
+            bail!("{name}: completions require fn command() with no parameters");
+        }
+        let value = engine
+            .call_fn::<Dynamic>(&mut Scope::new(), &ast, "command", ())
+            .map_err(|error| anyhow!("{name}: calling command(): {error}"))?;
+        let command = value
+            .try_cast::<bertbox_rhai::Command>()
+            .with_context(|| format!("{name}: command() must return a cli::Command"))?;
+        command
+            .into_clap()
+            .with_context(|| format!("{name}: invalid command() declaration"))
+    }
+
+    fn run(self) -> Result<Returned> {
+        let (engine, ast) = self.compile()?;
+        let name = ast.source().unwrap_or("<stdin>");
         let main = ast
             .iter_functions()
             .find(|function| function.name == "main")
@@ -209,5 +243,15 @@ mod tests {
         let code = r#"fn main(args) { cli::command("tool").try_get_matches_from(args) }"#;
         let error = main(code, &["--nope"]).unwrap_err();
         assert!(error.downcast_ref::<Stopped>().is_some(), "{error}");
+    }
+
+    #[test]
+    fn reads_executable_scripts_without_shifting_error_lines() {
+        let directory = tempfile::tempdir().unwrap();
+        let file = directory.path().join("script.rhai");
+        std::fs::write(&file, "#!/usr/bin/env -S rhaix run\nthrow \"broken\";\n").unwrap();
+        let script = Script::read(&Source::File(file), Vec::new()).unwrap();
+        let error = script.run().unwrap_err();
+        assert!(error.to_string().contains("line 2"), "{error}");
     }
 }

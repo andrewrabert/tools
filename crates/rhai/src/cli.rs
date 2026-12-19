@@ -38,6 +38,16 @@ pub struct Arg(clap::Arg);
 #[derive(Clone)]
 pub struct Command(clap::Command);
 
+impl Command {
+    /// # Errors
+    ///
+    /// Returns an error when the command's argument declarations conflict.
+    pub fn into_clap(self) -> Result<clap::Command, Error> {
+        declared_soundly(&self.0).map_err(Error::Declaration)?;
+        Ok(self.0)
+    }
+}
+
 #[derive(Clone)]
 pub struct ArgMatches {
     /// What was declared, as `clap` only tells an unknown argument from one not given in a debug
@@ -169,6 +179,12 @@ fn count(number: INT) -> Result<usize, Error> {
 }
 
 /// The command line of a script, as clap takes it: <https://docs.rs/clap/latest/clap/>
+///
+/// For shell completions, define `fn command()` returning a `cli::Command` and use
+/// `command().try_get_matches_from(args)` in `main(args)`. Generate zsh completions with
+/// `rhaix completions zsh script.rhai --output _tool`, where `tool` is the name passed to
+/// `cli::command`. Generation runs initialization and `command()`, including their imports;
+/// keep operational work in `main()`. See `rhaix completions --help` for shell setup.
 #[export_module]
 pub mod functions {
     use rhai::INT;
