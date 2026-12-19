@@ -433,22 +433,30 @@ fn run(as_bertbox: bool, args: &[OsString]) -> ExitCode {
         return ExitCode::FAILURE;
     }
     // clap snapshots `Arg::env` values when the command is built.
-    let tool = if as_bertbox {
-        parse::<Bertbox>(build(), args).tool
-    } else {
-        match parse::<Cli>(build(), args) {
-            Cli::Bertbox(Bertbox { tool }) => tool,
-            Cli::Tool(tool) => AnyTool::Tool(tool),
-        }
-    };
-    init_logging();
-    tool.try_run()
-        .unwrap_or_else(|error| error.format(&mut build()).exit())
-}
-
-fn parse<T: FromArgMatches>(mut command: Command, args: &[OsString]) -> T {
-    let mut matches = command
+    let mut command = build();
+    let matches = command
         .try_get_matches_from_mut(args)
         .unwrap_or_else(|error| error.exit());
-    T::from_arg_matches_mut(&mut matches).unwrap_or_else(|error| error.format(&mut command).exit())
+    let tool = if as_bertbox {
+        Bertbox::from_arg_matches(&matches).map(|bertbox| bertbox.tool)
+    } else {
+        Cli::from_arg_matches(&matches).map(|cli| match cli {
+            Cli::Bertbox(Bertbox { tool }) => tool,
+            Cli::Tool(tool) => AnyTool::Tool(tool),
+        })
+    }
+    .unwrap_or_else(|error| error.format(&mut command).exit());
+    init_logging();
+    tool.try_run().unwrap_or_else(|error| {
+        let invoked =
+            std::iter::successors(matches.subcommand(), |(_, matched)| matched.subcommand()).fold(
+                &mut command,
+                |command, (name, _)| {
+                    command
+                        .find_subcommand_mut(name)
+                        .expect("each matched name is a subcommand of the level above")
+                },
+            );
+        error.format(invoked).exit()
+    })
 }
