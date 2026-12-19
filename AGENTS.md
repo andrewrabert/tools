@@ -63,3 +63,4 @@ Wrappers for external programs and services.
 - When stdin is a TTY, a CLI takes its input only from its arguments.
 - A tool is self-documenting: its own output teaches everything needed to use it, without reading its source or outside docs.
 - A tool that defines its own plain-text file format documents that format in a `docs` subcommand.
+- A CLI reports invalid arguments as a clap error and events while it runs through tracing.
