@@ -344,6 +344,7 @@ impl PrefixSpec {
 }
 
 #[derive(Args)]
+#[command(about = "Run programs through Proton or Wine in a managed prefix")]
 struct Core {
     /// List the installed Proton and Wine versions
     #[arg(long = "versions")]
@@ -411,8 +412,7 @@ impl FromArgMatches for Proton {
 
 impl Args for Proton {
     fn augment_args(command: ClapCommand) -> ClapCommand {
-        let command = Core::augment_args(command)
-            .about("Run programs through Proton or Wine in a managed prefix");
+        let command = Core::augment_args(command);
         let command = ENV_OPTIONS
             .iter()
             .fold(command, |command, option| option.augment(command));
