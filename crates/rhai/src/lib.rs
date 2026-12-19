@@ -18,8 +18,11 @@ mod script;
 mod symlink;
 mod temp;
 mod terminal;
+mod toml;
 mod user;
 mod uuid;
+mod value;
+mod yaml;
 
 use std::path::Path;
 
@@ -29,7 +32,7 @@ pub use crate::cli::Stopped;
 pub use crate::docs::docs;
 
 /// The modules of this crate, by the name a script uses each under.
-fn modules() -> [(&'static str, Module); 15] {
+fn modules() -> [(&'static str, Module); 17] {
     [
         ("cli", cli::module()),
         ("directory", directory::module()),
@@ -44,8 +47,10 @@ fn modules() -> [(&'static str, Module); 15] {
         ("symlink", symlink::module()),
         ("temp", temp::module()),
         ("terminal", terminal::module()),
+        ("toml", toml::module()),
         ("user", user::module()),
         ("uuid", uuid::module()),
+        ("yaml", yaml::module()),
     ]
 }
 

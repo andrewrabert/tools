@@ -46,6 +46,14 @@ pub enum Error {
     NoNamedGroup(String),
     #[error("not INI: {0}")]
     Ini(String),
+    #[error("parsing YAML")]
+    YamlParse(#[source] serde_saphyr::Error),
+    #[error("writing YAML")]
+    YamlWrite(#[source] serde_saphyr::ser::Error),
+    #[error("parsing TOML")]
+    TomlParse(#[source] toml::de::Error),
+    #[error("writing TOML")]
+    TomlWrite(#[source] toml::ser::Error),
     #[error("{0:?} is not a single character")]
     NotACharacter(String),
     #[error("an INI format needs a separator")]
