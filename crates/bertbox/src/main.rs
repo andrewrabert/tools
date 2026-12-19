@@ -28,12 +28,11 @@ mod zip_recompress;
 use std::env;
 use std::ffi::OsString;
 use std::fmt::Write as _;
-use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Result, bail};
 use clap::builder::Styles;
-use clap::{ArgMatches, Command, CommandFactory, FromArgMatches, Parser, Subcommand};
+use clap::{Command, CommandFactory, FromArgMatches, Parser, Subcommand};
 
 use crate::tools::Tool;
 
@@ -77,38 +76,8 @@ macro_rules! tool_groups {
                 }
             }
 
-            /// The tool answering to `name`, its own or an alias, built without the others.
-            fn alone(name: &str) -> Option<Alone> {
-                $($(
-                    $(#[$attr])*
-                    if name == $name || $aliases($name).iter().any(|alias| alias == name) {
-                        return Some(Alone::of::<tools::$module::$tool>($name, $aliases($name)));
-                    }
-                )*)*
-                None
-            }
         }
     };
-}
-
-/// Parses a tool's matches and runs it.
-type RunMatches = fn(&mut ArgMatches) -> Result<ExitCode, clap::Error>;
-
-/// A single tool's command, and the function that runs the tool from that command's matches.
-struct Alone {
-    name: &'static str,
-    command: Command,
-    run: RunMatches,
-}
-
-impl Alone {
-    fn of<T: Tool>(name: &'static str, aliases: Vec<String>) -> Self {
-        Self {
-            name,
-            command: T::augment_args(Command::new(name)).aliases(aliases),
-            run: |matches| T::from_arg_matches_mut(matches).and_then(Tool::try_run),
-        }
-    }
 }
 
 fn standalone_aliases(name: &str) -> Vec<String> {
@@ -317,10 +286,6 @@ impl AnyTool {
             Self::Internal(tool) => tool.try_run(),
         }
     }
-
-    fn alone(name: &str) -> Option<Alone> {
-        Tools::alone(name).or_else(|| InternalTools::alone(name))
-    }
 }
 
 /// Lists the tools of `bertbox`, the command holding them all, by group.
@@ -435,10 +400,7 @@ fn main() -> ExitCode {
         }
     };
     let args: Vec<OsString> = env::args_os().collect();
-    Invocation::of(as_bertbox, &args).map_or_else(
-        || run_any(as_bertbox, &args),
-        |invocation| invocation.run(&args),
-    )
+    run(as_bertbox, &args)
 }
 
 /// Logging for the libraries a tool uses, set up only once a tool is about to run.
@@ -456,8 +418,9 @@ fn load_env_files(args: &[OsString], build: impl Fn() -> Command) -> Result<()> 
     Ok(())
 }
 
-/// Runs with the command of every tool, for invocations that name none or name one unknown.
-fn run_any(as_bertbox: bool, args: &[OsString]) -> ExitCode {
+/// Parses `args` with the command of every tool, whose arguments clap builds only for the tool
+/// `args` names, and runs that tool.
+fn run(as_bertbox: bool, args: &[OsString]) -> ExitCode {
     let build = || {
         if as_bertbox {
             env_file::with_flag(with_help_template(Bertbox::command()))
@@ -481,101 +444,6 @@ fn run_any(as_bertbox: bool, args: &[OsString]) -> ExitCode {
     init_logging();
     tool.try_run()
         .unwrap_or_else(|error| error.format(&mut build()).exit())
-}
-
-/// How the binary was invoked when it names a known tool, which is then the only one built.
-enum Invocation {
-    /// Under the tool's own name, or `bertbox-<tool>`.
-    Standalone(&'static str),
-    /// As `bertbox <tool>`.
-    Bertbox(&'static str),
-    /// As `bertbox <tool>` with `BERTBOX_AS_BERTBOX` set.
-    AsBertbox(&'static str),
-}
-
-impl Invocation {
-    fn of(as_bertbox: bool, args: &[OsString]) -> Option<Self> {
-        let tool_name = || AnyTool::alone(args.get(1)?.to_str()?).map(|alone| alone.name);
-        if as_bertbox {
-            return tool_name().map(Invocation::AsBertbox);
-        }
-        let program = Path::new(args.first()?).file_name()?.to_str()?;
-        if program == APP_NAME {
-            return tool_name().map(Invocation::Bertbox);
-        }
-        Tools::alone(program).map(|alone| Self::Standalone(alone.name))
-    }
-
-    /// The command and runner of the tool this invocation names.
-    fn tool(&self) -> Alone {
-        let name = match self {
-            Self::Standalone(name) | Self::Bertbox(name) | Self::AsBertbox(name) => name,
-        };
-        AnyTool::alone(name).expect("an invocation names a known tool")
-    }
-
-    fn build(&self) -> (Command, RunMatches) {
-        let Alone {
-            command: tool, run, ..
-        } = self.tool();
-        let command = match self {
-            Self::Standalone(_) => multicall_root()
-                .subcommand(tool)
-                .mut_subcommands(env_file::with_flag),
-            Self::Bertbox(_) => {
-                multicall_root().subcommand(env_file::with_flag(bertbox_root().subcommand(tool)))
-            }
-            Self::AsBertbox(_) => env_file::with_flag(bertbox_root().subcommand(tool)),
-        };
-        (command, run)
-    }
-
-    fn run(self, args: &[OsString]) -> ExitCode {
-        if let Err(error) = load_env_files(args, || self.build().0) {
-            eprintln!("Error: {error:?}");
-            return ExitCode::FAILURE;
-        }
-        // clap snapshots `Arg::env` values when the command is built.
-        let (mut command, run) = self.build();
-        let mut matches = command
-            .try_get_matches_from_mut(args)
-            .unwrap_or_else(|error| error.exit());
-        let depth = match self {
-            Self::Standalone(_) | Self::AsBertbox(_) => 1,
-            Self::Bertbox(_) => 2,
-        };
-        for _ in 0..depth {
-            matches = matches
-                .remove_subcommand()
-                .expect("the root and `bertbox` require a subcommand")
-                .1;
-        }
-        init_logging();
-        run(&mut matches).unwrap_or_else(|error| error.format(&mut command).exit())
-    }
-}
-
-/// The root `Cli` derives, without its subcommands.
-fn multicall_root() -> Command {
-    Command::new(APP_NAME)
-        .multicall(true)
-        .version(APP_VERSION)
-        .propagate_version(true)
-        .disable_help_subcommand(true)
-        .display_name(APP_NAME)
-}
-
-/// The command `Bertbox` derives, without its tools.
-fn bertbox_root() -> Command {
-    Command::new(APP_NAME)
-        .version(APP_VERSION)
-        .propagate_version(true)
-        .disable_help_subcommand(true)
-        .subcommand_value_name("TOOL")
-        .next_display_order(None)
-        .subcommand_required(true)
-        .arg_required_else_help(true)
-        .display_name(APP_NAME)
 }
 
 fn parse<T: FromArgMatches>(mut command: Command, args: &[OsString]) -> T {
