@@ -23,6 +23,8 @@ use crate::tools::file_hash_recorder::db::{FileInfoDb, Scope};
 use crate::tools::file_hash_recorder::record::FileRecord;
 
 impl Tool for FileHashRecorder {
+    const ABOUT: &'static str = "Record file hashes in a file_info.db and query them";
+
     fn run(self) -> ExitCode {
         Config::try_from(self)
             .and_then(|config| {

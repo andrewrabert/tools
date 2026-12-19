@@ -11,7 +11,7 @@ use crate::walk;
 const EXTENSIONS: [&str; 8] = ["bmp", "gif", "jpeg", "jpg", "png", "tif", "tiff", "webp"];
 
 #[derive(ClapArgs)]
-#[command(about = "Print the width and height of images")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct ImgSize {
     /// Print only the largest width and height across all images, as `WIDTHxHEIGHT`
     #[arg(long)]
@@ -21,6 +21,8 @@ pub struct ImgSize {
 }
 
 impl Tool for ImgSize {
+    const ABOUT: &'static str = "Print the width and height of images";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

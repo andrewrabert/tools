@@ -26,7 +26,7 @@ static STAMP: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"~(\d{8}-\d{6})(\..+)?$").expect("valid regex"));
 
 #[derive(ClapArgs)]
-#[command(about = "List, prune, and restore Syncthing's .stversions files")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct SyncthingStversions {
     #[command(subcommand)]
     command: Command,
@@ -70,6 +70,8 @@ struct Restore {
 }
 
 impl Tool for SyncthingStversions {
+    const ABOUT: &'static str = "List, prune, and restore Syncthing's .stversions files";
+
     fn run(self) -> ExitCode {
         match run(self.command) {
             Ok(()) => ExitCode::SUCCESS,

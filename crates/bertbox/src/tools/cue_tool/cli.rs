@@ -70,7 +70,7 @@ impl From<Gaps> for split::Gaps {
 
 #[derive(ClapArgs)]
 #[command(
-    about = "Check, format, print, and list cue sheets, merge or split their files, and extract their tracks"
+    about = <Self as crate::tools::Tool>::ABOUT
 )]
 pub struct CueTool {
     #[command(subcommand)]

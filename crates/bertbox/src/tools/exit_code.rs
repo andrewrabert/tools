@@ -11,7 +11,7 @@ use crossterm::style::{Attribute, Color, SetAttribute, Stylize};
 use crate::tools::Tool;
 
 #[derive(ClapArgs)]
-#[command(about = "Run a command, then print its exit status and the time")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct ExitCodeTool {
     #[arg(
         value_name = "COMMAND",
@@ -23,6 +23,8 @@ pub struct ExitCodeTool {
 }
 
 impl Tool for ExitCodeTool {
+    const ABOUT: &'static str = "Run a command, then print its exit status and the time";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

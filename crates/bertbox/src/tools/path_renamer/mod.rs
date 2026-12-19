@@ -16,6 +16,9 @@ pub use crate::tools::path_renamer::cli::PathRenamer;
 use crate::tools::path_renamer::siblings::{Collisions, Siblings};
 
 impl Tool for PathRenamer {
+    const ABOUT: &'static str =
+        "Rename sibling paths by editing their names in nvim; paths are read one per line";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

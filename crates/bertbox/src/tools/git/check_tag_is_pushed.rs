@@ -8,7 +8,7 @@ use crate::tools::Tool;
 use crate::tools::git::exit_code;
 
 #[derive(ClapArgs)]
-#[command(about = "Check that a tag and every commit it holds are pushed")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct CheckTagIsPushed {
     #[arg(long, env = "GIT_REMOTE", default_value = "origin")]
     pub remote: String,
@@ -19,6 +19,8 @@ pub struct CheckTagIsPushed {
 }
 
 impl Tool for CheckTagIsPushed {
+    const ABOUT: &'static str = "Check that a tag and every commit it holds are pushed";
+
     fn run(self) -> ExitCode {
         exit_code(run(&self))
     }

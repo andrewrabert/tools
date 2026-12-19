@@ -7,7 +7,7 @@ use clap::{Args as ClapArgs, Subcommand};
 const APPLY_HELP: &str = "rewrite the files; without it the diff is printed and nothing changes";
 
 #[derive(ClapArgs)]
-#[command(about = "Delete Rust code in bulk: statements around a pattern, tests, or comments")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct CodeNuke {
     #[command(subcommand)]
     pub target: Target,

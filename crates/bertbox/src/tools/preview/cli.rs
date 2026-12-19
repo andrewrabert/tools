@@ -6,7 +6,7 @@ use clap::{Args as ClapArgs, ValueEnum};
 use crate::tools::preview::config::{Caching, Color, Config, Headers};
 
 #[derive(ClapArgs)]
-#[command(about = "Preview files with syntax highlighting and metadata extraction")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Preview {
     #[arg(long, help = "label every preview with its file name")]
     full: bool,

@@ -23,26 +23,30 @@ struct Args {
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Percent-decode an argument or stdin")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Urldecode {
     #[command(flatten)]
     args: Args,
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Percent-encode an argument or stdin")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Urlencode {
     #[command(flatten)]
     args: Args,
 }
 
 impl Tool for Urldecode {
+    const ABOUT: &'static str = "Percent-decode an argument or stdin";
+
     fn run(self) -> ExitCode {
         exit_code(run(decode, self.args))
     }
 }
 
 impl Tool for Urlencode {
+    const ABOUT: &'static str = "Percent-encode an argument or stdin";
+
     fn run(self) -> ExitCode {
         exit_code(run(encode, self.args))
     }

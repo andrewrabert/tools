@@ -15,6 +15,8 @@ use crate::tools::dl::filename::Tls;
 use crate::tools::dl::target::{Scheme, Site, Targets};
 
 impl Tool for Dl {
+    const ABOUT: &'static str = "Download urls from arguments, stdin, or the clipboard";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

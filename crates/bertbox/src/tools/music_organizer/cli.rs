@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use clap::Args as ClapArgs;
 
 #[derive(ClapArgs)]
-#[command(about = "Organize a music library by its metadata")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct MusicOrganizer {
     #[arg(value_name = "DIRECTORY")]
     pub directory: PathBuf,

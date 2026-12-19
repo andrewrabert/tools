@@ -9,13 +9,15 @@ use crate::chardet;
 use crate::tools::Tool;
 
 #[derive(ClapArgs)]
-#[command(about = "Reencode files in UTF-8")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct EncodeUtf8 {
     #[arg(value_name = "PATH", required = true)]
     paths: Vec<PathBuf>,
 }
 
 impl Tool for EncodeUtf8 {
+    const ABOUT: &'static str = "Reencode files in UTF-8";
+
     fn run(self) -> ExitCode {
         for path in &self.paths {
             if let Err(error) = reencode(path) {

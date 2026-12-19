@@ -14,7 +14,7 @@ use crate::tools::Tool;
 const HIDDEN_SECTORS_OFFSET: u64 = 0x1c;
 
 #[derive(ClapArgs)]
-#[command(about = "Set an NTFS boot sector's partition start, so Windows can boot from it")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct NtfsFixBootSector {
     /// NTFS partition to fix
     #[arg(value_name = "PARTITION")]
@@ -25,6 +25,9 @@ pub struct NtfsFixBootSector {
 }
 
 impl Tool for NtfsFixBootSector {
+    const ABOUT: &'static str =
+        "Set an NTFS boot sector's partition start, so Windows can boot from it";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

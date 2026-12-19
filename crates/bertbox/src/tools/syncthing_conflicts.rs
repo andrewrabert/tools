@@ -13,13 +13,15 @@ static CONFLICT: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\.sync-conflict-\d{8}-\d{6}").expect("valid regex"));
 
 #[derive(ClapArgs)]
-#[command(about = "List Syncthing conflict files")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct SyncthingConflicts {
     #[arg(value_name = "PATH", default_value = ".")]
     path: PathBuf,
 }
 
 impl Tool for SyncthingConflicts {
+    const ABOUT: &'static str = "List Syncthing conflict files";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

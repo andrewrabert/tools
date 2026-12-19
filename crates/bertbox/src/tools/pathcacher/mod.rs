@@ -13,6 +13,8 @@ use crate::tools::pathcacher::cache::{Cache, Key};
 pub use crate::tools::pathcacher::cli::Pathcacher;
 
 impl Tool for Pathcacher {
+    const ABOUT: &'static str = "Cache a command's stdout against a path's size and mtime";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

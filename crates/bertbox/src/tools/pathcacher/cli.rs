@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use clap::Args as ClapArgs;
 
 #[derive(ClapArgs)]
-#[command(about = "Cache a command's stdout against a path's size and mtime")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Pathcacher {
     #[arg(long, value_name = "PATH", help = "path the output depends on")]
     pub path: PathBuf,

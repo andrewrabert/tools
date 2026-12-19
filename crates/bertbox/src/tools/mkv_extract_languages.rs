@@ -12,7 +12,7 @@ use crate::tools::Tool;
 const LANGUAGES: [Language; 2] = [Language::English, Language::Undetermined];
 
 #[derive(ClapArgs)]
-#[command(about = "Extract the English and undetermined tracks of a Matroska file")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct MkvExtractLanguages {
     /// Extract subtitle tracks
     #[arg(long)]
@@ -28,6 +28,8 @@ pub struct MkvExtractLanguages {
 }
 
 impl Tool for MkvExtractLanguages {
+    const ABOUT: &'static str = "Extract the English and undetermined tracks of a Matroska file";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

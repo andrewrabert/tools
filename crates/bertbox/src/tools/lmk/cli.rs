@@ -3,7 +3,7 @@ use std::ffi::OsString;
 use clap::Args as ClapArgs;
 
 #[derive(ClapArgs)]
-#[command(about = "Rerun a command whenever lmk is run without one")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Lmk {
     #[arg(
         value_name = "COMMAND",

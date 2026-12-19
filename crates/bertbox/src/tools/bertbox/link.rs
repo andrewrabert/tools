@@ -14,7 +14,7 @@ use crate::tools::bertbox::packages;
 use crate::{APP_NAME, Tools, dispatch};
 
 #[derive(ClapArgs)]
-#[command(about = "Link tool names to this binary")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Link {
     /// Directory to create the links in [default: the shared bin directory]
     #[arg(value_name = "DIR")]
@@ -93,6 +93,8 @@ enum LinkKind {
 }
 
 impl Tool for Link {
+    const ABOUT: &'static str = "Link tool names to this binary";
+
     fn run(self) -> ExitCode {
         match self.link() {
             Ok(true) => ExitCode::SUCCESS,

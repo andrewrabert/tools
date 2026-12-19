@@ -13,6 +13,8 @@ use crate::tools::Tool;
 pub use crate::tools::rhaix::cli::Rhaix;
 
 impl Tool for Rhaix {
+    const ABOUT: &'static str = "Run a Rhai script";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

@@ -16,6 +16,8 @@ use crate::tools::forgejo::cli::{Command, Output};
 use crate::tools::forgejo::repo::{Repo, unique};
 
 impl Tool for Forgejo {
+    const ABOUT: &'static str = "Manage repositories on a Forgejo server";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

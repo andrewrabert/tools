@@ -8,7 +8,7 @@ use clap::Args as ClapArgs;
 use crate::tools::Tool;
 
 #[derive(ClapArgs)]
-#[command(about = "Run a command using the environment in a .env file (upstream dotenvy)")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Dotenvy {
     /// Use a specific .env file (defaults to .env)
     #[arg(short, long, value_name = "FILE")]
@@ -24,6 +24,9 @@ pub struct Dotenvy {
 }
 
 impl Tool for Dotenvy {
+    const ABOUT: &'static str =
+        "Run a command using the environment in a .env file (upstream dotenvy)";
+
     fn run(self) -> ExitCode {
         let loaded = self
             .file

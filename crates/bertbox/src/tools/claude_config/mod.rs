@@ -23,6 +23,9 @@ use crate::tools::claude_config::spec::Spec;
 use crate::tools::claude_config::state::ClaudeDir;
 
 impl Tool for ClaudeConfig {
+    const ABOUT: &'static str =
+        "Manage Claude Code settings, MCP servers, marketplaces and plugins from a spec directory";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(code) => code,

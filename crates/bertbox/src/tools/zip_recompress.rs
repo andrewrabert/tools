@@ -10,7 +10,7 @@ use crate::tools::archive::create::report::SizeReport;
 use crate::zip_recompress;
 
 #[derive(ClapArgs)]
-#[command(about = "Recompress zip archives in place with zopfli (advzip --shrink-insane)")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct ZipRecompress {
     #[arg(
         short = 'n',
@@ -25,6 +25,9 @@ pub struct ZipRecompress {
 }
 
 impl Tool for ZipRecompress {
+    const ABOUT: &'static str =
+        "Recompress zip archives in place with zopfli (advzip --shrink-insane)";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(code) => code,

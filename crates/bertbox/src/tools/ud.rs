@@ -70,7 +70,7 @@ const UDISKIE_COLUMNS: [&str; 42] = [
 ];
 
 #[derive(ClapArgs)]
-#[command(about = "Mount disk images, or pick a device, disc image, or sshfs mount to (un)mount")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Ud {
     /// Print udiskie's view of every device as JSON
     #[arg(long)]
@@ -84,6 +84,9 @@ pub struct Ud {
 }
 
 impl Tool for Ud {
+    const ABOUT: &'static str =
+        "Mount disk images, or pick a device, disc image, or sshfs mount to (un)mount";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(code) => code,

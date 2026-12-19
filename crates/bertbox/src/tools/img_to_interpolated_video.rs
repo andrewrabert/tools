@@ -14,7 +14,7 @@ use crate::tools::rife;
 const TEMP_PREFIX: &str = ".img-to-interpolated-video";
 
 #[derive(ClapArgs)]
-#[command(about = "Render a video or directory of frames as a looping, interpolated animation")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct ImgToInterpolatedVideo {
     /// The file to write, or the directory for png; defaults to a timestamp
     #[arg(short, long, value_name = "OUTPUT")]
@@ -53,6 +53,9 @@ pub struct ImgToInterpolatedVideo {
 }
 
 impl Tool for ImgToInterpolatedVideo {
+    const ABOUT: &'static str =
+        "Render a video or directory of frames as a looping, interpolated animation";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

@@ -11,7 +11,7 @@ use crate::ffmpeg;
 use crate::tools::Tool;
 
 #[derive(ClapArgs)]
-#[command(about = "Detect the crop that removes a video's black borders, as JSON")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct FfmpegCropdetect {
     /// Number of evenly spaced samples to take across the video
     #[arg(long, value_name = "NUM", default_value = "20")]
@@ -24,6 +24,8 @@ pub struct FfmpegCropdetect {
 }
 
 impl Tool for FfmpegCropdetect {
+    const ABOUT: &'static str = "Detect the crop that removes a video's black borders, as JSON";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

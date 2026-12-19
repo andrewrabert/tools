@@ -47,6 +47,9 @@ use crate::tools::Tool;
 pub use cli::Invocation as MsSys;
 
 impl Tool for MsSys {
+    const ABOUT: &'static str =
+        "Write a Microsoft-compatible boot record to a device, or identify the one it has";
+
     fn run(self) -> ExitCode {
         let mut out = io::BufWriter::new(io::stdout().lock());
         let mut err = io::stderr().lock();

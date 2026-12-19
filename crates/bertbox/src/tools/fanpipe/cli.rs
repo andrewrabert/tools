@@ -4,7 +4,7 @@ use crate::tools::fanpipe::config::{Config, Message, Mode, Until};
 use crate::tools::fanpipe::topic::Topic;
 
 #[derive(ClapArgs)]
-#[command(about = "Fan messages out to subscribers over named pipes")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Fanpipe {
     #[command(flatten)]
     mode: ModeArgs,

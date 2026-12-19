@@ -11,7 +11,7 @@ use crate::source::Source;
 use crate::tools::Tool;
 
 #[derive(ClapArgs)]
-#[command(about = "Compress or decompress zlib data")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Zlib {
     #[arg(short, long)]
     decompress: bool,
@@ -20,6 +20,8 @@ pub struct Zlib {
 }
 
 impl Tool for Zlib {
+    const ABOUT: &'static str = "Compress or decompress zlib data";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

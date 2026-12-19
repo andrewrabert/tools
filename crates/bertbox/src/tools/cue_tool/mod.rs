@@ -25,6 +25,8 @@ use crate::tools::cue_tool::cli::{Command, Input};
 use crate::walk;
 
 impl Tool for CueTool {
+    const ABOUT: &'static str = "Check, format, print, and list cue sheets, merge or split their files, and extract their tracks";
+
     fn run(self) -> ExitCode {
         match self.command {
             Command::Check(args) => check::run(&args),

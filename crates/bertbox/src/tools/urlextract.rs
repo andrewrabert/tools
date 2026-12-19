@@ -11,7 +11,7 @@ use crate::tools::Tool;
 use crate::urls::{Scheme, unique_urls};
 
 #[derive(ClapArgs)]
-#[command(about = "Print the unique URLs found in a file or stdin")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Urlextract {
     #[arg(value_name = "FILE")]
     file: Option<PathBuf>,
@@ -28,6 +28,8 @@ pub struct Urlextract {
 }
 
 impl Tool for Urlextract {
+    const ABOUT: &'static str = "Print the unique URLs found in a file or stdin";
+
     fn run(self) -> ExitCode {
         match run(self.file, self.host, &self.schemes) {
             Ok(()) => ExitCode::SUCCESS,

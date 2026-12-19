@@ -20,7 +20,7 @@ use crate::tools::redump_verifier::source::{RecordedTree, Source};
 const UNKNOWN_PREFIX: &str = "unknown ";
 
 #[derive(ClapArgs)]
-#[command(about = "Verify disc dumps against redump.org and name them after their match")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct RedumpVerifier {
     #[command(subcommand)]
     command: Command,
@@ -58,6 +58,9 @@ struct Verify {
 }
 
 impl Tool for RedumpVerifier {
+    const ABOUT: &'static str =
+        "Verify disc dumps against redump.org and name them after their match";
+
     fn run(self) -> ExitCode {
         let result = match self.command {
             Command::Update => Database::load(Refresh::All).map(|_| ExitCode::SUCCESS),

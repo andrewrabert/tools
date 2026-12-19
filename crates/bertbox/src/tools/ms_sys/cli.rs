@@ -14,7 +14,7 @@ pub enum Selection {
 
 #[derive(Args, Debug)]
 #[command(
-    about = "Write a Microsoft-compatible boot record to a device, or identify the one it has",
+    about = <Self as crate::tools::Tool>::ABOUT,
     after_help = "Warning: Writing the wrong kind of boot record to a device might\n\
                   destroy partition information or file system!"
 )]

@@ -17,20 +17,22 @@ struct HexDigits(Vec<u8>);
 struct BinaryDigits(Vec<bool>);
 
 #[derive(ClapArgs)]
-#[command(about = "Convert binary digits to hexadecimal")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Binary2hex {
     #[arg(value_name = "BIN")]
     bin: BinaryDigits,
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Convert hexadecimal digits to binary")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Hex2binary {
     #[arg(value_name = "HEX")]
     hex: HexDigits,
 }
 
 impl Tool for Binary2hex {
+    const ABOUT: &'static str = "Convert binary digits to hexadecimal";
+
     fn run(self) -> ExitCode {
         println!("{}", HexDigits::from(self.bin));
         ExitCode::SUCCESS
@@ -38,6 +40,8 @@ impl Tool for Binary2hex {
 }
 
 impl Tool for Hex2binary {
+    const ABOUT: &'static str = "Convert hexadecimal digits to binary";
+
     fn run(self) -> ExitCode {
         println!("{}", BinaryDigits::from(self.hex));
         ExitCode::SUCCESS

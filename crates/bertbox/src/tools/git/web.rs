@@ -22,7 +22,7 @@ use crate::tools::open;
 const REMOTES: [&str; 2] = ["upstream", "origin"];
 
 #[derive(ClapArgs)]
-#[command(about = "Print and open the web page of a repository or a file in it")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Web {
     #[arg(value_name = "PATH")]
     pub path: Option<PathBuf>,
@@ -31,6 +31,8 @@ pub struct Web {
 }
 
 impl Tool for Web {
+    const ABOUT: &'static str = "Print and open the web page of a repository or a file in it";
+
     fn run(self) -> ExitCode {
         exit_code(run(self))
     }

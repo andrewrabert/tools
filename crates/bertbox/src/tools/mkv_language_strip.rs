@@ -17,7 +17,7 @@ const DEFAULT_LANGUAGES: [Language; 3] = [
 ];
 
 #[derive(ClapArgs)]
-#[command(about = "Remove audio and subtitle tracks in other languages from Matroska files")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct MkvLanguageStrip {
     /// Language to keep. May be repeated (default: eng, und, zxx)
     #[arg(short, long = "keep", value_name = "LANGUAGE")]
@@ -30,6 +30,9 @@ pub struct MkvLanguageStrip {
 }
 
 impl Tool for MkvLanguageStrip {
+    const ABOUT: &'static str =
+        "Remove audio and subtitle tracks in other languages from Matroska files";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

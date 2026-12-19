@@ -30,6 +30,8 @@ struct Archived {
 }
 
 impl Tool for Archive {
+    const ABOUT: &'static str = "Create archives in a variety of formats";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(code) => code,

@@ -29,7 +29,7 @@ const EV_ABS: u16 = 0x03;
 nix::ioctl_read_buf!(eviocgname, b'E', 0x06, u8);
 
 #[derive(ClapArgs)]
-#[command(about = "Measure the polling rate of mice and other evdev devices")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Evhz {
     /// Report only the final averages, not every event
     #[arg(short = 'n', long)]
@@ -37,6 +37,8 @@ pub struct Evhz {
 }
 
 impl Tool for Evhz {
+    const ABOUT: &'static str = "Measure the polling rate of mice and other evdev devices";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

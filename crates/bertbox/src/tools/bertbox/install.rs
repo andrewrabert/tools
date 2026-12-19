@@ -11,7 +11,7 @@ use crate::tools::bertbox::each::each_package;
 use crate::tools::bertbox::packages::{self, Source};
 
 #[derive(ClapArgs)]
-#[command(about = "Install packages")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Install {
     /// Package to install (repeatable)
     #[arg(value_name = "PACKAGE", required = true, value_parser = packages::parser())]
@@ -31,6 +31,8 @@ pub struct Install {
 }
 
 impl Tool for Install {
+    const ABOUT: &'static str = "Install packages";
+
     fn run(self) -> ExitCode {
         if let Some(binary) = &self.binary {
             if self.packages.len() != 1 {

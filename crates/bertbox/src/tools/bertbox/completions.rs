@@ -17,7 +17,7 @@ enum Shell {
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Generate shell completions")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Completions {
     #[arg(value_name = "SHELL")]
     shell: Shell,
@@ -28,6 +28,8 @@ pub struct Completions {
 }
 
 impl Tool for Completions {
+    const ABOUT: &'static str = "Generate shell completions";
+
     fn run(self) -> ExitCode {
         let result = match self.shell {
             Shell::Fish => fish(self.all),

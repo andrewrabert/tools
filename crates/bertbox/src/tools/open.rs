@@ -16,7 +16,7 @@ const NAME: &str = "open";
 const OPENERS: [&str; 2] = ["termux-open", "xdg-open"];
 
 #[derive(ClapArgs)]
-#[command(about = "Open files or URLs with the desktop opener, detached from the terminal")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Open {
     #[arg(
         value_name = "ARG",
@@ -27,6 +27,9 @@ pub struct Open {
 }
 
 impl Tool for Open {
+    const ABOUT: &'static str =
+        "Open files or URLs with the desktop opener, detached from the terminal";
+
     fn run(self) -> ExitCode {
         match open(&self.args) {
             Ok(()) => ExitCode::SUCCESS,

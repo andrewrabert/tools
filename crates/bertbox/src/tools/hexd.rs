@@ -21,7 +21,7 @@ const LOWER: &[u8; 16] = b"0123456789abcdef";
 const UPPER: &[u8; 16] = b"0123456789ABCDEF";
 
 #[derive(ClapArgs)]
-#[command(about = "Hex dump data in xxd format, or convert a hex dump back to binary")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Hexd {
     /// Octets per line [default: 16, -b: 6, -i: 12, -p: 30]
     #[arg(short, long, value_parser = parse_size)]
@@ -77,6 +77,8 @@ impl SeekOffset {
 }
 
 impl Tool for Hexd {
+    const ABOUT: &'static str = "Hex dump data in xxd format, or convert a hex dump back to binary";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

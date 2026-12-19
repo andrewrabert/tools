@@ -11,10 +11,12 @@ use crate::tools::Tool;
 use crate::tools::tmux::exit_code;
 
 #[derive(ClapArgs)]
-#[command(about = "Pick a tmux window or labeled pane and switch to it")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Chooser {}
 
 impl Tool for Chooser {
+    const ABOUT: &'static str = "Pick a tmux window or labeled pane and switch to it";
+
     fn run(self) -> ExitCode {
         exit_code(run())
     }

@@ -10,7 +10,7 @@ use crate::pool;
 use crate::tools::Tool;
 
 #[derive(ClapArgs)]
-#[command(about = "Remove duplicate frames from videos in place")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct FfmpegRemoveDuplicateFrames {
     #[arg(
         short = 'n',
@@ -28,6 +28,8 @@ pub struct FfmpegRemoveDuplicateFrames {
 }
 
 impl Tool for FfmpegRemoveDuplicateFrames {
+    const ABOUT: &'static str = "Remove duplicate frames from videos in place";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(true) => ExitCode::SUCCESS,

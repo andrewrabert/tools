@@ -13,7 +13,7 @@ use crate::tools::Tool;
 const SESSION_SHORT: usize = 6;
 
 #[derive(ClapArgs)]
-#[command(about = "Render the Claude Code status line from the hook json on stdin")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct ClaudeStatusline {}
 
 #[derive(Deserialize)]
@@ -39,6 +39,8 @@ struct Session {
 }
 
 impl Tool for ClaudeStatusline {
+    const ABOUT: &'static str = "Render the Claude Code status line from the hook json on stdin";
+
     fn run(self) -> ExitCode {
         match run() {
             Ok(()) => ExitCode::SUCCESS,

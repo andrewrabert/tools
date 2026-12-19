@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use clap::Args as ClapArgs;
 
 #[derive(ClapArgs)]
-#[command(about = "List the tops of empty directory trees")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct EmptyTree {
     #[arg(short, long, help = "allow the parent to be removed if empty")]
     pub parent: bool,

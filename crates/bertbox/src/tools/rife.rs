@@ -15,7 +15,7 @@ pub const DEFAULT_MODEL: &str = "rife-v4.25-heavy";
 const ATTEMPTS: u32 = 5;
 
 #[derive(ClapArgs)]
-#[command(about = "Interpolate a directory of PNG frames with rife-ncnn-vulkan")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Rife {
     /// Print the installed model names and exit
     #[arg(long, exclusive = true)]
@@ -34,6 +34,8 @@ pub struct Rife {
 }
 
 impl Tool for Rife {
+    const ABOUT: &'static str = "Interpolate a directory of PNG frames with rife-ncnn-vulkan";
+
     fn run(self) -> ExitCode {
         let result = match (self.list_models, self.input, self.output) {
             (true, _, _) => list_models(),

@@ -5,7 +5,7 @@ use clap::Args as ClapArgs;
 use crate::tools::reencode_lossless::codec::Target;
 
 #[derive(ClapArgs)]
-#[command(about = "Reencode lossless audio files as FLAC or WAV")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct ReencodeLossless {
     #[arg(
         short = 'n',

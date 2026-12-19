@@ -16,7 +16,7 @@ const INHIBIT_IDLE_HOSTS: [&str; 3] = ["mars", "phobos", "lounge-htpc"];
 
 #[derive(ClapArgs)]
 #[command(
-    about = "SSH to a host and attach to its tmux session, in a new tmux window when in tmux"
+    about = <Self as Tool>::ABOUT
 )]
 pub struct AttachSsh {
     #[arg(short = 'c', long, help = "open in the current tmux pane")]
@@ -37,6 +37,9 @@ pub struct AttachSsh {
 }
 
 impl Tool for AttachSsh {
+    const ABOUT: &'static str =
+        "SSH to a host and attach to its tmux session, in a new tmux window when in tmux";
+
     fn run(self) -> ExitCode {
         let placement = if self.current_window {
             Placement::CurrentWindow

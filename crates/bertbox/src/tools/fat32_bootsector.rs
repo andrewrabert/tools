@@ -12,7 +12,7 @@ use serde::Serialize;
 use crate::tools::Tool;
 
 #[derive(ClapArgs)]
-#[command(about = "Print the fields of a FAT32 boot sector as JSON")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Fat32Bootsector {
     /// Partition, device, or image whose first sector is a FAT32 boot sector
     #[arg(value_name = "PATH")]
@@ -20,6 +20,8 @@ pub struct Fat32Bootsector {
 }
 
 impl Tool for Fat32Bootsector {
+    const ABOUT: &'static str = "Print the fields of a FAT32 boot sector as JSON";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

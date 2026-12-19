@@ -25,7 +25,7 @@ project. Use it for personal recipes that should not be committed.
 ";
 
 #[derive(ClapArgs)]
-#[command(about = "Inspect the personal justfiles lust runs")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct LustManage {
     #[command(subcommand)]
     command: Command,
@@ -44,6 +44,8 @@ enum Command {
 }
 
 impl Tool for LustManage {
+    const ABOUT: &'static str = "Inspect the personal justfiles lust runs";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

@@ -7,10 +7,12 @@ use crate::tools::Tool;
 use crate::tools::git::exit_code;
 
 #[derive(ClapArgs)]
-#[command(about = "List tags with their creation dates")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct TagTimestamp {}
 
 impl Tool for TagTimestamp {
+    const ABOUT: &'static str = "List tags with their creation dates";
+
     fn run(self) -> ExitCode {
         exit_code(git::run(&mut Git::cwd().command([
             "tag",

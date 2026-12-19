@@ -25,6 +25,8 @@ use crate::tools::three_ds_rom_tool::keys::KeySet;
 use crate::tools::three_ds_rom_tool::rom_reader::RomReader;
 
 impl Tool for ThreeDsRomTool {
+    const ABOUT: &'static str = "Decrypt, encrypt, or convert 3DS (NCSD/CCI) ROMs";
+
     fn run(self) -> ExitCode {
         match run(self.command) {
             Ok(code) => code,

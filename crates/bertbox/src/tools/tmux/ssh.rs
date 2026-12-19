@@ -18,13 +18,15 @@ use crate::tools::tmux::attach_ssh::{self, Placement, Shell};
 const HISTORY_FILE: &str = "tmux-ssh-history";
 
 #[derive(ClapArgs)]
-#[command(about = "Pick an SSH host and attach to its tmux session in this window")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Ssh {
     #[arg(long, help = "open the session in a new tmux window, as from a popup")]
     pub popup: bool,
 }
 
 impl Tool for Ssh {
+    const ABOUT: &'static str = "Pick an SSH host and attach to its tmux session in this window";
+
     fn run(self) -> ExitCode {
         run(&self).unwrap_or_else(|error| {
             eprintln!("Error: {error:?}");

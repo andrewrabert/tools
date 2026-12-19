@@ -23,7 +23,7 @@ Keys:
 
 #[derive(ClapArgs)]
 #[command(
-    about = "Preview Base16 Shell themes in the terminal and enable one",
+    about = <Self as Tool>::ABOUT,
     after_help = KEYS
 )]
 pub struct Base16ShellPreview {
@@ -43,6 +43,8 @@ pub struct Base16ShellPreview {
 }
 
 impl Tool for Base16ShellPreview {
+    const ABOUT: &'static str = "Preview Base16 Shell themes in the terminal and enable one";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

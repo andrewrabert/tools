@@ -23,7 +23,7 @@ const METADATA_FILE: &str = ".lust.json";
 const JUSTFILE: &str = "justfile";
 
 #[derive(ClapArgs)]
-#[command(about = "Run just against a personal per-project justfile stored outside the project")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Lust {
     /// Arguments passed to just
     #[arg(
@@ -35,6 +35,9 @@ pub struct Lust {
 }
 
 impl Tool for Lust {
+    const ABOUT: &'static str =
+        "Run just against a personal per-project justfile stored outside the project";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

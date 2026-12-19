@@ -19,13 +19,15 @@ const TRACK_TYPES: [TrackType; 3] = [TrackType::Video, TrackType::Audio, TrackTy
 const NO_LANGUAGE: &str = "(none)";
 
 #[derive(ClapArgs)]
-#[command(about = "Summarize the tracks of a Matroska file")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct MkvPreview {
     #[arg(value_name = "PATH")]
     path: PathBuf,
 }
 
 impl Tool for MkvPreview {
+    const ABOUT: &'static str = "Summarize the tracks of a Matroska file";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

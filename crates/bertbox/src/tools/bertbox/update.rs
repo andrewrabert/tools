@@ -9,7 +9,7 @@ use crate::tools::bertbox::each::each_package;
 use crate::tools::bertbox::packages::{self, Source};
 
 #[derive(ClapArgs)]
-#[command(about = "Update installed packages")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Update {
     /// Package to update (repeatable) [default: every installed package]
     #[arg(value_name = "PACKAGE", value_parser = packages::parser())]
@@ -17,6 +17,8 @@ pub struct Update {
 }
 
 impl Tool for Update {
+    const ABOUT: &'static str = "Update installed packages";
+
     fn run(self) -> ExitCode {
         if self.packages.is_empty() {
             let all: Vec<&'static Source> = packages::all().iter().collect();

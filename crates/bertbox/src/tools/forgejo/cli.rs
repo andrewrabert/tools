@@ -5,7 +5,7 @@ use clap::{Args as ClapArgs, Subcommand};
 use url::Url;
 
 #[derive(ClapArgs)]
-#[command(about = "Manage repositories on a Forgejo server")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Forgejo {
     #[arg(long, env = "FORGEJO_URL", help = "base url of the server")]
     pub url: Url,

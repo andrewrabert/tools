@@ -9,10 +9,12 @@ use crate::tools::Tool;
 use crate::tools::bertbox::packages::{self, Source};
 
 #[derive(ClapArgs)]
-#[command(about = "List installed packages")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct List {}
 
 impl Tool for List {
+    const ABOUT: &'static str = "List installed packages";
+
     fn run(self) -> ExitCode {
         match Self::list() {
             Ok(()) => ExitCode::SUCCESS,

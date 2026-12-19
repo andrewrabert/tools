@@ -8,13 +8,15 @@ use clap::Args as ClapArgs;
 use crate::tools::Tool;
 
 #[derive(ClapArgs)]
-#[command(about = "Look up the geolocation of addresses from arguments or stdin")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Geoip {
     #[arg(value_name = "ADDRESS")]
     addresses: Vec<String>,
 }
 
 impl Tool for Geoip {
+    const ABOUT: &'static str = "Look up the geolocation of addresses from arguments or stdin";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

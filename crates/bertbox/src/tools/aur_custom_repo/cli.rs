@@ -1,15 +1,18 @@
 use std::path::PathBuf;
 
+use clap::error::ErrorKind;
 use clap::{ArgGroup, Args, Subcommand};
 
 use crate::tools::aur_custom_repo::repo::Settings;
 
 #[derive(Args)]
-#[command(about = "Maintain a custom pacman repository of AUR packages built with aurutils")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct AurCustomRepo {
     /// Print debug output; check and update also report ignored versions
     #[arg(short, long, global = true)]
     pub verbose: bool,
+    #[command(flatten)]
+    pub repository: RepoArgs,
     #[command(subcommand)]
     pub command: Command,
 }
@@ -17,31 +20,39 @@ pub struct AurCustomRepo {
 #[derive(Args)]
 pub struct RepoArgs {
     /// TOML file listing the repository's packages; add, remove and ignore rewrite it
-    #[arg(long, value_name = "PATH")]
-    pub config: PathBuf,
+    #[arg(long, value_name = "PATH", global = true)]
+    pub config: Option<PathBuf>,
     /// Repository name, as its section in pacman.conf
-    #[arg(long)]
-    pub name: String,
+    #[arg(long, global = true)]
+    pub name: Option<String>,
     /// Repository directory; must be the file:// Server of the repository in pacman.conf
-    #[arg(long, value_name = "DIR")]
-    pub directory: PathBuf,
+    #[arg(long, value_name = "DIR", global = true)]
+    pub directory: Option<PathBuf>,
     /// rsync destination the repository directory is published to
-    #[arg(long, value_name = "DEST")]
+    #[arg(long, value_name = "DEST", global = true)]
     pub remote: Option<String>,
     /// `GnuPG` key that signs packages and the database, instead of the default key
-    #[arg(long, value_name = "KEY")]
+    #[arg(long, value_name = "KEY", global = true)]
     pub sign_key: Option<String>,
 }
 
-impl From<RepoArgs> for Settings {
-    fn from(args: RepoArgs) -> Self {
-        Self {
-            name: args.name,
-            directory: args.directory,
-            config: args.config,
+impl TryFrom<RepoArgs> for Settings {
+    type Error = clap::Error;
+
+    fn try_from(args: RepoArgs) -> Result<Self, clap::Error> {
+        let missing = |what: &str| {
+            clap::Error::raw(
+                ErrorKind::MissingRequiredArgument,
+                format!("the repository has no {what}"),
+            )
+        };
+        Ok(Self {
+            name: args.name.ok_or_else(|| missing("name"))?,
+            directory: args.directory.ok_or_else(|| missing("directory"))?,
+            config: args.config.ok_or_else(|| missing("config file"))?,
             remote: args.remote,
             sign_key: args.sign_key,
-        }
+        })
     }
 }
 
@@ -52,70 +63,48 @@ pub enum Command {
     /// Build AUR packages, or add package files, into the repository
     Add {
         #[command(flatten)]
-        repository: RepoArgs,
-        #[command(flatten)]
         add: AddArgs,
     },
     /// List packages in the repository
     List {
         #[command(flatten)]
-        repository: RepoArgs,
-        #[command(flatten)]
         list: ListArgs,
     },
     /// Remove packages the config no longer needs and clean the aurutils cache
     Prune {
-        #[command(flatten)]
-        repository: RepoArgs,
         /// Show what would be removed without removing it
         #[arg(long)]
         dry_run: bool,
     },
     /// Print the dependencies of repository packages as JSON
     ShowDeps {
-        #[command(flatten)]
-        repository: RepoArgs,
         /// Packages to show; all when omitted
         #[arg(value_name = "PACKAGE")]
         packages: Vec<String>,
     },
     /// Check that every dependency of every repository package is satisfied
-    CheckDeps {
-        #[command(flatten)]
-        repository: RepoArgs,
-    },
+    CheckDeps,
     /// Remove packages from the repository and the config
     Remove {
-        #[command(flatten)]
-        repository: RepoArgs,
         #[arg(value_name = "PACKAGE", required = true)]
         packages: Vec<String>,
     },
     /// Sign unsigned package files and the database
     Sign {
-        #[command(flatten)]
-        repository: RepoArgs,
         /// Re-sign package files that already have a signature
         #[arg(long)]
         all: bool,
     },
-    /// Publish the repository directory to --remote
-    Sync {
-        #[command(flatten)]
-        repository: RepoArgs,
-    },
+    /// Publish the repository directory to its remote
+    Sync,
     /// List out-of-date packages without building them
     Check {
-        #[command(flatten)]
-        repository: RepoArgs,
         /// Packages or pkgbases to check; all but manual ones when omitted
         #[arg(value_name = "PACKAGE")]
         packages: Vec<String>,
     },
     /// Build out-of-date packages
     Update {
-        #[command(flatten)]
-        repository: RepoArgs,
         /// Packages or pkgbases to update; all but manual ones when omitted
         #[arg(value_name = "PACKAGE")]
         packages: Vec<String>,
@@ -130,8 +119,6 @@ pub enum Command {
     /// Rebuild packages even when they are up to date
     #[command(group(ArgGroup::new("targets").required(true).args(["packages", "depends_on", "all"])))]
     Rebuild {
-        #[command(flatten)]
-        repository: RepoArgs,
         /// Packages or pkgbases to rebuild
         #[arg(value_name = "PACKAGE")]
         packages: Vec<String>,
@@ -186,8 +173,6 @@ pub struct ListArgs {
 pub enum IgnoreCommand {
     /// Ignore a repository version of a package
     Add {
-        #[command(flatten)]
-        repository: RepoArgs,
         package: String,
         /// Repository version to ignore
         #[arg(id = "ignored_version", value_name = "VERSION")]
@@ -198,18 +183,12 @@ pub enum IgnoreCommand {
     },
     /// Stop ignoring a version, or every version when VERSION is omitted
     Remove {
-        #[command(flatten)]
-        repository: RepoArgs,
         package: String,
         #[arg(id = "ignored_version", value_name = "VERSION")]
         version: Option<String>,
     },
     /// List ignored versions
-    List {
-        #[command(flatten)]
-        repository: RepoArgs,
-        package: Option<String>,
-    },
+    List { package: Option<String> },
 }
 
 #[derive(Args, Clone, Copy)]

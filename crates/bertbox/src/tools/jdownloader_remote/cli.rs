@@ -8,7 +8,7 @@ use url::Url;
 use crate::tools::jdownloader_remote::output::Format;
 
 #[derive(ClapArgs)]
-#[command(about = "Control JDownloader through its local API")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct JdownloaderRemote {
     #[arg(long, env = "JDOWNLOADER_URL", help = "API base URL")]
     pub url: Url,

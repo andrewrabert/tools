@@ -1,7 +1,7 @@
 use clap::Args as ClapArgs;
 
 #[derive(ClapArgs)]
-#[command(about = "Clone, fetch, and track source repositories under ~/src")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Sync {
     #[arg(long, help = "list known git hosts")]
     pub list_hosts: bool,

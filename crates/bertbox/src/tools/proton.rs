@@ -344,7 +344,7 @@ impl PrefixSpec {
 }
 
 #[derive(Args)]
-#[command(about = "Run programs through Proton or Wine in a managed prefix")]
+#[command(about = <Proton as Tool>::ABOUT)]
 struct Core {
     /// List the installed Proton and Wine versions
     #[arg(long = "versions")]
@@ -443,6 +443,8 @@ impl Args for Proton {
 }
 
 impl Tool for Proton {
+    const ABOUT: &'static str = "Run programs through Proton or Wine in a managed prefix";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(code) => code,

@@ -11,7 +11,7 @@ use crate::tools::Tool;
 use crate::tools::git::exit_code;
 
 #[derive(ClapArgs)]
-#[command(about = "Merge upstream, commit every change, and push")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct AutoUpdate {
     #[arg(long, help = "commit only what is already staged")]
     pub staged: bool,
@@ -22,6 +22,8 @@ pub struct AutoUpdate {
 }
 
 impl Tool for AutoUpdate {
+    const ABOUT: &'static str = "Merge upstream, commit every change, and push";
+
     fn run(self) -> ExitCode {
         exit_code(run(self))
     }

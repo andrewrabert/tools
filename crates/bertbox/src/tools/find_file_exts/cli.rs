@@ -5,7 +5,7 @@ use clap::Args as ClapArgs;
 use crate::tools::find_file_exts::config::{Config, Folding, Output};
 
 #[derive(ClapArgs)]
-#[command(about = "List the file extensions found under paths or named on stdin")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct FindFileExts {
     #[arg(short, long, help = "treat extensions that differ only by case as one")]
     ignore_case: bool,

@@ -5,7 +5,7 @@ use clap::Args as ClapArgs;
 use crate::tools::mime_ext::config::{Config, Mode};
 
 #[derive(ClapArgs)]
-#[command(about = "Group files by detected MIME type and check or fix their extensions")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct MimeExt {
     #[command(flatten)]
     mode: ModeArgs,

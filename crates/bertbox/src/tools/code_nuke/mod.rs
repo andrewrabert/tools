@@ -18,6 +18,9 @@ pub use crate::tools::code_nuke::cli::CodeNuke;
 use crate::tools::code_nuke::cli::{Passthrough, Target};
 
 impl Tool for CodeNuke {
+    const ABOUT: &'static str =
+        "Delete Rust code in bulk: statements around a pattern, tests, or comments";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

@@ -21,6 +21,8 @@ pub use crate::tools::git::sync::cli::Sync;
 use crate::tools::git::sync::source::{Forge, Source};
 
 impl Tool for Sync {
+    const ABOUT: &'static str = "Clone, fetch, and track source repositories under ~/src";
+
     fn run(self) -> ExitCode {
         exit_code(run(self))
     }

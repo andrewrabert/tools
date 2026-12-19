@@ -13,6 +13,8 @@ use crate::tools::lmk::session::Session;
 const TOPIC: &str = "lmk";
 
 impl Tool for Lmk {
+    const ABOUT: &'static str = "Rerun a command whenever lmk is run without one";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

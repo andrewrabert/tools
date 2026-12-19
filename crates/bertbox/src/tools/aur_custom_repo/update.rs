@@ -414,7 +414,7 @@ pub fn update(repo: &mut Repo, packages: &[String], makepkg: MakepkgFlags) -> Re
         .filter(|package| {
             official
                 .iter()
-                .any(|other| other.name() != repo.name && other.contains(&package.name))
+                .any(|other| other.name() != repo.settings.name && other.contains(&package.name))
         })
         .map(|package| package.name.clone())
         .collect();
@@ -434,7 +434,7 @@ pub fn update(repo: &mut Repo, packages: &[String], makepkg: MakepkgFlags) -> Re
         info!(
             "Found {} package(s) now in official repos, removing from {}:",
             to_remove.len(),
-            repo.name
+            repo.settings.name
         );
         for package in &to_remove {
             info!("  - {package}");
@@ -542,7 +542,7 @@ pub fn rebuild(repo: &Repo, targets: &RebuildTargets, makepkg: MakepkgFlags) -> 
             if pkgbases.is_empty() {
                 info!(
                     "No packages in {} depend on: {}",
-                    repo.name,
+                    repo.settings.name,
                     depends_on.join(", ")
                 );
                 return Ok(());

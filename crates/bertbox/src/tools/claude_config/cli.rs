@@ -4,7 +4,7 @@ use clap::{Args as ClapArgs, Subcommand, ValueEnum};
 
 #[derive(ClapArgs)]
 #[command(
-    about = "Manage Claude Code settings, MCP servers, marketplaces and plugins from a spec directory"
+    about = <Self as crate::tools::Tool>::ABOUT
 )]
 pub struct ClaudeConfig {
     #[arg(

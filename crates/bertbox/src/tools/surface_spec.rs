@@ -36,7 +36,7 @@ const COMMON: &str = include_str!("surface_spec/templates/common.md.j2");
 
 #[derive(ClapArgs)]
 #[command(
-    about = "Render the declarations in Rust and Python source files as a surface spec, or as the additions and deletions of a change",
+    about = <Self as Tool>::ABOUT,
     args_conflicts_with_subcommands = true,
     subcommand_negates_reqs = true
 )]
@@ -294,6 +294,8 @@ impl Language {
 }
 
 impl Tool for SurfaceSpec {
+    const ABOUT: &'static str = "Render the declarations in Rust and Python source files as a surface spec, or as the additions and deletions of a change";
+
     fn run(self) -> ExitCode {
         let result = match self.command {
             Some(command) => command.run(),

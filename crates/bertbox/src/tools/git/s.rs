@@ -9,10 +9,12 @@ use crate::tools::Tool;
 use crate::tools::git::exit_code;
 
 #[derive(ClapArgs)]
-#[command(about = "Summarize remotes, branches, stashes, and changes")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct S {}
 
 impl Tool for S {
+    const ABOUT: &'static str = "Summarize remotes, branches, stashes, and changes";
+
     fn run(self) -> ExitCode {
         exit_code(run())
     }

@@ -24,6 +24,8 @@ const DECODER: GeneralPurpose = GeneralPurpose::new(
 );
 
 impl Tool for B64d {
+    const ABOUT: &'static str = "Decode nested base64 from arguments, stdin, or the clipboard";
+
     fn run(self) -> ExitCode {
         match decode(&self) {
             Ok(()) => ExitCode::SUCCESS,
@@ -36,6 +38,8 @@ impl Tool for B64d {
 }
 
 impl Tool for B64e {
+    const ABOUT: &'static str = "Encode an argument, stdin, or the clipboard as base64";
+
     fn run(self) -> ExitCode {
         match encode(self) {
             Ok(()) => ExitCode::SUCCESS,

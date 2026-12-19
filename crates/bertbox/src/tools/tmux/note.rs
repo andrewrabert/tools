@@ -16,7 +16,7 @@ const NOTE_FILE: &str = "NOTES.md";
 
 #[derive(ClapArgs)]
 #[command(
-    about = "Print the path of this tmux pane's notes, <tab>/<pane>/NOTES.md, or open the active pane's in nvim"
+    about = <Self as Tool>::ABOUT
 )]
 pub struct Note {
     #[arg(
@@ -34,6 +34,8 @@ pub struct Note {
 }
 
 impl Tool for Note {
+    const ABOUT: &'static str = "Print the path of this tmux pane's notes, <tab>/<pane>/NOTES.md, or open the active pane's in nvim";
+
     fn run(self) -> ExitCode {
         let popup = self.popup;
         let result = run(&self);

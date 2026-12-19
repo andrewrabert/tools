@@ -14,7 +14,7 @@ use crate::tools::Tool;
 use crate::walk;
 
 #[derive(ClapArgs)]
-#[command(about = "Rename files using regex substitution")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Rerename {
     #[arg(short, long, help = "overwrite target files if they exist")]
     force: bool,
@@ -144,6 +144,8 @@ impl Plan {
 }
 
 impl Tool for Rerename {
+    const ABOUT: &'static str = "Rename files using regex substitution";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

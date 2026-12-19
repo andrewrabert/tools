@@ -14,7 +14,7 @@ use crate::wayland;
 const GUI_VARIABLES: [&str; 3] = [wayland::WAYLAND_DISPLAY, "XDG_RUNTIME_DIR", "DISPLAY"];
 
 #[derive(ClapArgs)]
-#[command(about = "Attach to the first tmux session, detaching other clients, or start one")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Attach {
     #[arg(long, help = "wait for enter before taking over an attached session")]
     pub prompt: bool,
@@ -23,6 +23,9 @@ pub struct Attach {
 }
 
 impl Tool for Attach {
+    const ABOUT: &'static str =
+        "Attach to the first tmux session, detaching other clients, or start one";
+
     fn run(self) -> ExitCode {
         run(&self).unwrap_or_else(|error| {
             eprintln!("Error: {error:?}");

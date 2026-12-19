@@ -10,7 +10,7 @@ use nix::errno::Errno;
 use crate::tools::Tool;
 
 #[derive(ClapArgs)]
-#[command(about = "List broken symlinks: the paths given, or those directly inside them")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct BrokenLinks {
     #[arg(long, help = "remove the links from disk. otherwise only list them")]
     rm: bool,
@@ -19,6 +19,9 @@ pub struct BrokenLinks {
 }
 
 impl Tool for BrokenLinks {
+    const ABOUT: &'static str =
+        "List broken symlinks: the paths given, or those directly inside them";
+
     fn run(self) -> ExitCode {
         match run(&self.paths, self.rm) {
             Ok(()) => ExitCode::SUCCESS,

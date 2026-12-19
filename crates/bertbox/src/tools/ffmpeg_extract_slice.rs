@@ -10,7 +10,7 @@ use crate::ffmpeg;
 use crate::tools::Tool;
 
 #[derive(ClapArgs)]
-#[command(about = "Extract a span of a video, without audio, as lossless FFV1")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct FfmpegExtractSlice {
     /// The file to write, which must not exist
     #[arg(short = 'o', long, value_name = "OUTPUT")]
@@ -26,6 +26,8 @@ pub struct FfmpegExtractSlice {
 }
 
 impl Tool for FfmpegExtractSlice {
+    const ABOUT: &'static str = "Extract a span of a video, without audio, as lossless FFV1";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

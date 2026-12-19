@@ -7,7 +7,7 @@ use nix::unistd::gethostname;
 use crate::tools::pi_config::spec::HostName;
 
 #[derive(ClapArgs)]
-#[command(about = "Manage Pi settings, models and packages from a spec directory")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct PiConfig {
     #[command(subcommand)]
     pub command: Command,

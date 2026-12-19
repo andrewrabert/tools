@@ -19,6 +19,8 @@ use crate::tools::preview::config::{Caching, Color, Config, Headers};
 const TOOL: &str = "preview";
 
 impl Tool for Preview {
+    const ABOUT: &'static str = "Preview files with syntax highlighting and metadata extraction";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

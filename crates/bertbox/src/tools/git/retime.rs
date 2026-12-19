@@ -14,7 +14,7 @@ const ISO_FORMAT: &str = "%Y-%m-%dT%H:%M:%S%:z";
 
 #[derive(ClapArgs)]
 #[command(
-    about = "Rewrite the author and committer date of commits",
+    about = <Self as Tool>::ABOUT,
     after_help = "\
 With no date option nothing is rewritten; the current date of each target is printed.
 
@@ -58,6 +58,8 @@ pub struct DateOption {
 }
 
 impl Tool for Retime {
+    const ABOUT: &'static str = "Rewrite the author and committer date of commits";
+
     fn run(self) -> ExitCode {
         exit_code(run(&self))
     }

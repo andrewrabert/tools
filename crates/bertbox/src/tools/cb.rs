@@ -8,20 +8,24 @@ use crate::clipboard;
 use crate::tools::Tool;
 
 #[derive(ClapArgs)]
-#[command(about = "Copy stdin to the clipboard")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Cbcopy {}
 
 impl Tool for Cbcopy {
+    const ABOUT: &'static str = "Copy stdin to the clipboard";
+
     fn run(self) -> ExitCode {
         exit_code(copy())
     }
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Print the clipboard")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Cbpaste {}
 
 impl Tool for Cbpaste {
+    const ABOUT: &'static str = "Print the clipboard";
+
     fn run(self) -> ExitCode {
         exit_code(paste())
     }

@@ -22,7 +22,7 @@ use crate::tools::Tool;
 const DRIVER_DIR: &str = "/sys/bus/usb/drivers/powerz";
 
 #[derive(ClapArgs)]
-#[command(about = "Print the voltage, current, and power a POWER-Z KM003C USB meter reads")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct PowerzLogger {
     /// Seconds between readings
     #[arg(short = 'n', long, value_name = "SECONDS", default_value_t = 1)]
@@ -36,6 +36,9 @@ pub struct PowerzLogger {
 }
 
 impl Tool for PowerzLogger {
+    const ABOUT: &'static str =
+        "Print the voltage, current, and power a POWER-Z KM003C USB meter reads";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

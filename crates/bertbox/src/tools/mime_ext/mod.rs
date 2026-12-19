@@ -26,6 +26,9 @@ enum Outcome {
 }
 
 impl Tool for MimeExt {
+    const ABOUT: &'static str =
+        "Group files by detected MIME type and check or fix their extensions";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(Outcome::Clean) => ExitCode::SUCCESS,

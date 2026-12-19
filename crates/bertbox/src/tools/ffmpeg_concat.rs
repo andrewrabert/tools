@@ -17,7 +17,7 @@ const EXTENSION: &str = "mkv";
 const TEMP_PREFIX: &str = ".ffmpeg-concat_";
 
 #[derive(ClapArgs)]
-#[command(about = "Join the videos under a directory, in path order, into one Matroska file")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct FfmpegConcat {
     /// Remove the source files once joined
     #[arg(long)]
@@ -30,6 +30,9 @@ pub struct FfmpegConcat {
 }
 
 impl Tool for FfmpegConcat {
+    const ABOUT: &'static str =
+        "Join the videos under a directory, in path order, into one Matroska file";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

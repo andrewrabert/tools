@@ -35,30 +35,40 @@ fn report(result: Result<ExitCode>) -> ExitCode {
 }
 
 impl Tool for Compare {
+    const ABOUT: &'static str = "Print a hash of each image's decoded pixels";
+
     fn run(self) -> ExitCode {
         report(compare::run(&self))
     }
 }
 
 impl Tool for Convert {
+    const ABOUT: &'static str = "Convert or resize images";
+
     fn run(self) -> ExitCode {
         report(convert::run(&self))
     }
 }
 
 impl Tool for Fixcolorspace {
+    const ABOUT: &'static str = "Recode PNGs whose pixels are gray but stored as color";
+
     fn run(self) -> ExitCode {
         report(fixcolorspace::run(&self))
     }
 }
 
 impl Tool for Metadata {
+    const ABOUT: &'static str = "Copy metadata between images";
+
     fn run(self) -> ExitCode {
         report(metadata(self))
     }
 }
 
 impl Tool for Optim {
+    const ABOUT: &'static str = "Losslessly shrink images in place";
+
     fn run(self) -> ExitCode {
         report(optim::run(&self))
     }

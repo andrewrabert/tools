@@ -18,6 +18,8 @@ use crate::tools::find_file_exts::config::{Config, Output};
 use crate::tools::find_file_exts::suffix::Suffix;
 
 impl Tool for FindFileExts {
+    const ABOUT: &'static str = "List the file extensions found under paths or named on stdin";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

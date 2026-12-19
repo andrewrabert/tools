@@ -12,6 +12,8 @@ use crate::tools::immich_remote::cli::Command;
 pub use crate::tools::immich_remote::cli::ImmichRemote;
 
 impl Tool for ImmichRemote {
+    const ABOUT: &'static str = "Manage trash and libraries on an Immich server";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

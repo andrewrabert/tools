@@ -8,13 +8,15 @@ use crate::tools::Tool;
 use crate::tools::git::exit_code;
 
 #[derive(ClapArgs)]
-#[command(about = "List the tags of a remote repository in version order")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct RemoteTags {
     #[arg(value_name = "URL")]
     pub url: String,
 }
 
 impl Tool for RemoteTags {
+    const ABOUT: &'static str = "List the tags of a remote repository in version order";
+
     fn run(self) -> ExitCode {
         exit_code(run(&self.url))
     }

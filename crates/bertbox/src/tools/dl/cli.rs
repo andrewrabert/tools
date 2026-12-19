@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use clap::Args as ClapArgs;
 
 #[derive(ClapArgs)]
-#[command(about = "Download urls from arguments, stdin, or the clipboard")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Dl {
     #[arg(short, long, value_name = "FILE", help = "name of the downloaded file")]
     pub output: Option<PathBuf>,

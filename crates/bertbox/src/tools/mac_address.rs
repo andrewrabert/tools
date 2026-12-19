@@ -8,10 +8,12 @@ use clap::Args as ClapArgs;
 use crate::tools::Tool;
 
 #[derive(ClapArgs)]
-#[command(about = "Print a random locally administered MAC address")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct MacAddress {}
 
 impl Tool for MacAddress {
+    const ABOUT: &'static str = "Print a random locally administered MAC address";
+
     fn run(self) -> ExitCode {
         println!("{}", Address::random());
         ExitCode::SUCCESS

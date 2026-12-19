@@ -6,7 +6,7 @@ use clap::Args as ClapArgs;
 use minijinja::Value;
 
 #[derive(ClapArgs)]
-#[command(about = "Render a Jinja template")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Minijinja {
     /// Template string
     #[arg(value_name = "TEMPLATE", conflicts_with = "template")]

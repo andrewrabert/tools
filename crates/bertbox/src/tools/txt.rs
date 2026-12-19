@@ -27,14 +27,14 @@ struct ClipboardArgs {
 }
 
 #[derive(ClapArgs)]
-#[command(about = "aLtErNaTiNg cAsE arguments, stdin, or the clipboard, copied to the clipboard")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Alternating {
     #[command(flatten)]
     args: ClipboardArgs,
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Rewrite the line endings of files in place")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct LineEnd {
     #[arg(short, long, value_enum)]
     mode: LineEnding,
@@ -58,71 +58,87 @@ impl LineEnding {
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Lowercase an argument or stdin")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Lower {
     #[command(flatten)]
     args: Args,
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Strip surrounding whitespace from stdin")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Trim {}
 
 #[derive(ClapArgs)]
-#[command(about = "Strip each line of stdin")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Trimlines {}
 
 #[derive(ClapArgs)]
-#[command(about = "Uppercase an argument or stdin")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Upper {
     #[command(flatten)]
     args: Args,
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Title Case arguments, stdin, or the clipboard, copied to the clipboard")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct UpperFirst {
     #[command(flatten)]
     args: ClipboardArgs,
 }
 
 impl Tool for Alternating {
+    const ABOUT: &'static str =
+        "aLtErNaTiNg cAsE arguments, stdin, or the clipboard, copied to the clipboard";
+
     fn run(self) -> ExitCode {
         exit_code(clipboard_filter(alternating, &self.args))
     }
 }
 
 impl Tool for LineEnd {
+    const ABOUT: &'static str = "Rewrite the line endings of files in place";
+
     fn run(self) -> ExitCode {
         exit_code(line_end(&self))
     }
 }
 
 impl Tool for Lower {
+    const ABOUT: &'static str = "Lowercase an argument or stdin";
+
     fn run(self) -> ExitCode {
         exit_code(run(Case::Lower, self.args))
     }
 }
 
 impl Tool for Trim {
+    const ABOUT: &'static str = "Strip surrounding whitespace from stdin";
+
     fn run(self) -> ExitCode {
         exit_code(trim())
     }
 }
 
 impl Tool for Trimlines {
+    const ABOUT: &'static str = "Strip each line of stdin";
+
     fn run(self) -> ExitCode {
         exit_code(trimlines())
     }
 }
 
 impl Tool for Upper {
+    const ABOUT: &'static str = "Uppercase an argument or stdin";
+
     fn run(self) -> ExitCode {
         exit_code(run(Case::Upper, self.args))
     }
 }
 
 impl Tool for UpperFirst {
+    const ABOUT: &'static str =
+        "Title Case arguments, stdin, or the clipboard, copied to the clipboard";
+
     fn run(self) -> ExitCode {
         exit_code(clipboard_filter(upper_first, &self.args))
     }

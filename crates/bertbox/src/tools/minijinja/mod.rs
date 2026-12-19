@@ -20,6 +20,8 @@ pub use crate::tools::minijinja::cli::Minijinja;
 const TEMP_PREFIX: &str = ".minijinja-";
 
 impl Tool for Minijinja {
+    const ABOUT: &'static str = "Render a Jinja template";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

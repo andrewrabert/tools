@@ -39,9 +39,9 @@ pub fn add(repo: &mut Repo, args: &AddArgs) -> Result<()> {
             let Some(filename) = path.file_name() else {
                 continue;
             };
-            run_sudo_cp(path, &repo.directory)?;
+            run_sudo_cp(path, &repo.settings.directory)?;
             repo.repo_add(path)?;
-            repo.sign(&repo.directory.join(filename))?;
+            repo.sign(&repo.settings.directory.join(filename))?;
             added_files += 1;
             if args.reason.asexplicit {
                 repo.state.add_aur(&base)?;

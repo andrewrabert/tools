@@ -7,7 +7,7 @@ use clap::Args as ClapArgs;
 use crate::tools::find_dupes::config::{Action, Config};
 
 #[derive(ClapArgs)]
-#[command(about = "Find duplicate files by content")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct FindDupes {
     #[arg(long, help = "print what --rm would remove without removing")]
     dryrun: bool,

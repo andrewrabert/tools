@@ -4,7 +4,7 @@ use clap::{Args as ClapArgs, Subcommand};
 use url::Url;
 
 #[derive(ClapArgs)]
-#[command(about = "Manage trash and libraries on an Immich server")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct ImmichRemote {
     #[arg(long, env = "IMMICH_URL", help = "base url of the server")]
     pub url: Url,

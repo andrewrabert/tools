@@ -17,7 +17,7 @@ const VIDEO_EXTENSIONS: [&str; 11] = [
 const SUBTITLE_EXTENSIONS: [&str; 4] = ["ass", "idx", "srt", "sub"];
 
 #[derive(ClapArgs)]
-#[command(about = "Merge videos and their sidecar subtitles into Matroska files")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct MkvConvert {
     /// Remux .mkv files even when they have no sidecar subtitles
     #[arg(long)]
@@ -38,6 +38,8 @@ pub struct MkvConvert {
 }
 
 impl Tool for MkvConvert {
+    const ABOUT: &'static str = "Merge videos and their sidecar subtitles into Matroska files";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(true) => ExitCode::SUCCESS,

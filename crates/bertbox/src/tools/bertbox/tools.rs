@@ -9,7 +9,7 @@ use crate::tools::Tool;
 use crate::{APP_NAME, AnyTool};
 
 #[derive(ClapArgs)]
-#[command(about = "List every tool")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct ToolList {
     /// Print groups with their descriptions and tools as JSON
     #[arg(long)]
@@ -35,6 +35,8 @@ struct ToolEntry {
 }
 
 impl Tool for ToolList {
+    const ABOUT: &'static str = "List every tool";
+
     fn run(self) -> ExitCode {
         let result = if self.json { json() } else { names() };
         match result {

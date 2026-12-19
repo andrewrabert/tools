@@ -10,7 +10,7 @@ use crate::tools::Tool;
 use crate::tools::file_hash_recorder::{scan, walk};
 
 #[derive(ClapArgs)]
-#[command(about = "Print the hashes of a file, or of every file under a directory, as JSON")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Multihash {
     #[arg(long)]
     verbose: bool,
@@ -21,6 +21,9 @@ pub struct Multihash {
 }
 
 impl Tool for Multihash {
+    const ABOUT: &'static str =
+        "Print the hashes of a file, or of every file under a directory, as JSON";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

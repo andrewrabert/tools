@@ -20,6 +20,8 @@ struct Executable {
 }
 
 impl Tool for Pathbin {
+    const ABOUT: &'static str = "List executables in path";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

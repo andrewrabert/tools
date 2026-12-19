@@ -8,7 +8,7 @@ use crate::tools::archive::create::format::Format;
 use crate::tools::archive::password::Password;
 
 #[derive(ClapArgs)]
-#[command(about = "Create archives in a variety of formats")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Archive {
     #[arg(
         short = 'f',

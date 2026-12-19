@@ -6,14 +6,14 @@ use clap::{Args as ClapArgs, Subcommand, ValueEnum};
 use crate::tools::img::mime::Mime;
 
 #[derive(ClapArgs)]
-#[command(about = "Print a hash of each image's decoded pixels")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Compare {
     #[arg(value_name = "PATH", num_args = 2, required = true)]
     pub paths: Vec<PathBuf>,
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Convert or resize images")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Convert {
     #[arg(
         short = 'n',
@@ -90,14 +90,14 @@ pub struct Convert {
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Recode PNGs whose pixels are gray but stored as color")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Fixcolorspace {
     #[arg(value_name = "PATH", required = true)]
     pub paths: Vec<PathBuf>,
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Copy metadata between images")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Metadata {
     #[command(subcommand)]
     pub command: MetadataCommand,
@@ -115,7 +115,7 @@ pub enum MetadataCommand {
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Losslessly shrink images in place")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Optim {
     #[arg(short, long)]
     pub strip: bool,

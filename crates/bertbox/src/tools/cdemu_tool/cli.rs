@@ -6,7 +6,7 @@ use clap::{Args as ClapArgs, Subcommand};
 use crate::tools::cdemu_tool::device::SrDevice;
 
 #[derive(ClapArgs)]
-#[command(about = "Load disc images into CDEmu daemons run as systemd user units")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct CdemuTool {
     #[command(subcommand)]
     pub command: Command,

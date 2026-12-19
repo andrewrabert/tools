@@ -12,7 +12,7 @@ mod non_utf8;
 mod windows_invalid;
 
 #[derive(ClapArgs)]
-#[command(about = "Fix paths that break on other systems")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct FixPath {
     #[command(subcommand)]
     command: Command,
@@ -54,6 +54,8 @@ struct Rename {
 }
 
 impl Tool for FixPath {
+    const ABOUT: &'static str = "Fix paths that break on other systems";
+
     fn run(self) -> ExitCode {
         match run(self.command) {
             Ok(code) => code,

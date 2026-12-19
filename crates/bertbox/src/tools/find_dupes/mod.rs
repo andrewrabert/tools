@@ -15,6 +15,8 @@ pub use crate::tools::find_dupes::cli::FindDupes;
 use crate::tools::find_dupes::config::Config;
 
 impl Tool for FindDupes {
+    const ABOUT: &'static str = "Find duplicate files by content";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

@@ -4,7 +4,7 @@ use clap::Args as ClapArgs;
 
 #[derive(ClapArgs)]
 #[command(
-    about = "Run a Rhai script",
+    about = <Self as crate::tools::Tool>::ABOUT,
     after_help = "\
 A script runs from its top, then from `fn main()`, or `fn main(args)` to take ARGS as an array of strings, if it has one.
 --code is run as a script of its own, without ARGS.

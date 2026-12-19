@@ -38,6 +38,8 @@ struct Job {
 }
 
 impl Tool for Extract {
+    const ABOUT: &'static str = "Extract archives in a variety of formats";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(code) => code,

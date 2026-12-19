@@ -62,7 +62,7 @@ const BOOT_CODE: [(u64, &str); 20] = [
 ];
 
 #[derive(ClapArgs)]
-#[command(about = "Format a partition as FAT32 that Windows 98 can boot from")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Fat32FormatForWindows98 {
     /// Volume serial number to write
     #[arg(long, value_name = "ID", default_value_t = DEFAULT_VOLUME_ID)]
@@ -73,6 +73,8 @@ pub struct Fat32FormatForWindows98 {
 }
 
 impl Tool for Fat32FormatForWindows98 {
+    const ABOUT: &'static str = "Format a partition as FAT32 that Windows 98 can boot from";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

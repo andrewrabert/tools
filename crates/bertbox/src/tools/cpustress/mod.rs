@@ -46,7 +46,7 @@ Choose a type of torture test to run.
 ";
 
 #[derive(Args)]
-#[command(about = "Stress test the CPU like mprime's torture test, checking every result")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Cpustress {
     /// Torture test to run; asked for on a terminal, blend otherwise
     #[arg(value_enum)]
@@ -75,6 +75,9 @@ pub struct Cpustress {
 }
 
 impl Tool for Cpustress {
+    const ABOUT: &'static str =
+        "Stress test the CPU like mprime's torture test, checking every result";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

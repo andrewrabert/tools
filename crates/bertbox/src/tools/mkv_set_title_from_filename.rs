@@ -9,7 +9,7 @@ use clap::Args as ClapArgs;
 const MKV_EXTENSION: &str = "mkv";
 
 #[derive(ClapArgs)]
-#[command(about = "Set the title of Matroska files to their file name")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct MkvSetTitleFromFilename {
     /// Overwrite the title if already set
     #[arg(short, long)]
@@ -20,6 +20,8 @@ pub struct MkvSetTitleFromFilename {
 }
 
 impl Tool for MkvSetTitleFromFilename {
+    const ABOUT: &'static str = "Set the title of Matroska files to their file name";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

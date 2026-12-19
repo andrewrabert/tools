@@ -13,7 +13,7 @@ use crate::tools::audio_tag::tags::{Change, TagName, Values};
 use crate::tools::audio_tag::tui::App;
 
 #[derive(ClapArgs)]
-#[command(about = "Dump and restore music tags to/from JSON")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct AudioTag {
     #[arg(
         short = 'i',

@@ -17,7 +17,7 @@ use crate::tools::lnkedit::lnk::ShellLink;
 
 #[derive(ClapArgs)]
 #[command(
-    about = "Show or retarget a Windows shortcut (.lnk)",
+    about = <Self as Tool>::ABOUT,
     long_about = "Show the target, arguments, and working directory of a Windows shortcut. With \
                   REGEX, show them only when one matches. With REPLACEMENT too, rewrite every \
                   match in the chosen fields (all three by default) and save the shortcut. \
@@ -51,6 +51,8 @@ pub struct Lnkedit {
 }
 
 impl Tool for Lnkedit {
+    const ABOUT: &'static str = "Show or retarget a Windows shortcut (.lnk)";
+
     fn run(self) -> ExitCode {
         match run(&self) {
             Ok(()) => ExitCode::SUCCESS,

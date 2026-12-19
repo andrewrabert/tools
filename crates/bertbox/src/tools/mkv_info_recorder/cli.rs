@@ -4,7 +4,7 @@ use clap::{Args as ClapArgs, Subcommand};
 
 #[derive(ClapArgs)]
 #[command(
-    about = "Record Matroska track info in a mkv_info.db and list files with unexpected languages"
+    about = <Self as crate::tools::Tool>::ABOUT
 )]
 pub struct MkvInfoRecorder {
     /// Database path (skips discovery)

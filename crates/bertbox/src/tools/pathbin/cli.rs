@@ -5,7 +5,7 @@ use clap::Args as ClapArgs;
 use crate::tools::pathbin::config::{Config, Grouping};
 
 #[derive(ClapArgs)]
-#[command(about = "List executables in path")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Pathbin {
     #[command(flatten)]
     grouping: GroupingArgs,

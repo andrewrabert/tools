@@ -21,6 +21,8 @@ pub use crate::tools::cdemu_tool::device::{Device, Devices, ImagePath, Images, S
 use crate::tools::cdemu_tool::unit::UnitName;
 
 impl Tool for CdemuTool {
+    const ABOUT: &'static str = "Load disc images into CDEmu daemons run as systemd user units";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

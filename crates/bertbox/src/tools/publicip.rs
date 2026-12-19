@@ -9,20 +9,24 @@ use clap::Args as ClapArgs;
 use crate::tools::Tool;
 
 #[derive(ClapArgs)]
-#[command(about = "Print the public IPv4 address")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct PublicIpv4 {}
 
 #[derive(ClapArgs)]
-#[command(about = "Print the public IPv6 address")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct PublicIpv6 {}
 
 impl Tool for PublicIpv4 {
+    const ABOUT: &'static str = "Print the public IPv4 address";
+
     fn run(self) -> ExitCode {
         exit_code(run(|api| Ok(api.ipv4()?.into())))
     }
 }
 
 impl Tool for PublicIpv6 {
+    const ABOUT: &'static str = "Print the public IPv6 address";
+
     fn run(self) -> ExitCode {
         exit_code(run(|api| Ok(api.ipv6()?.into())))
     }

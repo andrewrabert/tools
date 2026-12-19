@@ -20,13 +20,15 @@ const DARK: SetBackgroundColor = SetBackgroundColor(crossterm::style::Color::Bla
 const RESET: ResetColor = ResetColor;
 
 #[derive(ClapArgs)]
-#[command(about = "Print a QR code of an argument or stdin to the terminal")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Qr {
     #[arg(value_name = "TEXT")]
     text: Option<OsString>,
 }
 
 impl Tool for Qr {
+    const ABOUT: &'static str = "Print a QR code of an argument or stdin to the terminal";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

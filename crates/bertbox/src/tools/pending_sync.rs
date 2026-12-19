@@ -11,10 +11,12 @@ const MEMINFO: &str = "/proc/meminfo";
 const FIELDS: [&str; 2] = ["Dirty:", "Writeback:"];
 
 #[derive(ClapArgs)]
-#[command(about = "Print how much data is waiting to be written to disk")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct PendingSync {}
 
 impl Tool for PendingSync {
+    const ABOUT: &'static str = "Print how much data is waiting to be written to disk";
+
     fn run(self) -> ExitCode {
         match run() {
             Ok(()) => ExitCode::SUCCESS,

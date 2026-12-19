@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use clap::{Args as ClapArgs, Subcommand};
 
 #[derive(ClapArgs)]
-#[command(about = "Decrypt, encrypt, or convert 3DS (NCSD/CCI) ROMs")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct ThreeDsRomTool {
     #[command(subcommand)]
     pub command: Command,

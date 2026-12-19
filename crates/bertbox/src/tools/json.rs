@@ -22,21 +22,21 @@ struct NestingArgs {
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Flatten nested json objects into delimiter-joined keys")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct JsonFlat {
     #[command(flatten)]
     args: NestingArgs,
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Nest a flat json object by splitting its keys on a delimiter")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct JsonNest {
     #[command(flatten)]
     args: NestingArgs,
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Filter a json object of strings by key and value patterns")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct JsonRe {
     #[arg(long, value_name = "PATTERN", help = "key pattern")]
     key: Option<String>,
@@ -62,18 +62,24 @@ struct Filter {
 }
 
 impl Tool for JsonFlat {
+    const ABOUT: &'static str = "Flatten nested json objects into delimiter-joined keys";
+
     fn run(self) -> ExitCode {
         exit_code(flat(&self.args))
     }
 }
 
 impl Tool for JsonNest {
+    const ABOUT: &'static str = "Nest a flat json object by splitting its keys on a delimiter";
+
     fn run(self) -> ExitCode {
         exit_code(nest(&self.args))
     }
 }
 
 impl Tool for JsonRe {
+    const ABOUT: &'static str = "Filter a json object of strings by key and value patterns";
+
     fn run(self) -> ExitCode {
         exit_code(filter(&self))
     }

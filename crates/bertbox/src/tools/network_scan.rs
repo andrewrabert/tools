@@ -34,13 +34,15 @@ const ICMPV6_ECHO_REQUEST: u8 = 128;
 const ICMPV6_ECHO_REPLY: u8 = 129;
 
 #[derive(ClapArgs)]
-#[command(about = "List the live hosts of a network with their hostnames")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct NetworkScan {
     /// Network in CIDR notation, an address, or a hostname
     address: String,
 }
 
 impl Tool for NetworkScan {
+    const ABOUT: &'static str = "List the live hosts of a network with their hostnames";
+
     fn run(self) -> ExitCode {
         match run(&self.address) {
             Ok(()) => ExitCode::SUCCESS,

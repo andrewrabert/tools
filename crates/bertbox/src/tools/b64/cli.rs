@@ -1,14 +1,14 @@
 use clap::Args as ClapArgs;
 
 #[derive(ClapArgs)]
-#[command(about = "Decode nested base64 from arguments, stdin, or the clipboard")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct B64d {
     #[arg(value_name = "TEXT")]
     pub text: Vec<String>,
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Encode an argument, stdin, or the clipboard as base64")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct B64e {
     #[arg(value_name = "TEXT")]
     pub text: Option<String>,

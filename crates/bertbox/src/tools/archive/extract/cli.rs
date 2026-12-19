@@ -9,7 +9,7 @@ use crate::tools::archive::extract::config::{
 };
 
 #[derive(ClapArgs)]
-#[command(about = "Extract archives in a variety of formats")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 pub struct Extract {
     #[arg(long, help = "remove archive after successful extraction")]
     rm: bool,

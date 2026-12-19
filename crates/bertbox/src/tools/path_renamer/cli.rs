@@ -4,7 +4,7 @@ use crate::source::Source;
 
 #[derive(ClapArgs)]
 #[command(
-    about = "Rename sibling paths by editing their names in nvim; paths are read one per line"
+    about = <Self as crate::tools::Tool>::ABOUT
 )]
 pub struct PathRenamer {
     #[arg(long, help = "suffix colliding targets with _ instead of failing")]

@@ -22,7 +22,7 @@ enum Mode {
 }
 
 #[derive(ClapArgs)]
-#[command(about = "Record file hashes in a file_info.db and query them")]
+#[command(about = <Self as crate::tools::Tool>::ABOUT)]
 #[command(group = clap::ArgGroup::new("mode").multiple(false))]
 pub struct FileHashRecorder {
     #[arg(

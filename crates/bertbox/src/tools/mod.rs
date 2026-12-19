@@ -97,5 +97,14 @@ use std::process::ExitCode;
 use clap::Args;
 
 pub trait Tool: Args {
+    /// The one-line description of the tool, in its help and in bertbox's list of tools.
+    const ABOUT: &'static str;
+
     fn run(self) -> ExitCode;
+
+    /// Runs the tool, or returns a usage error it found after parsing, which bertbox reports
+    /// with the command it parsed.
+    fn try_run(self) -> Result<ExitCode, clap::Error> {
+        Ok(self.run())
+    }
 }

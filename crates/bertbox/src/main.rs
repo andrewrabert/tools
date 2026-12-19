@@ -53,11 +53,11 @@ macro_rules! tool_groups {
         $($(#[$attr:meta])* $name:literal => $module:ident :: $tool:ident),* $(,)?
     })*) => {
         #[derive(Subcommand)]
-        #[command(display_name = APP_NAME)]
+        #[command(display_name = APP_NAME, defer = true)]
         enum $tools {
             $($(
                 $(#[$attr])*
-                #[command(name = $name, aliases = $aliases($name))]
+                #[command(name = $name, aliases = $aliases($name), about = <tools::$module::$tool as Tool>::ABOUT)]
                 $tool(tools::$module::$tool),
             )*)*
         }
@@ -71,9 +71,9 @@ macro_rules! tool_groups {
                 }),*
             ];
 
-            fn run(self) -> ExitCode {
+            fn try_run(self) -> Result<ExitCode, clap::Error> {
                 match self {
-                    $($($(#[$attr])* $tools::$tool(tool) => tool.run(),)*)*
+                    $($($(#[$attr])* $tools::$tool(tool) => tool.try_run(),)*)*
                 }
             }
 
@@ -106,7 +106,7 @@ impl Alone {
         Self {
             name,
             command: T::augment_args(Command::new(name)).aliases(aliases),
-            run: |matches| T::from_arg_matches_mut(matches).map(Tool::run),
+            run: |matches| T::from_arg_matches_mut(matches).and_then(Tool::try_run),
         }
     }
 }
@@ -311,10 +311,10 @@ impl AnyTool {
         Tools::GROUPS.iter().chain(InternalTools::GROUPS)
     }
 
-    fn run(self) -> ExitCode {
+    fn try_run(self) -> Result<ExitCode, clap::Error> {
         match self {
-            Self::Tool(tool) => tool.run(),
-            Self::Internal(tool) => tool.run(),
+            Self::Tool(tool) => tool.try_run(),
+            Self::Internal(tool) => tool.try_run(),
         }
     }
 
@@ -470,17 +470,17 @@ fn run_any(as_bertbox: bool, args: &[OsString]) -> ExitCode {
         return ExitCode::FAILURE;
     }
     // clap snapshots `Arg::env` values when the command is built.
-    let command = build();
     let tool = if as_bertbox {
-        parse::<Bertbox>(command, args).tool
+        parse::<Bertbox>(build(), args).tool
     } else {
-        match parse::<Cli>(command, args) {
+        match parse::<Cli>(build(), args) {
             Cli::Bertbox(Bertbox { tool }) => tool,
             Cli::Tool(tool) => AnyTool::Tool(tool),
         }
     };
     init_logging();
-    tool.run()
+    tool.try_run()
+        .unwrap_or_else(|error| error.format(&mut build()).exit())
 }
 
 /// How the binary was invoked when it names a known tool, which is then the only one built.

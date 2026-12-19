@@ -23,6 +23,7 @@ const PACKAGE_SUFFIXES: [&str; 2] = [".pkg.tar.zst", ".pkg.tar.xz"];
 
 pub struct Settings {
     pub name: String,
+    /// The repository directory; canonical once the repository is open.
     pub directory: PathBuf,
     pub config: PathBuf,
     pub remote: Option<String>,
@@ -30,13 +31,9 @@ pub struct Settings {
 }
 
 pub struct Repo {
-    pub name: String,
-    /// The repository directory, canonical.
-    pub directory: PathBuf,
+    pub settings: Settings,
     /// The database file repo-add maintains, with symlinks resolved.
     db_file: PathBuf,
-    remote: Option<String>,
-    sign_key: Option<String>,
     /// Where aurutils clones AUR packages.
     pub aur_cache: PathBuf,
     pub state: State,
@@ -47,11 +44,12 @@ pub struct Repo {
 
 impl Repo {
     /// Locks the repository directory and checks that pacman.conf serves it as `name`.
-    pub fn open(settings: Settings) -> Result<Self> {
-        let directory = fs::canonicalize(&settings.directory)
+    pub fn open(mut settings: Settings) -> Result<Self> {
+        settings.directory = fs::canonicalize(&settings.directory)
             .with_context(|| format!("resolving {}", settings.directory.display()))?;
+        let directory = &settings.directory;
         let handle =
-            File::open(&directory).with_context(|| format!("opening {}", directory.display()))?;
+            File::open(directory).with_context(|| format!("opening {}", directory.display()))?;
         let lock = match Flock::lock(handle, FlockArg::LockExclusiveNonblock) {
             Ok(lock) => lock,
             Err((_, Errno::EWOULDBLOCK)) => {
@@ -70,14 +68,12 @@ impl Repo {
                 directory.display()
             );
         }
+        let state = State::load(&settings.config)?;
         Ok(Self {
-            name: settings.name,
-            directory,
+            settings,
             db_file,
-            remote: settings.remote,
-            sign_key: settings.sign_key,
             aur_cache: dirs::cache()?.join("aurutils").join("sync"),
-            state: State::load(&settings.config)?,
+            state,
             failed: Cell::new(false),
             _lock: lock,
         })
@@ -89,7 +85,7 @@ impl Repo {
 
     /// The repository database as it is on disk now.
     pub fn db(&self) -> Result<Db> {
-        Db::read(&self.name, &self.db_file)
+        Db::read(&self.settings.name, &self.db_file)
     }
 
     pub fn is_package_file(path: &Path) -> bool {
@@ -101,8 +97,8 @@ impl Repo {
     /// Package files in the repository directory, in name order.
     pub fn package_files(&self) -> Result<Vec<PathBuf>> {
         let mut files = Vec::new();
-        for entry in fs::read_dir(&self.directory)
-            .with_context(|| format!("reading {}", self.directory.display()))?
+        for entry in fs::read_dir(&self.settings.directory)
+            .with_context(|| format!("reading {}", self.settings.directory.display()))?
         {
             let path = entry?.path();
             if Self::is_package_file(&path) {
@@ -113,10 +109,10 @@ impl Repo {
         Ok(files)
     }
 
-    /// A command that signs with --sign-key, for programs that read GPGKEY.
+    /// A command that signs with the repository's sign key, for programs that read GPGKEY.
     fn signing_command(&self, program: &str) -> Command {
         let mut command = Command::new(program);
-        if let Some(key) = &self.sign_key {
+        if let Some(key) = &self.settings.sign_key {
             command.env("GPGKEY", key);
         }
         command
@@ -126,7 +122,7 @@ impl Repo {
     pub fn sign(&self, path: &Path) -> Result<()> {
         let mut command = Command::new("gpg");
         command.args(["--yes", "--detach-sign", "--use-agent", "--no-armor"]);
-        if let Some(key) = &self.sign_key {
+        if let Some(key) = &self.settings.sign_key {
             command.arg("--local-user").arg(key);
         }
         command.arg("--output").arg(signature_path(path)).arg(path);
@@ -135,7 +131,12 @@ impl Repo {
 
     pub fn sign_database(&self) -> Result<()> {
         for suffix in ["db", "files"] {
-            self.sign(&self.directory.join(format!("{}.{suffix}", self.name)))?;
+            self.sign(
+                &self
+                    .settings
+                    .directory
+                    .join(format!("{}.{suffix}", self.settings.name)),
+            )?;
         }
         Ok(())
     }
@@ -143,7 +144,10 @@ impl Repo {
     /// Refreshes pacman's copy of the database.
     pub fn pacsync(&self) -> Result<()> {
         let mut command = Command::new("sudo");
-        command.arg("pacsync").arg(&self.name).stderr(Stdio::null());
+        command
+            .arg("pacsync")
+            .arg(&self.settings.name)
+            .stderr(Stdio::null());
         let output = output(&mut command)?;
         if !output.status.success() {
             bail!("{command:?} failed: {}", output.status);
@@ -158,15 +162,15 @@ impl Repo {
     pub fn paccache(&self) -> Result<()> {
         run(Command::new("paccache")
             .args(["--remove", "--keep", "1", "--cachedir"])
-            .arg(&self.directory))
+            .arg(&self.settings.directory))
     }
 
-    /// Publishes the directory to --remote.
+    /// Publishes the directory to the repository's remote.
     pub fn publish(&self) -> Result<()> {
-        let Some(remote) = &self.remote else {
-            bail!("no --remote to publish to");
+        let Some(remote) = &self.settings.remote else {
+            bail!("the repository has no remote to publish to");
         };
-        let mut source = self.directory.clone().into_os_string();
+        let mut source = self.settings.directory.clone().into_os_string();
         source.push("/");
         run(Command::new("rsync")
             .args(["-avz", "--progress", "--delete-after"])
@@ -174,10 +178,10 @@ impl Repo {
             .arg(remote))
     }
 
-    /// Publishes the directory when there is a --remote.
+    /// Publishes the directory when the repository has a remote.
     pub fn publish_if_remote(&self) -> Result<()> {
-        if self.remote.is_none() {
-            debug!("No --remote; not publishing");
+        if self.settings.remote.is_none() {
+            debug!("No remote; not publishing");
             return Ok(());
         }
         self.publish()
@@ -231,7 +235,7 @@ impl Repo {
 
     /// Deletes a package file and its signature from the directory.
     pub fn delete_package_file(&self, filename: &str) -> Result<()> {
-        let path = self.directory.join(filename);
+        let path = self.settings.directory.join(filename);
         remove_file(&path)?;
         remove_file(&signature_path(&path))
     }
@@ -350,7 +354,7 @@ impl Repo {
         let mut command = self.signing_command("aur");
         command
             .args(["sync", "--no-view", "--no-confirm", "--sign", "--no-ver"])
-            .arg(format!("--database={}", self.name));
+            .arg(format!("--database={}", self.settings.name));
         if let Some(margs) = makepkg.margs() {
             command.arg("--margs").arg(margs);
         }
@@ -372,7 +376,7 @@ impl Repo {
         let mut command = self.signing_command("aur");
         command
             .arg("build")
-            .arg(format!("--database={}", self.name))
+            .arg(format!("--database={}", self.settings.name))
             .args(["--sign", "--syncdeps", "--force"]);
         if clean_build {
             command.arg("--cleanbuild");

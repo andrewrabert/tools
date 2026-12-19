@@ -9,7 +9,7 @@ use crate::mkvmerge::{self, Track, TrackType};
 use crate::tools::Tool;
 
 #[derive(ClapArgs)]
-#[command(about = "List Matroska files by the languages of their audio and subtitle tracks")]
+#[command(about = <Self as Tool>::ABOUT)]
 #[command(group(ArgGroup::new("mode").required(true).args(["exclude", "include"])))]
 pub struct MkvFindLang {
     /// List files with a language other than LANGUAGE. May be repeated
@@ -23,6 +23,9 @@ pub struct MkvFindLang {
 }
 
 impl Tool for MkvFindLang {
+    const ABOUT: &'static str =
+        "List Matroska files by the languages of their audio and subtitle tracks";
+
     fn run(self) -> ExitCode {
         match run(self) {
             Ok(()) => ExitCode::SUCCESS,

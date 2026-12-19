@@ -27,7 +27,7 @@ use crate::tools::Tool;
 use crate::which;
 
 #[derive(ClapArgs)]
-#[command(about = "Run a program inside a sandbox with filesystem isolation")]
+#[command(about = <Self as Tool>::ABOUT)]
 pub struct Bwrapped {
     /// Describe the project file and its format
     #[arg(long, exclusive = true)]
@@ -53,6 +53,8 @@ pub struct Bwrapped {
 }
 
 impl Tool for Bwrapped {
+    const ABOUT: &'static str = "Run a program inside a sandbox with filesystem isolation";
+
     fn run(self) -> ExitCode {
         let result = if self.docs {
             settings::docs().map(|docs| {
