@@ -71,11 +71,11 @@ regex = { workspace = true }
 reqwest = { workspace = true }
 rhai = "1"
 rpassword = "7"
-ruff_python_ast = "=0.0.24"
-ruff_python_formatter = "=0.0.24"
-ruff_python_parser = "=0.0.24"
-ruff_source_file = "=0.0.24"
-ruff_text_size = "=0.0.24"
+ruff_python_ast = "=0.0.25"
+ruff_python_formatter = "=0.0.25"
+ruff_python_parser = "=0.0.25"
+ruff_source_file = "=0.0.25"
+ruff_text_size = "=0.0.25"
 rusqlite = { version = "0.44", features = ["bundled", "fallible_uint"] }
 rust_decimal = { workspace = true }
 ruzstd = "0.9"
