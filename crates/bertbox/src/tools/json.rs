@@ -44,7 +44,7 @@ pub struct JsonRe {
     value: Option<String>,
     #[arg(short = 'i', help = "ignore case")]
     ignore_case: bool,
-    #[arg(short = 'v', help = "invert match")]
+    #[arg(long, help = "invert match")]
     invert: bool,
     #[arg(value_name = "DATA", default_value = "-")]
     data: Source,
