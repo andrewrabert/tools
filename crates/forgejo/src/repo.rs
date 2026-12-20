@@ -42,6 +42,30 @@ impl fmt::Display for RepoName {
     }
 }
 
+/// The hash algorithm that names a repository's Git objects, fixed when the repository is created.
+#[derive(Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ObjectFormat {
+    Sha1,
+    Sha256,
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("expected sha1 or sha256, got {0:?}")]
+pub struct ParseObjectFormatError(String);
+
+impl FromStr for ObjectFormat {
+    type Err = ParseObjectFormatError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value {
+            "sha1" => Ok(Self::Sha1),
+            "sha256" => Ok(Self::Sha256),
+            other => Err(ParseObjectFormatError(other.to_owned())),
+        }
+    }
+}
+
 /// A repository as the API returns it.
 #[derive(Deserialize)]
 pub struct ApiRepo {

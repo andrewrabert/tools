@@ -1,6 +1,6 @@
 use std::num::NonZeroUsize;
 
-use bertbox_forgejo::RepoName;
+use bertbox_forgejo::{ObjectFormat, RepoName};
 use clap::{Args as ClapArgs, Subcommand};
 use url::Url;
 
@@ -58,6 +58,12 @@ pub enum Command {
         public: bool,
         #[arg(long, default_value = "", help = "repo description")]
         description: String,
+        #[arg(
+            long,
+            value_name = "FORMAT",
+            help = "hash algorithm of the repo's git objects: sha1 or sha256, the server's choice when omitted; a repo accepts pushes only from repos of the same format"
+        )]
+        object_format: Option<ObjectFormat>,
     },
     #[command(about = "delete repo")]
     Delete {

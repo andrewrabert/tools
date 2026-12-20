@@ -8,12 +8,14 @@ use bertbox_http::{BaseUrl, Reply, json_body, sensitive_header};
 use reqwest::blocking::{Client, RequestBuilder};
 use reqwest::header::{AUTHORIZATION, HeaderMap};
 use reqwest::{StatusCode, Url};
-use serde::Deserialize;
 use serde::de::DeserializeOwned;
-use serde_json::{Value, json};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 pub use bertbox_http::Error;
-pub use repo::{ApiRepo, ParseRepoNameError, RepoName, Visibility};
+pub use repo::{
+    ApiRepo, ObjectFormat, ParseObjectFormatError, ParseRepoNameError, RepoName, Visibility,
+};
 
 const PAGE_SIZE: usize = 50;
 
@@ -26,6 +28,17 @@ struct User {
 struct Search {
     #[serde(default)]
     data: Vec<ApiRepo>,
+}
+
+/// The body of a request to create a repository.
+#[derive(Serialize)]
+struct NewRepo<'a> {
+    name: &'a str,
+    private: bool,
+    description: &'a str,
+    /// Left out, the server chooses the format.
+    #[serde(rename = "object_format_name", skip_serializing_if = "Option::is_none")]
+    object_format: Option<ObjectFormat>,
 }
 
 type Inspect = Box<dyn Fn(&Value) + Send + Sync>;
@@ -122,6 +135,7 @@ impl Api {
         repo: &RepoName,
         private: bool,
         description: &str,
+        object_format: Option<ObjectFormat>,
     ) -> Result<ApiRepo, Error> {
         let user: User = self.json(self.client.get(self.base.join(["user"])))?;
         let url = if repo.owner == user.login {
@@ -129,11 +143,12 @@ impl Api {
         } else {
             self.base.join(["orgs", repo.owner.as_str(), "repos"])
         };
-        let body = json!({
-            "name": repo.name,
-            "private": private,
-            "description": description,
-        });
+        let body = NewRepo {
+            name: &repo.name,
+            private,
+            description,
+            object_format,
+        };
         self.json(json_body(self.client.post(url), &body)?)
     }
 

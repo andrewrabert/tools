@@ -48,8 +48,9 @@ fn run(args: Forgejo) -> Result<()> {
             repo,
             public,
             description,
+            object_format,
         } => {
-            let created = api.create_repo(&repo, !public, &description)?;
+            let created = api.create_repo(&repo, !public, &description, object_format)?;
             if output.print_name {
                 writeln!(out, "{}", created.full_name)?;
             } else if io::stdout().is_terminal() {
