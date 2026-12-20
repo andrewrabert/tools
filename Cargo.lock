@@ -509,7 +509,6 @@ dependencies = [
  "syn 3.0.10",
  "tar",
  "tempfile",
- "tokio",
  "toml",
  "tracing",
  "tracing-subscriber",
