@@ -3,14 +3,15 @@ use std::ffi::OsString;
 use std::fs;
 use std::os::unix::fs::{MetadataExt, symlink};
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
+use std::process::ExitCode;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use clap::builder::PossibleValuesParser;
 use clap::{Args as ClapArgs, ValueEnum};
 
+use crate::completions::Shell;
 use crate::tools::Tool;
-use crate::tools::bertbox::packages;
+use crate::tools::bertbox::{completions, packages};
 use crate::{APP_NAME, Tools, dispatch};
 
 #[derive(ClapArgs)]
@@ -148,7 +149,7 @@ impl Link {
         if self.replace && !prune(&dir, &installed, &program)? {
             complete = false;
         }
-        write_completions(&program)?;
+        write_completions()?;
         Ok(complete)
     }
 
@@ -179,33 +180,21 @@ impl Link {
     }
 }
 
-fn write_completions(program: &Path) -> Result<()> {
+fn write_completions() -> Result<()> {
     write_shell_completions(
-        program,
-        "fish",
+        Shell::Fish,
         &packages::fish_dir()?.join(format!("{APP_NAME}.fish")),
     )?;
     write_shell_completions(
-        program,
-        "zsh",
+        Shell::Zsh,
         &packages::zsh_dir()?.join(format!("_{APP_NAME}")),
     )
 }
 
-fn write_shell_completions(program: &Path, shell: &str, dest: &Path) -> Result<()> {
-    let output = Command::new(program)
-        .env(dispatch::ENV_NAME, dispatch::ENV_VALUE)
-        .args(["completions", "--all", shell])
-        .output()
-        .with_context(|| format!("running {}", program.display()))?;
-    if !output.status.success() {
-        bail!(
-            "{} {shell} completions failed: {}",
-            program.display(),
-            output.status
-        );
-    }
-    packages::write_file(dest, &output.stdout)?;
+fn write_shell_completions(shell: Shell, dest: &Path) -> Result<()> {
+    let mut script = Vec::new();
+    completions::generate(shell, true, &mut script)?;
+    packages::write_file(dest, &script)?;
     tracing::debug!("installed {}", dest.display());
     Ok(())
 }

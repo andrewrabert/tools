@@ -24,10 +24,9 @@ impl Tool for Completions {
     const ABOUT: &'static str = "Generate shell completions";
 
     fn run(self) -> ExitCode {
-        let result = match self.shell {
-            Shell::Fish => fish(self.all),
-            Shell::Zsh => zsh(self.all),
-        };
+        let mut stdout = io::stdout().lock();
+        let result = generate(self.shell, self.all, &mut stdout)
+            .and_then(|()| stdout.flush().context("writing the completions"));
         match result {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
@@ -38,28 +37,33 @@ impl Tool for Completions {
     }
 }
 
-fn fish(all: bool) -> Result<()> {
+pub fn generate(shell: Shell, all: bool, out: &mut dyn Write) -> Result<()> {
+    match shell {
+        Shell::Fish => fish(all, out),
+        Shell::Zsh => zsh(all, out),
+    }
+}
+
+fn fish(all: bool, out: &mut dyn Write) -> Result<()> {
     // Every name the binary answers to is a subcommand of the multicall root,
     // so building it has clap name and propagate into each of them.
     let mut cli = Cli::command_with_flags();
     cli.build();
 
-    let mut stdout = io::stdout().lock();
     for command in cli.get_subcommands() {
         let name = command.get_name();
         if name != APP_NAME && !all {
             continue;
         }
-        Shell::Fish.try_generate(command, &mut stdout)?;
+        Shell::Fish.try_generate(command, out)?;
         for alias in command.get_all_aliases() {
-            writeln!(stdout, "complete -c {alias} -w {name}")?;
+            writeln!(out, "complete -c {alias} -w {name}")?;
         }
     }
-    stdout.flush()?;
     Ok(())
 }
 
-fn zsh(all: bool) -> Result<()> {
+fn zsh(all: bool, out: &mut dyn Write) -> Result<()> {
     // Every name the binary answers to is a subcommand of the multicall root,
     // so building it has clap name and propagate into each of them.
     let mut cli = Cli::command_with_flags();
@@ -79,25 +83,23 @@ fn zsh(all: bool) -> Result<()> {
         services.push((name, names.join(" ")));
     }
 
-    let mut stdout = io::stdout().lock();
     let all_names: Vec<&str> = services.iter().map(|(_, names)| names.as_str()).collect();
-    writeln!(stdout, "#compdef {}", all_names.join(" "))?;
-    stdout.write_all(functions.as_bytes())?;
+    writeln!(out, "#compdef {}", all_names.join(" "))?;
+    out.write_all(functions.as_bytes())?;
     for (name, names) in &services {
-        writeln!(stdout, "compdef _{name} {names}")?;
+        writeln!(out, "compdef _{name} {names}")?;
     }
-    writeln!(stdout, "if [ \"$funcstack[1]\" = \"_{APP_NAME}\" ]; then")?;
-    writeln!(stdout, "    case $service in")?;
+    writeln!(out, "if [ \"$funcstack[1]\" = \"_{APP_NAME}\" ]; then")?;
+    writeln!(out, "    case $service in")?;
     for (name, names) in &services {
         writeln!(
-            stdout,
+            out,
             "        ({}) _{name} \"$@\" ;;",
             names.replace(' ', "|")
         )?;
     }
-    writeln!(stdout, "    esac")?;
-    writeln!(stdout, "fi")?;
-    stdout.flush()?;
+    writeln!(out, "    esac")?;
+    writeln!(out, "fi")?;
     Ok(())
 }
 
