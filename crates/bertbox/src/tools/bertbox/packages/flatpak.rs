@@ -4,7 +4,7 @@ use std::process::Command;
 use anyhow::{Context, Result, bail};
 
 pub fn install_bundle(path: &Path) -> Result<()> {
-    println!("Installing...");
+    tracing::debug!("Installing...");
     let status = Command::new("flatpak")
         .args(["install", "--user", "--noninteractive", "--or-update"])
         .arg(path)
@@ -13,6 +13,6 @@ pub fn install_bundle(path: &Path) -> Result<()> {
     if !status.success() {
         bail!("flatpak install failed: {status}");
     }
-    println!("Installed");
+    tracing::debug!("Installed");
     Ok(())
 }

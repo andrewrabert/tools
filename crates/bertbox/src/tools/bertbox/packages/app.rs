@@ -85,12 +85,12 @@ pub fn deploy(
     let ArtifactDownload { etag, body } = artifact.download()?;
     let version = Version::Etag(etag.clone());
     if known.is_some_and(|known| known == version) {
-        println!("Already up to date");
+        tracing::info!("Already up to date");
         return Ok(());
     }
     let archive = download::receive(body)?;
 
-    println!("Extracting...");
+    tracing::debug!("Extracting...");
     let member = download::sole_member(archive)?;
     let extension = bundle.extension();
     let file_name = member
@@ -116,6 +116,6 @@ pub fn deploy(
             store(name, &MacosManifest { version })?;
         }
     }
-    println!("Stored etag {etag}");
+    tracing::debug!("Stored etag {etag}");
     Ok(())
 }

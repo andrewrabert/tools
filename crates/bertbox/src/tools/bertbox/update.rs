@@ -33,7 +33,7 @@ fn update(source: &Source, host: InstallTarget, named: bool) -> Result<()> {
         return source.install(source.selected_target(host)?, false);
     }
     if named {
-        println!("{} is not installed", source.name);
+        tracing::warn!("not installed");
     }
     Ok(())
 }

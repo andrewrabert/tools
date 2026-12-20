@@ -91,7 +91,7 @@ impl Package {
             }
             let dest = bin.join(name);
             files::write_executable(&dest, data)?;
-            println!("Installed: {}", dest.display());
+            tracing::debug!("installed {}", dest.display());
             keep.push(name.as_os_str());
         }
         for entry in fs::read_dir(&bin).with_context(|| format!("reading {}", bin.display()))? {
@@ -112,7 +112,7 @@ impl Package {
             return Ok(false);
         }
         if let Err(error) = self.verify_contents(&manifest) {
-            println!("{error:#}");
+            tracing::debug!("{error:#}");
             return Ok(false);
         }
         Ok(true)
@@ -150,7 +150,7 @@ impl Package {
         self.unlink(|_| true)?;
         fs::remove_dir_all(&self.dir)
             .with_context(|| format!("removing {}", self.dir.display()))?;
-        println!("Removed: {}", self.dir.display());
+        tracing::debug!("Removed: {}", self.dir.display());
         Ok(Removal::Removed)
     }
 

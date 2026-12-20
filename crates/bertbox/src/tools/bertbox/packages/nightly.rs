@@ -52,12 +52,12 @@ pub fn deploy(
     let ArtifactDownload { etag, body } = artifact.download()?;
     let version = Version::Etag(etag);
     if !force && package.is_version(target, &version)? {
-        println!("Already up to date");
+        tracing::info!("Already up to date");
         return package.link();
     }
     let archive = download::receive(body)?;
 
-    println!("Extracting...");
+    tracing::debug!("Extracting...");
     let binary = download::sole_member(archive)?.data;
     package.install(target, version, &[(PathBuf::from(package.name()), binary)])
 }

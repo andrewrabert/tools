@@ -206,7 +206,7 @@ fn write_shell_completions(program: &Path, shell: &str, dest: &Path) -> Result<(
         );
     }
     packages::write_file(dest, &output.stdout)?;
-    println!("Installed: {}", dest.display());
+    tracing::debug!("installed {}", dest.display());
     Ok(())
 }
 

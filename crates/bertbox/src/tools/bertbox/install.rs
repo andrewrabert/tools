@@ -4,6 +4,7 @@ use std::process::ExitCode;
 
 use anyhow::{Context, bail};
 use clap::Args as ClapArgs;
+use clap::error::ErrorKind;
 
 use crate::install_target::{InstallTarget, PackageManager, System};
 use crate::tools::Tool;
@@ -34,18 +35,24 @@ impl Tool for Install {
     const ABOUT: &'static str = "Install packages";
 
     fn run(self) -> ExitCode {
+        self.try_run().unwrap_or_else(|error| error.exit())
+    }
+
+    fn try_run(self) -> Result<ExitCode, clap::Error> {
         if let Some(binary) = &self.binary {
             if self.packages.len() != 1 {
-                eprintln!("Error: --binary takes exactly one package");
-                return ExitCode::FAILURE;
+                return Err(clap::Error::raw(
+                    ErrorKind::TooManyValues,
+                    "installing a binary takes exactly one package",
+                ));
             }
-            return each_package(&self.packages, |source, host| {
+            return Ok(each_package(&self.packages, |source, host| {
                 let data =
                     fs::read(binary).with_context(|| format!("reading {}", binary.display()))?;
                 source.install_binary(host, data)
-            });
+            }));
         }
-        each_package(&self.packages, |source, host| {
+        Ok(each_package(&self.packages, |source, host| {
             let InstallTarget(system, arch, _) = host;
             let package_manager = if self.flatpak {
                 if system != System::Linux {
@@ -56,6 +63,6 @@ impl Tool for Install {
                 None
             };
             source.install(InstallTarget(system, arch, package_manager), self.force)
-        })
+        }))
     }
 }

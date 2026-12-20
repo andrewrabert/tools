@@ -12,16 +12,18 @@ pub fn each_package(
     let host = match InstallTarget::host() {
         Ok(host) => host,
         Err(error) => {
-            eprintln!("Error: {error:?}");
+            tracing::error!("{error:#}");
             return ExitCode::FAILURE;
         }
     };
     let mut status = ExitCode::SUCCESS;
     for source in packages {
-        if let Err(error) = action(source, host) {
-            eprintln!("Error: {}: {error:?}", source.name);
-            status = ExitCode::FAILURE;
-        }
+        tracing::info_span!("recipe", name = %source.name).in_scope(|| {
+            if let Err(error) = action(source, host) {
+                tracing::error!("{error:#}");
+                status = ExitCode::FAILURE;
+            }
+        });
     }
     status
 }

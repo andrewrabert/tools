@@ -20,7 +20,7 @@ impl Tool for Uninstall {
     fn run(self) -> ExitCode {
         each_package(&self.packages, |source, host| {
             if source.uninstall(source.selected_target(host)?)? == Removal::NotInstalled {
-                println!("{} is not installed", source.name);
+                tracing::warn!("not installed");
             }
             Ok(())
         })

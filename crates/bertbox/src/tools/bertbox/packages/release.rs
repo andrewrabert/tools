@@ -80,7 +80,7 @@ pub fn deploy(
     let tag = latest_tag(&api, name, repository)?;
     let version = Version::Tag(tag.clone());
     if !force && package.is_version(target, &version)? {
-        println!("Already up to date ({tag})");
+        tracing::info!("Already up to date ({tag})");
         return package.link();
     }
     let asset = asset.name(&tag);
@@ -103,7 +103,7 @@ pub fn deploy(
         }
     }
 
-    println!("Extracting...");
+    tracing::debug!("Extracting...");
     let mut extracted = BTreeMap::new();
     each_file(&archive, format, |file_name, contents| {
         let wanted = match executables {
@@ -123,7 +123,7 @@ pub fn deploy(
         bail!("no {name} executable in download");
     }
     package.install(target, version, &extracted.into_iter().collect::<Vec<_>>())?;
-    println!("Installed ({tag})");
+    tracing::debug!("Installed ({tag})");
     Ok(())
 }
 

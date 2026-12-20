@@ -21,7 +21,7 @@ pub fn install_bundle(dmg: &Path, app: &str) -> Result<()> {
     ejected?;
 
     if quarantined(&dest)? {
-        println!("Clearing quarantine (sudo)...");
+        tracing::debug!("Clearing quarantine (sudo)...");
         run(Command::new("sudo")
             .args(["xattr", "-drs", QUARANTINE])
             .arg(&dest))?;
@@ -35,23 +35,23 @@ fn copy(source: &Path, dest: &Path) -> Result<()> {
         bail!("{name} not found in the disk image");
     }
     let incoming = version(source)?;
-    println!("Version: {incoming}");
+    tracing::debug!("Version: {incoming}");
     let installed = if dest.exists() {
         Some(version(dest)?)
     } else {
         None
     };
     if installed.as_deref() == Some(incoming.as_str()) {
-        println!("Already installed: {}", dest.display());
+        tracing::info!("Already installed: {}", dest.display());
         return Ok(());
     }
     if let Some(installed) = installed {
-        println!("Replacing installed version {installed}");
+        tracing::debug!("Replacing installed version {installed}");
         fs::remove_dir_all(dest).with_context(|| format!("removing {}", dest.display()))?;
     }
-    println!("Installing to {}...", dest.display());
+    tracing::debug!("Installing to {}...", dest.display());
     run(Command::new("ditto").arg(source).arg(dest))?;
-    println!("Installed: {}", dest.display());
+    tracing::debug!("Installed: {}", dest.display());
     Ok(())
 }
 
