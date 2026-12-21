@@ -45,15 +45,12 @@ pub fn size(records: &Records, root: &Path, naming: Naming) -> Result<()> {
     Ok(())
 }
 
-pub fn dupes(
-    records: Records,
-    scope: &Scope,
-    db_dir: &Path,
-    naming: Naming,
-) -> Result<Vec<Vec<PathBuf>>> {
+/// The groups of two or more names whose records have the same size and hashes, each group
+/// and the groups themselves in the order their names are given.
+pub fn dupes<'a, N>(records: impl IntoIterator<Item = (N, &'a FileRecord)>) -> Vec<Vec<N>> {
     let mut group_of: HashMap<ContentKey, usize> = HashMap::new();
-    let mut groups: Vec<Vec<PathBuf>> = Vec::new();
-    for (name, record) in renamed(records, scope, db_dir, naming)? {
+    let mut groups: Vec<Vec<N>> = Vec::new();
+    for (name, record) in records {
         let next = groups.len();
         let group = *group_of
             .entry(record.fingerprint.content_key())
@@ -63,7 +60,7 @@ pub fn dupes(
         }
         groups[group].push(name);
     }
-    Ok(groups.into_iter().filter(|names| names.len() > 1).collect())
+    groups.into_iter().filter(|names| names.len() > 1).collect()
 }
 
 pub fn renamed(

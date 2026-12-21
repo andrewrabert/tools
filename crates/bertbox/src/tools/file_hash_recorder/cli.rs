@@ -19,6 +19,7 @@ enum Mode {
     Verify,
     Size,
     Dupes,
+    Tui,
 }
 
 #[derive(ClapArgs)]
@@ -94,6 +95,18 @@ pub struct FileHashRecorder {
         })
     )]
     show_dupes: Mode,
+    #[arg(
+        long,
+        group = "mode",
+        action = ArgAction::SetTrue,
+        value_parser = BoolishValueParser::new().map(|set| match set {
+            true => Mode::Tui,
+            false => Mode::Update,
+        }),
+        help = "open the terminal UI on one path: browse its recorded files, archive contents \
+            and duplicate groups, and run update and verify"
+    )]
+    tui: Mode,
     #[arg(
         short,
         long,
@@ -178,6 +191,9 @@ impl TryFrom<FileHashRecorder> for Config {
             | (Mode::Update, mode, ..)
             | (mode, ..) => mode,
         };
+        let mode = match (args.tui, mode) {
+            (Mode::Update, mode) | (mode, _) => mode,
+        };
         let database = args
             .output
             .map_or(Database::Discovered(args.mkdb), Database::Given);
@@ -186,24 +202,27 @@ impl TryFrom<FileHashRecorder> for Config {
                 (Database::Given(_), _) | (Database::Discovered(_), Mode::Dupes | Mode::List) => {
                     bail!("--output, --show-dupes, and --list each take a single path")
                 }
+                (Database::Discovered(_), Mode::Tui) => bail!("--tui takes a single path"),
                 (Database::Discovered(_), Mode::Update | Mode::Verify | Mode::Size) => {}
             }
         }
+        let options = UpdateOptions {
+            rehash: args.force,
+            archives: match args.archives {
+                ArchivePolicy::Ignore => ArchivePolicy::Ignore,
+                ArchivePolicy::Record(_) => ArchivePolicy::Record(args.extraction),
+            },
+            jobs: args.jobs,
+            on_error: args.on_error,
+        };
 
         let action = match mode {
             Mode::Size => Action::Size,
             Mode::Dupes => Action::Dupes,
             Mode::List => Action::List,
             Mode::Verify => Action::Verify,
-            Mode::Update => Action::Update(UpdateOptions {
-                rehash: args.force,
-                archives: match args.archives {
-                    ArchivePolicy::Ignore => ArchivePolicy::Ignore,
-                    ArchivePolicy::Record(_) => ArchivePolicy::Record(args.extraction),
-                },
-                jobs: args.jobs,
-                on_error: args.on_error,
-            }),
+            Mode::Update => Action::Update(options),
+            Mode::Tui => Action::Tui(options),
         };
 
         Ok(Self {

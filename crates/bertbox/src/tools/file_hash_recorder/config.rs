@@ -41,6 +41,7 @@ pub enum Rehash {
     Everything,
 }
 
+#[derive(Clone, Copy)]
 pub struct UpdateOptions {
     pub rehash: Rehash,
     pub archives: ArchivePolicy,
@@ -54,6 +55,8 @@ pub enum Action {
     Dupes,
     Size,
     Verify,
+    /// Open the terminal UI, its update starting from these options.
+    Tui(UpdateOptions),
 }
 
 pub enum Database {
