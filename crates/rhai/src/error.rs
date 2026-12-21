@@ -110,6 +110,8 @@ pub enum Error {
     VariableValue(String),
     #[error("environment variable {0} is not UTF-8")]
     VariableEncoding(String),
+    #[error("locating the program that runs the script")]
+    Executable(#[source] io::Error),
     #[error("locating the home directory")]
     Home(#[source] io::Error),
     #[error("XDG_RUNTIME_DIR is not set")]

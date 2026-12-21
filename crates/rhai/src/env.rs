@@ -1,4 +1,4 @@
-//! The environment of the script, which the programs it runs inherit.
+//! The environment of the script, which the programs it runs inherit, and the program that runs it.
 
 // What the code `export_module` generates uses, by name.
 #[allow(clippy::wildcard_imports)]
@@ -27,6 +27,16 @@ pub mod functions {
 
     use super::Name;
     use crate::error::Error;
+
+    /// The path of the program that runs the script.
+    #[rhai_fn(return_raw)]
+    pub fn current_exe() -> Result<String, Box<EvalAltResult>> {
+        let executable = env::current_exe().map_err(Error::Executable)?;
+        Ok(executable
+            .into_os_string()
+            .into_string()
+            .map_err(|executable| Error::PathEncoding(executable.into()))?)
+    }
 
     /// The value, or () when it is not set.
     #[rhai_fn(return_raw)]

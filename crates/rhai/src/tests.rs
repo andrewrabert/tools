@@ -60,6 +60,14 @@ fn says_what_failed_and_why() {
 }
 
 #[test]
+fn knows_the_program_that_runs_it() {
+    assert_eq!(
+        run("env::current_exe()").unwrap().into_string().unwrap(),
+        std::env::current_exe().unwrap().to_str().unwrap()
+    );
+}
+
+#[test]
 fn feeds_and_captures_a_program() {
     let code = r#"process::command("cat", []).stdin(" hi ").capture().stdout"#;
     assert_eq!(run(code).unwrap().into_string().unwrap(), " hi ");
