@@ -89,7 +89,16 @@ fn tree_files(root: &Path) -> Result<BTreeMap<PathBuf, PathBuf>> {
     if !root.exists() {
         return Ok(files);
     }
-    for entry in WalkDir::new(root).min_depth(1) {
+    let entries = WalkDir::new(root)
+        .min_depth(1)
+        .into_iter()
+        .filter_entry(|entry| {
+            entry.depth() != 1
+                || !["synced", ".trash"]
+                    .iter()
+                    .any(|name| entry.file_name() == *name)
+        });
+    for entry in entries {
         let entry = entry.with_context(|| format!("walking {}", root.display()))?;
         let file_type = entry.file_type();
         if file_type.is_file() || (file_type.is_symlink() && entry.path().is_file()) {
