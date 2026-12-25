@@ -11,7 +11,7 @@ aes = "0.9"
 alpm-pkginfo = "0.7"
 alpm-repo-db = "0.2"
 alpm-srcinfo = "0.7"
-alpm-types = "0.13"
+alpm-types = "0.14"
 anstream = "1"
 anyhow = "1"
 ast-grep-config = "0.51"
@@ -60,7 +60,7 @@ mozjpeg-sys = { version = "2", default-features = false, features = ["parallel",
 nix = { version = "0.32", features = ["fs", "hostname", "ioctl", "poll", "signal", "user"] }
 nucleo-matcher = "0.3"
 percent-encoding = "2"
-quick-xml = "0.42"
+quick-xml = "0.43"
 prettyplease = { version = "0.3", features = ["verbatim"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }
 qrcode = { version = "0.15", default-features = false, features = ["std"] }

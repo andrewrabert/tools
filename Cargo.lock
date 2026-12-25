@@ -55,7 +55,7 @@ version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "af26c244b2fd96d5aa5264ae2dde39e988c86f7fe9acaaf6cbf5fb39951f3c48"
 dependencies = [
- "alpm-types",
+ "alpm-types 0.13.0",
  "fluent-i18n",
  "thiserror 2.0.21",
 ]
@@ -80,7 +80,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "42e882ec2c133cb98c4cce0b02155a070b40096d676ca0558afffddc1991aa59"
 dependencies = [
  "alpm-parsers",
- "alpm-types",
+ "alpm-types 0.13.0",
  "fluent-i18n",
  "log",
  "serde_json",
@@ -98,7 +98,7 @@ checksum = "76515d11fada676cefe49738eddd90b17d1c1e22a90cf18098f2c3fa186e3a59"
 dependencies = [
  "alpm-common",
  "alpm-parsers",
- "alpm-types",
+ "alpm-types 0.13.0",
  "fluent-i18n",
  "serde",
  "serde_with",
@@ -114,7 +114,7 @@ checksum = "4d80af4cadf0a760605df4b980591fc73416c2e96cdca486dd433c8b818e19ff"
 dependencies = [
  "alpm-common",
  "alpm-parsers",
- "alpm-types",
+ "alpm-types 0.13.0",
  "fluent-i18n",
  "serde",
  "strum",
@@ -131,7 +131,7 @@ dependencies = [
  "alpm-common",
  "alpm-parsers",
  "alpm-pkgbuild",
- "alpm-types",
+ "alpm-types 0.13.0",
  "fluent-i18n",
  "serde",
  "strum",
@@ -144,6 +144,34 @@ name = "alpm-types"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e9956548e64aed46ebb9ba28a45e8ce29245e99be1ba59334410962bf51a3de9"
+dependencies = [
+ "alpm-parsers",
+ "base64 0.23.1",
+ "blake2",
+ "crc",
+ "digest",
+ "email_address",
+ "fluent-i18n",
+ "log",
+ "md-5",
+ "semver",
+ "serde",
+ "serde_with",
+ "sha1",
+ "sha2",
+ "spdx",
+ "strum",
+ "thiserror 2.0.21",
+ "time",
+ "url",
+ "winnow",
+]
+
+[[package]]
+name = "alpm-types"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "66b016c82158774a2430fe56180e4b2c771439760621d11d07091dc8973c20ae"
 dependencies = [
  "alpm-parsers",
  "base64 0.23.1",
@@ -425,7 +453,7 @@ dependencies = [
  "alpm-pkginfo",
  "alpm-repo-db",
  "alpm-srcinfo",
- "alpm-types",
+ "alpm-types 0.14.0",
  "anstream",
  "anyhow",
  "ast-grep-config",
@@ -479,7 +507,7 @@ dependencies = [
  "prettyplease 0.3.0",
  "proc-macro2",
  "qrcode",
- "quick-xml",
+ "quick-xml 0.43.0",
  "quote",
  "rand 0.10.5",
  "ratatui",
@@ -631,7 +659,7 @@ name = "bertbox-redump"
 version = "0.1.0-dev"
 dependencies = [
  "bertbox-http",
- "quick-xml",
+ "quick-xml 0.43.0",
  "reqwest",
  "thiserror 2.0.21",
  "zip",
@@ -4370,7 +4398,7 @@ checksum = "cb7a42747bbcc4374e6922a15040dccacf720e4ce48a77e668f7116b9aa19a0a"
 dependencies = [
  "base64 0.23.1",
  "indexmap 2.15.0",
- "quick-xml",
+ "quick-xml 0.42.0",
  "serde",
  "time",
 ]
@@ -4503,6 +4531,15 @@ name = "quick-xml"
 version = "0.42.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
+name = "quick-xml"
+version = "0.43.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2163a4eb88ec81db00536d33b0a98bc395555c95c6df9da1e5e12b9733b40d7"
 dependencies = [
  "memchr",
 ]
@@ -5260,15 +5297,15 @@ dependencies = [
 
 [[package]]
 name = "rustix"
-version = "1.1.6"
+version = "1.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa"
+checksum = "78fc28619c8989d5a51b5e9d2aa50debdfbb0ede0659b117f31a1bf800072f51"
 dependencies = [
  "bitflags 2.13.2",
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
