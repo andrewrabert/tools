@@ -60,7 +60,7 @@ mozjpeg-sys = { version = "2", default-features = false, features = ["parallel",
 nix = { version = "0.32", features = ["fs", "hostname", "ioctl", "poll", "signal", "user"] }
 nucleo-matcher = "0.3"
 percent-encoding = "2"
-quick-xml = "0.42"
+quick-xml = "0.43"
 prettyplease = { version = "0.3", features = ["verbatim"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }
 qrcode = { version = "0.15", default-features = false, features = ["std"] }
@@ -70,7 +70,7 @@ ratatui = { version = "0.30", default-features = false, features = ["crossterm"]
 regex = { workspace = true }
 reqwest = { workspace = true }
 rhai = "1"
-rpassword = "7"
+rpassword = "8"
 ruff_python_ast = "=0.0.25"
 ruff_python_formatter = "=0.0.25"
 ruff_python_parser = "=0.0.25"
