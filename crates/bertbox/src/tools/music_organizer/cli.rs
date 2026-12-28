@@ -12,11 +12,16 @@ pub struct MusicOrganizer {
     #[arg(short = 't', long, help = "check and fix tags")]
     pub check_tags: bool,
     #[arg(
+        short = 'o',
         long,
         value_name = "DIR",
         help = "enable directory organization; parent directory where artist folders are located"
     )]
     pub organize_dirs: Option<PathBuf>,
-    #[arg(long, help = "show what would be done without making changes")]
+    #[arg(
+        short = 'n',
+        long,
+        help = "show what would be done without making changes"
+    )]
     pub dry_run: bool,
 }
