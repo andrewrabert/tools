@@ -654,7 +654,9 @@ fn merged_sheet(
                 let [number, old] = parameters.as_slice() else {
                     unreachable!("an INDEX has two parameters");
                 };
-                let frames = Time::try_from(old.as_str())
+                let frames = old
+                    .as_str()
+                    .parse::<Time>()
                     .expect("a parsed INDEX time")
                     .frames();
                 let moved = time(offsets[track.file()] + frames)?;
@@ -768,7 +770,9 @@ fn split_sheet(sheet: &CueSheet, tracks: &[SplitTrack]) -> Result<CueSheet> {
                 let [number, old] = parameters.as_slice() else {
                     unreachable!("an INDEX has two parameters");
                 };
-                let frames = Time::try_from(old.as_str())
+                let frames = old
+                    .as_str()
+                    .parse::<Time>()
                     .expect("a parsed INDEX time")
                     .frames();
                 let moved = time(frames - track.start)?;

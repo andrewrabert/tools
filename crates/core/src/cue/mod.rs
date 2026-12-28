@@ -5,6 +5,7 @@ pub mod split;
 use std::ffi::OsStr;
 use std::fmt;
 use std::path::Path;
+use std::str::FromStr;
 
 use winnow::Parser;
 
@@ -33,10 +34,10 @@ pub enum Command {
     Track,
 }
 
-impl TryFrom<&str> for Command {
-    type Error = CueSheetError;
+impl FromStr for Command {
+    type Err = CueSheetError;
 
-    fn try_from(text: &str) -> Result<Self, Self::Error> {
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
         match text {
             "CATALOG" => Ok(Self::Catalog),
             "CDTEXTFILE" => Ok(Self::Cdtextfile),
@@ -121,7 +122,7 @@ impl CueSheet {
                 (word, repeat(0.., preceded(whitespace, argument)))
                     .parse(line)
                     .map_err(|_: ParseError<&str, EmptyError>| CueSheetError::UnmatchedQuote)?;
-            lines.push((Command::try_from(name)?, parameters, raw));
+            lines.push((name.parse::<Command>()?, parameters, raw));
         }
         Self::build(lines)
     }
@@ -411,10 +412,10 @@ pub struct Track {
 
 struct TrackNumber(u8);
 
-impl TryFrom<&str> for TrackNumber {
-    type Error = CueSheetError;
+impl FromStr for TrackNumber {
+    type Err = CueSheetError;
 
-    fn try_from(text: &str) -> Result<Self, Self::Error> {
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
         match text.parse() {
             Ok(number @ 1..=99) => Ok(Self(number)),
             _ => Err(CueSheetError::TrackNumber(text.to_owned())),
@@ -430,10 +431,10 @@ impl fmt::Display for TrackNumber {
 
 struct SessionNumber(u8);
 
-impl TryFrom<&str> for SessionNumber {
-    type Error = CueSheetError;
+impl FromStr for SessionNumber {
+    type Err = CueSheetError;
 
-    fn try_from(text: &str) -> Result<Self, Self::Error> {
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
         match text.parse() {
             Ok(number @ 1..=99) => Ok(Self(number)),
             _ => Err(CueSheetError::SessionNumber(text.to_owned())),
@@ -454,7 +455,7 @@ struct Session {
 impl Tokens<2> for Session {
     fn from_tokens([_, number]: [&str; 2]) -> Result<Self, CueSheetError> {
         Ok(Self {
-            number: SessionNumber::try_from(number)?,
+            number: number.parse()?,
         })
     }
 
@@ -489,8 +490,8 @@ impl Track {
 impl Tokens<2> for Track {
     fn from_tokens([number, datatype]: [&str; 2]) -> Result<Self, CueSheetError> {
         Ok(Self {
-            number: TrackNumber::try_from(number)?,
-            datatype: Datatype::try_from(datatype)?,
+            number: number.parse()?,
+            datatype: datatype.parse()?,
             indexes: Vec::new(),
             file: 0,
         })
@@ -521,8 +522,8 @@ impl Index {
 impl Tokens<2> for Index {
     fn from_tokens([number, time]: [&str; 2]) -> Result<Self, CueSheetError> {
         Ok(Self {
-            number: IndexNumber::try_from(number)?,
-            time: Time::try_from(time)?,
+            number: number.parse()?,
+            time: time.parse()?,
         })
     }
 
@@ -533,10 +534,10 @@ impl Tokens<2> for Index {
 
 struct IndexNumber(u8);
 
-impl TryFrom<&str> for IndexNumber {
-    type Error = CueSheetError;
+impl FromStr for IndexNumber {
+    type Err = CueSheetError;
 
-    fn try_from(text: &str) -> Result<Self, Self::Error> {
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
         two_digits
             .parse(text)
             .map(IndexNumber)
@@ -586,10 +587,10 @@ impl Time {
     }
 }
 
-impl TryFrom<&str> for Time {
-    type Error = CueSheetError;
+impl FromStr for Time {
+    type Err = CueSheetError;
 
-    fn try_from(text: &str) -> Result<Self, Self::Error> {
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
         let (minutes, seconds, frames) = (
             two_digits,
             preceded(':', two_digits.verify(|seconds: &u8| *seconds <= 59)),
@@ -645,10 +646,10 @@ impl Datatype {
     }
 }
 
-impl TryFrom<&str> for Datatype {
-    type Error = CueSheetError;
+impl FromStr for Datatype {
+    type Err = CueSheetError;
 
-    fn try_from(text: &str) -> Result<Self, Self::Error> {
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
         match text {
             "AUDIO" => Ok(Self::Audio),
             "CDG" => Ok(Self::Cdg),

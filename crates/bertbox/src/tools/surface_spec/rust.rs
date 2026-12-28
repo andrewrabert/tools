@@ -1512,10 +1512,10 @@ fn requires_test(predicate: &Meta) -> bool {
             };
             if list.path.is_ident("all") {
                 predicates.iter().any(requires_test)
-            } else if list.path.is_ident("any") {
-                !predicates.is_empty() && predicates.iter().all(requires_test)
             } else {
-                false
+                list.path.is_ident("any")
+                    && !predicates.is_empty()
+                    && predicates.iter().all(requires_test)
             }
         }
         Meta::NameValue(_) => false,
