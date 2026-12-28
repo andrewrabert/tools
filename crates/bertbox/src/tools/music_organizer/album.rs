@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -239,14 +238,17 @@ fn place(
     organize_dirs: &Path,
     options: &Options,
 ) -> Result<Option<PathBuf>> {
-    let parent_name = dir.parent().and_then(Path::file_name);
-    let expected_artist = match album.albumartists.iter().collect::<Vec<_>>().as_slice() {
-        [albumartist] => folder_name(albumartist).filter(|name| !name.is_empty()),
+    let artist_dir = match album.albumartists.iter().collect::<Vec<_>>().as_slice() {
+        [albumartist] => folder_name(albumartist)
+            .filter(|name| !name.is_empty())
+            .map(|name| organize_dirs.join(name)),
         _ => None,
     };
-    match expected_artist {
-        Some(expected_artist) if parent_name != Some(OsStr::new(&expected_artist)) => {
-            let artist_dir = organize_dirs.join(&expected_artist);
+    let parent = dir
+        .parent()
+        .and_then(|parent| fs::canonicalize(parent).ok());
+    match artist_dir {
+        Some(artist_dir) if parent.is_none() || parent != fs::canonicalize(&artist_dir).ok() => {
             let album_dir = artist_dir.join(expected_album);
             if album_dir.exists() {
                 log.error(format!(
