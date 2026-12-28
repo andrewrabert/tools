@@ -37,15 +37,13 @@ struct ToolEntry {
 impl Tool for ToolList {
     const ABOUT: &'static str = "List every tool";
 
-    fn run(self) -> ExitCode {
-        let result = if self.json { json() } else { names() };
-        match result {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
+    fn run(self) -> Result<ExitCode> {
+        if self.json {
+            json()?;
+        } else {
+            names()?;
         }
+        Ok(ExitCode::SUCCESS)
     }
 }
 

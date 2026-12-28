@@ -75,14 +75,9 @@ pub struct Fat32FormatForWindows98 {
 impl Tool for Fat32FormatForWindows98 {
     const ABOUT: &'static str = "Format a partition as FAT32 that Windows 98 can boot from";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

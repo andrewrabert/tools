@@ -22,14 +22,9 @@ pub struct Fat32Bootsector {
 impl Tool for Fat32Bootsector {
     const ABOUT: &'static str = "Print the fields of a FAT32 boot sector as JSON";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

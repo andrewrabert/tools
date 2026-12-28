@@ -28,14 +28,9 @@ pub struct FfmpegExtractSlice {
 impl Tool for FfmpegExtractSlice {
     const ABOUT: &'static str = "Extract a span of a video, without audio, as lossless FFV1";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

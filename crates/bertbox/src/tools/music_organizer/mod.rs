@@ -22,14 +22,9 @@ const LIBRARY: &str = "/storage/Audio/Library";
 impl Tool for MusicOrganizer {
     const ABOUT: &'static str = "Organize a music library by its metadata";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

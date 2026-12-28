@@ -23,14 +23,9 @@ pub struct ImgSize {
 impl Tool for ImgSize {
     const ABOUT: &'static str = "Print the width and height of images";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

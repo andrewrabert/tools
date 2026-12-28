@@ -20,6 +20,8 @@ use std::io::{self, Write};
 use std::os::unix::ffi::OsStrExt;
 use std::process::ExitCode;
 
+use anyhow::Result;
+
 macro_rules! put {
     ($out:expr, $($piece:expr),+ $(,)?) => {{
         $( let _ = $out.write_all(AsRef::<[u8]>::as_ref(&$piece)); )+
@@ -50,12 +52,12 @@ impl Tool for MsSys {
     const ABOUT: &'static str =
         "Write a Microsoft-compatible boot record to a device, or identify the one it has";
 
-    fn run(self) -> ExitCode {
+    fn run(self) -> Result<ExitCode> {
         let mut out = io::BufWriter::new(io::stdout().lock());
         let mut err = io::stderr().lock();
         let status = run(&self, &mut out, &mut err);
         let _ = out.flush();
-        ExitCode::from(status)
+        Ok(ExitCode::from(status))
     }
 }
 

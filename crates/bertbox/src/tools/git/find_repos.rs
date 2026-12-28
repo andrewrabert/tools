@@ -1,6 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use anyhow::Result;
+
 use clap::Args as ClapArgs;
 use walkdir::WalkDir;
 
@@ -16,7 +18,7 @@ pub struct FindRepos {
 impl Tool for FindRepos {
     const ABOUT: &'static str = "List every git repository under a directory";
 
-    fn run(self) -> ExitCode {
+    fn run(self) -> Result<ExitCode> {
         let mut code = ExitCode::SUCCESS;
         let mut walk = WalkDir::new(&self.dir).sort_by_file_name().into_iter();
         while let Some(entry) = walk.next() {
@@ -36,6 +38,6 @@ impl Tool for FindRepos {
                 }
             }
         }
-        code
+        Ok(code)
     }
 }

@@ -39,26 +39,18 @@ pub struct Urlencode {
 impl Tool for Urldecode {
     const ABOUT: &'static str = "Percent-decode an argument or stdin";
 
-    fn run(self) -> ExitCode {
-        exit_code(run(decode, self.args))
+    fn run(self) -> Result<ExitCode> {
+        run(decode, self.args)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 
 impl Tool for Urlencode {
     const ABOUT: &'static str = "Percent-encode an argument or stdin";
 
-    fn run(self) -> ExitCode {
-        exit_code(run(encode, self.args))
-    }
-}
-
-fn exit_code(result: Result<()>) -> ExitCode {
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            eprintln!("Error: {error:?}");
-            ExitCode::FAILURE
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(encode, self.args)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

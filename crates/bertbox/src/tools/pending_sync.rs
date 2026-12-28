@@ -17,14 +17,9 @@ pub struct PendingSync {}
 impl Tool for PendingSync {
     const ABOUT: &'static str = "Print how much data is waiting to be written to disk";
 
-    fn run(self) -> ExitCode {
-        match run() {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run()?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

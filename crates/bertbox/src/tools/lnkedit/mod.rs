@@ -53,14 +53,9 @@ pub struct Lnkedit {
 impl Tool for Lnkedit {
     const ABOUT: &'static str = "Show or retarget a Windows shortcut (.lnk)";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:#}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

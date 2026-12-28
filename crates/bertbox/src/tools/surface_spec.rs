@@ -296,18 +296,18 @@ impl Language {
 impl Tool for SurfaceSpec {
     const ABOUT: &'static str = "Render the declarations in Rust and Python source files as a surface spec, or as the additions and deletions of a change";
 
-    fn run(self) -> ExitCode {
+    fn run(self) -> Result<ExitCode> {
         let result = match self.command {
             Some(command) => command.run(),
             None => self.print(),
         };
         match result {
-            Ok(()) => ExitCode::SUCCESS,
+            Ok(()) => Ok(ExitCode::SUCCESS),
             Err(Errors(errors)) => {
                 for error in &errors {
                     eprintln!("Error: {error:?}");
                 }
-                ExitCode::FAILURE
+                Ok(ExitCode::FAILURE)
             }
         }
     }

@@ -1,5 +1,7 @@
 use std::process::ExitCode;
 
+use anyhow::{Context, Result};
+
 use clap::Args as ClapArgs;
 
 use crate::tools::Tool;
@@ -14,17 +16,8 @@ pub struct Qrencode {
 impl Tool for Qrencode {
     const ABOUT: &'static str = "Print text as a QR code to the terminal (upstream qrcode)";
 
-    fn run(self) -> ExitCode {
-        let code = match ::qrcode::QrCode::new(self.text.as_bytes()) {
-            Ok(code) => code,
-            Err(error) => {
-                eprintln!(
-                    "Error: {:?}",
-                    anyhow::Error::from(error).context("encoding QR code")
-                );
-                return ExitCode::FAILURE;
-            }
-        };
+    fn run(self) -> Result<ExitCode> {
+        let code = ::qrcode::QrCode::new(self.text.as_bytes()).context("encoding QR code")?;
         print!(
             "{}",
             code.render()
@@ -32,6 +25,6 @@ impl Tool for Qrencode {
                 .light_color("\x1b[49m  \x1b[0m")
                 .build()
         );
-        ExitCode::SUCCESS
+        Ok(ExitCode::SUCCESS)
     }
 }

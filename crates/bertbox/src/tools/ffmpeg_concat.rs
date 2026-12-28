@@ -33,14 +33,9 @@ impl Tool for FfmpegConcat {
     const ABOUT: &'static str =
         "Join the videos under a directory, in path order, into one Matroska file";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

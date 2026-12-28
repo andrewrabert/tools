@@ -26,11 +26,8 @@ impl Tool for Attach {
     const ABOUT: &'static str =
         "Attach to the first tmux session, detaching other clients, or start one";
 
-    fn run(self) -> ExitCode {
-        run(&self).unwrap_or_else(|error| {
-            eprintln!("Error: {error:?}");
-            ExitCode::FAILURE
-        })
+    fn run(self) -> Result<ExitCode> {
+        run(&self)
     }
 }
 

@@ -30,14 +30,9 @@ pub struct Urlextract {
 impl Tool for Urlextract {
     const ABOUT: &'static str = "Print the unique URLs found in a file or stdin";
 
-    fn run(self) -> ExitCode {
-        match run(self.file, self.host, &self.schemes) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self.file, self.host, &self.schemes)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

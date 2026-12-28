@@ -28,14 +28,8 @@ impl Tool for ZipRecompress {
     const ABOUT: &'static str =
         "Recompress zip archives in place with zopfli (advzip --shrink-insane)";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(code) => code,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)
     }
 }
 

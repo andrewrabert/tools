@@ -3,6 +3,8 @@
 use std::fmt;
 use std::process::ExitCode;
 
+use anyhow::Result;
+
 use clap::Args as ClapArgs;
 
 use crate::tools::Tool;
@@ -14,9 +16,9 @@ pub struct MacAddress {}
 impl Tool for MacAddress {
     const ABOUT: &'static str = "Print a random locally administered MAC address";
 
-    fn run(self) -> ExitCode {
+    fn run(self) -> Result<ExitCode> {
         println!("{}", Address::random());
-        ExitCode::SUCCESS
+        Ok(ExitCode::SUCCESS)
     }
 }
 

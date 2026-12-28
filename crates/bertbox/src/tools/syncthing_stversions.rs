@@ -72,14 +72,9 @@ struct Restore {
 impl Tool for SyncthingStversions {
     const ABOUT: &'static str = "List, prune, and restore Syncthing's .stversions files";
 
-    fn run(self) -> ExitCode {
-        match run(self.command) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self.command)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

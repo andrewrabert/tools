@@ -8,7 +8,6 @@ use jiff::tz::TimeZone;
 
 use crate::git::{self, Git};
 use crate::tools::Tool;
-use crate::tools::git::exit_code;
 
 #[derive(ClapArgs)]
 #[command(about = <Self as Tool>::ABOUT)]
@@ -24,8 +23,9 @@ pub struct AutoUpdate {
 impl Tool for AutoUpdate {
     const ABOUT: &'static str = "Merge upstream, commit every change, and push";
 
-    fn run(self) -> ExitCode {
-        exit_code(run(self))
+    fn run(self) -> Result<ExitCode> {
+        run(self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

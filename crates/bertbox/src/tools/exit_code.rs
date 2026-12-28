@@ -25,14 +25,9 @@ pub struct ExitCodeTool {
 impl Tool for ExitCodeTool {
     const ABOUT: &'static str = "Run a command, then print its exit status and the time";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

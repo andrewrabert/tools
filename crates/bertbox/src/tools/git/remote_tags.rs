@@ -5,7 +5,6 @@ use clap::Args as ClapArgs;
 
 use crate::git::Git;
 use crate::tools::Tool;
-use crate::tools::git::exit_code;
 
 #[derive(ClapArgs)]
 #[command(about = <Self as Tool>::ABOUT)]
@@ -17,8 +16,9 @@ pub struct RemoteTags {
 impl Tool for RemoteTags {
     const ABOUT: &'static str = "List the tags of a remote repository in version order";
 
-    fn run(self) -> ExitCode {
-        exit_code(run(&self.url))
+    fn run(self) -> Result<ExitCode> {
+        run(&self.url)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

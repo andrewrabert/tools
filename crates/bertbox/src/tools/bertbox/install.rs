@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use anyhow::{Context, bail};
+use anyhow::{Context, Result, bail};
 use clap::Args as ClapArgs;
 use clap::error::ErrorKind;
 
@@ -34,17 +34,14 @@ pub struct Install {
 impl Tool for Install {
     const ABOUT: &'static str = "Install packages";
 
-    fn run(self) -> ExitCode {
-        self.try_run().unwrap_or_else(|error| error.exit())
-    }
-
-    fn try_run(self) -> Result<ExitCode, clap::Error> {
+    fn run(self) -> Result<ExitCode> {
         if let Some(binary) = &self.binary {
             if self.packages.len() != 1 {
                 return Err(clap::Error::raw(
                     ErrorKind::TooManyValues,
                     "installing a binary takes exactly one package",
-                ));
+                )
+                .into());
             }
             return Ok(each_package(&self.packages, |source, host| {
                 let data =

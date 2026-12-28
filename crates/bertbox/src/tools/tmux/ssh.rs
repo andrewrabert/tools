@@ -27,11 +27,8 @@ pub struct Ssh {
 impl Tool for Ssh {
     const ABOUT: &'static str = "Pick an SSH host and attach to its tmux session in this window";
 
-    fn run(self) -> ExitCode {
-        run(&self).unwrap_or_else(|error| {
-            eprintln!("Error: {error:?}");
-            ExitCode::FAILURE
-        })
+    fn run(self) -> Result<ExitCode> {
+        run(&self)
     }
 }
 

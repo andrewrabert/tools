@@ -10,7 +10,6 @@ use clap::Args as ClapArgs;
 
 use crate::git::{self, Git};
 use crate::tools::Tool;
-use crate::tools::git::exit_code;
 
 #[derive(ClapArgs)]
 #[command(about = <Self as Tool>::ABOUT)]
@@ -38,8 +37,9 @@ pub struct Undelete {
 impl Tool for Undelete {
     const ABOUT: &'static str = "Restore files deleted from a git repository";
 
-    fn run(self) -> ExitCode {
-        exit_code(run(&self))
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

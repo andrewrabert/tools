@@ -23,17 +23,11 @@ pub struct Completions {
 impl Tool for Completions {
     const ABOUT: &'static str = "Generate shell completions";
 
-    fn run(self) -> ExitCode {
+    fn run(self) -> Result<ExitCode> {
         let mut stdout = io::stdout().lock();
-        let result = generate(self.shell, self.all, &mut stdout)
-            .and_then(|()| stdout.flush().context("writing the completions"));
-        match result {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+        generate(self.shell, self.all, &mut stdout)?;
+        stdout.flush().context("writing the completions")?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

@@ -71,9 +71,9 @@ macro_rules! tool_groups {
                 }),*
             ];
 
-            fn try_run(self) -> Result<ExitCode, clap::Error> {
+            fn run(self) -> Result<ExitCode> {
                 match self {
-                    $($($(#[$attr])* $tools::$tool(tool) => tool.try_run(),)*)*
+                    $($($(#[$attr])* $tools::$tool(tool) => tool.run(),)*)*
                 }
             }
 
@@ -281,10 +281,10 @@ impl AnyTool {
         Tools::GROUPS.iter().chain(InternalTools::GROUPS)
     }
 
-    fn try_run(self) -> Result<ExitCode, clap::Error> {
+    fn run(self) -> Result<ExitCode> {
         match self {
-            Self::Tool(tool) => tool.try_run(),
-            Self::Internal(tool) => tool.try_run(),
+            Self::Tool(tool) => tool.run(),
+            Self::Internal(tool) => tool.run(),
         }
     }
 }
@@ -448,16 +448,24 @@ fn run(as_bertbox: bool, args: &[OsString]) -> ExitCode {
     }
     .unwrap_or_else(|error| error.format(&mut command).exit());
     init_logging();
-    tool.try_run().unwrap_or_else(|error| {
-        let invoked =
-            std::iter::successors(matches.subcommand(), |(_, matched)| matched.subcommand()).fold(
-                &mut command,
-                |command, (name, _)| {
+    match tool.run() {
+        Ok(code) => code,
+        Err(error) => match error.downcast::<clap::Error>() {
+            Ok(error) => {
+                let invoked = std::iter::successors(matches.subcommand(), |(_, matched)| {
+                    matched.subcommand()
+                })
+                .fold(&mut command, |command, (name, _)| {
                     command
                         .find_subcommand_mut(name)
                         .expect("each matched name is a subcommand of the level above")
-                },
-            );
-        error.format(invoked).exit()
-    })
+                });
+                error.format(invoked).exit()
+            }
+            Err(error) => {
+                eprintln!("Error: {error:?}");
+                ExitCode::FAILURE
+            }
+        },
+    }
 }

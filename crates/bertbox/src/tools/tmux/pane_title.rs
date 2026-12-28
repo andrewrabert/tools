@@ -5,7 +5,6 @@ use clap::Args as ClapArgs;
 
 use crate::tmux;
 use crate::tools::Tool;
-use crate::tools::tmux::exit_code;
 
 #[derive(ClapArgs)]
 #[command(about = <Self as Tool>::ABOUT)]
@@ -19,8 +18,9 @@ pub struct PaneTitle {
 impl Tool for PaneTitle {
     const ABOUT: &'static str = "Set or clear the label of a tmux pane";
 
-    fn run(self) -> ExitCode {
-        exit_code(run(self))
+    fn run(self) -> Result<ExitCode> {
+        run(self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

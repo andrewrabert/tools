@@ -22,14 +22,9 @@ struct Executable {
 impl Tool for Pathbin {
     const ABOUT: &'static str = "List executables in path";
 
-    fn run(self) -> ExitCode {
-        match run(self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

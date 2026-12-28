@@ -30,15 +30,12 @@ pub struct FfmpegRemoveDuplicateFrames {
 impl Tool for FfmpegRemoveDuplicateFrames {
     const ABOUT: &'static str = "Remove duplicate frames from videos in place";
 
-    fn run(self) -> ExitCode {
-        match run(self) {
-            Ok(true) => ExitCode::SUCCESS,
-            Ok(false) => ExitCode::FAILURE,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        Ok(if run(self)? {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        })
     }
 }
 

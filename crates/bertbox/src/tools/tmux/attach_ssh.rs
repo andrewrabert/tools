@@ -10,7 +10,6 @@ use clap::Args as ClapArgs;
 
 use crate::tmux;
 use crate::tools::Tool;
-use crate::tools::tmux::exit_code;
 
 const INHIBIT_IDLE_HOSTS: [&str; 3] = ["mars", "phobos", "lounge-htpc"];
 
@@ -40,7 +39,7 @@ impl Tool for AttachSsh {
     const ABOUT: &'static str =
         "SSH to a host and attach to its tmux session, in a new tmux window when in tmux";
 
-    fn run(self) -> ExitCode {
+    fn run(self) -> Result<ExitCode> {
         let placement = if self.current_window {
             Placement::CurrentWindow
         } else if self.current_pane {
@@ -48,9 +47,9 @@ impl Tool for AttachSsh {
         } else {
             Placement::NewWindow
         };
-        let result =
-            Shell::resolve(self.shell).and_then(|shell| connect(&self.host, &shell, placement));
-        exit_code(result)
+        let shell = Shell::resolve(self.shell)?;
+        connect(&self.host, &shell, placement)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

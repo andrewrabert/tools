@@ -23,14 +23,9 @@ use crate::tools::cdemu_tool::unit::UnitName;
 impl Tool for CdemuTool {
     const ABOUT: &'static str = "Load disc images into CDEmu daemons run as systemd user units";
 
-    fn run(self) -> ExitCode {
-        match run(self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

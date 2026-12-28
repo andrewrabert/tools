@@ -21,14 +21,9 @@ const CHUNK_SIZE: usize = 64 * 1024;
 impl Tool for Fanpipe {
     const ABOUT: &'static str = "Fan messages out to subscribers over named pipes";
 
-    fn run(self) -> ExitCode {
-        match run(self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

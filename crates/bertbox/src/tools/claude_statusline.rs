@@ -41,14 +41,9 @@ struct Session {
 impl Tool for ClaudeStatusline {
     const ABOUT: &'static str = "Render the Claude Code status line from the hook json on stdin";
 
-    fn run(self) -> ExitCode {
-        match run() {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run()?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

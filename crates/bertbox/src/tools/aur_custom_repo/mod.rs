@@ -24,21 +24,8 @@ impl Tool for AurCustomRepo {
     const ABOUT: &'static str =
         "Maintain a custom pacman repository of AUR packages built with aurutils";
 
-    fn run(self) -> ExitCode {
-        self.try_run().unwrap_or_else(|error| error.exit())
-    }
-
-    fn try_run(self) -> Result<ExitCode, clap::Error> {
-        match run(self) {
-            Ok(code) => Ok(code),
-            Err(error) => match error.downcast::<clap::Error>() {
-                Ok(usage) => Err(usage),
-                Err(error) => {
-                    eprintln!("Error: {error:?}");
-                    Ok(ExitCode::FAILURE)
-                }
-            },
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self)
     }
 }
 

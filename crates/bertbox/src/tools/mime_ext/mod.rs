@@ -29,15 +29,11 @@ impl Tool for MimeExt {
     const ABOUT: &'static str =
         "Group files by detected MIME type and check or fix their extensions";
 
-    fn run(self) -> ExitCode {
-        match run(self) {
-            Ok(Outcome::Clean) => ExitCode::SUCCESS,
-            Ok(Outcome::Wrong) => ExitCode::FAILURE,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        Ok(match run(self)? {
+            Outcome::Clean => ExitCode::SUCCESS,
+            Outcome::Wrong => ExitCode::FAILURE,
+        })
     }
 }
 

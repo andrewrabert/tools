@@ -28,14 +28,9 @@ impl Tool for NtfsFixBootSector {
     const ABOUT: &'static str =
         "Set an NTFS boot sector's partition start, so Windows can boot from it";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

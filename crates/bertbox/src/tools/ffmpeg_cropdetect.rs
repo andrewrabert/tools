@@ -26,14 +26,9 @@ pub struct FfmpegCropdetect {
 impl Tool for FfmpegCropdetect {
     const ABOUT: &'static str = "Detect the crop that removes a video's black borders, as JSON";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

@@ -96,15 +96,12 @@ enum LinkKind {
 impl Tool for Link {
     const ABOUT: &'static str = "Link tool names to this binary";
 
-    fn run(self) -> ExitCode {
-        match self.link() {
-            Ok(true) => ExitCode::SUCCESS,
-            Ok(false) => ExitCode::FAILURE,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        Ok(if self.link()? {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        })
     }
 }
 

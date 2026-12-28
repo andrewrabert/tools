@@ -22,14 +22,9 @@ pub struct SyncthingConflicts {
 impl Tool for SyncthingConflicts {
     const ABOUT: &'static str = "List Syncthing conflict files";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

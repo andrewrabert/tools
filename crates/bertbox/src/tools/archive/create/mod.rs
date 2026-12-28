@@ -32,14 +32,8 @@ struct Archived {
 impl Tool for Archive {
     const ABOUT: &'static str = "Create archives in a variety of formats";
 
-    fn run(self) -> ExitCode {
-        match run(self) {
-            Ok(code) => code,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self)
     }
 }
 

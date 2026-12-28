@@ -15,7 +15,6 @@ use anyhow::{Context, Result};
 use crate::dirs;
 use crate::git::{self, Git};
 use crate::tools::Tool;
-use crate::tools::git::exit_code;
 use crate::tools::git::sync::cache::RepoList;
 pub use crate::tools::git::sync::cli::Sync;
 use crate::tools::git::sync::source::{Forge, Source};
@@ -23,8 +22,9 @@ use crate::tools::git::sync::source::{Forge, Source};
 impl Tool for Sync {
     const ABOUT: &'static str = "Clone, fetch, and track source repositories under ~/src";
 
-    fn run(self) -> ExitCode {
-        exit_code(run(self))
+    fn run(self) -> Result<ExitCode> {
+        run(self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

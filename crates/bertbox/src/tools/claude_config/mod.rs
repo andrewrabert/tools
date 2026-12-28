@@ -26,14 +26,8 @@ impl Tool for ClaudeConfig {
     const ABOUT: &'static str =
         "Manage Claude Code settings, MCP servers, marketplaces and plugins from a spec directory";
 
-    fn run(self) -> ExitCode {
-        match run(self) {
-            Ok(code) => code,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self)
     }
 }
 

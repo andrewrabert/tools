@@ -445,14 +445,8 @@ impl Args for Proton {
 impl Tool for Proton {
     const ABOUT: &'static str = "Run programs through Proton or Wine in a managed prefix";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(code) => code,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)
     }
 }
 

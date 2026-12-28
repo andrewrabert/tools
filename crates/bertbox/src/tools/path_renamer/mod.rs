@@ -19,14 +19,9 @@ impl Tool for PathRenamer {
     const ABOUT: &'static str =
         "Rename sibling paths by editing their names in nvim; paths are read one per line";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

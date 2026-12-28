@@ -146,14 +146,9 @@ impl Plan {
 impl Tool for Rerename {
     const ABOUT: &'static str = "Rename files using regex substitution";
 
-    fn run(self) -> ExitCode {
-        match run(self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

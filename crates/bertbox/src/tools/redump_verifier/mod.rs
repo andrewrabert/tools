@@ -61,17 +61,13 @@ impl Tool for RedumpVerifier {
     const ABOUT: &'static str =
         "Verify disc dumps against redump.org and name them after their match";
 
-    fn run(self) -> ExitCode {
-        let result = match self.command {
-            Command::Update => Database::load(Refresh::All).map(|_| ExitCode::SUCCESS),
-            Command::Verify(args) => verify_all(&args),
-        };
-        match result {
-            Ok(code) => code,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
+    fn run(self) -> Result<ExitCode> {
+        match self.command {
+            Command::Update => {
+                Database::load(Refresh::All)?;
+                Ok(ExitCode::SUCCESS)
             }
+            Command::Verify(args) => verify_all(&args),
         }
     }
 }

@@ -16,7 +16,6 @@ use reqwest::Url;
 use crate::dirs;
 use crate::git::Git;
 use crate::tools::Tool;
-use crate::tools::git::exit_code;
 use crate::tools::open;
 
 const REMOTES: [&str; 2] = ["upstream", "origin"];
@@ -33,8 +32,9 @@ pub struct Web {
 impl Tool for Web {
     const ABOUT: &'static str = "Print and open the web page of a repository or a file in it";
 
-    fn run(self) -> ExitCode {
-        exit_code(run(self))
+    fn run(self) -> Result<ExitCode> {
+        run(self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

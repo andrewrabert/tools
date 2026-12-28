@@ -18,14 +18,11 @@ pub struct EncodeUtf8 {
 impl Tool for EncodeUtf8 {
     const ABOUT: &'static str = "Reencode files in UTF-8";
 
-    fn run(self) -> ExitCode {
+    fn run(self) -> Result<ExitCode> {
         for path in &self.paths {
-            if let Err(error) = reencode(path) {
-                eprintln!("Error: {error:?}");
-                return ExitCode::FAILURE;
-            }
+            reencode(path)?;
         }
-        ExitCode::SUCCESS
+        Ok(ExitCode::SUCCESS)
     }
 }
 

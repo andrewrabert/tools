@@ -16,7 +16,7 @@ pub use crate::tools::rhaix::cli::Rhaix;
 impl Tool for Rhaix {
     const ABOUT: &'static str = "Run a Rhai script";
 
-    fn run(self) -> ExitCode {
+    fn run(self) -> Result<ExitCode> {
         let result = match self.command {
             cli::Command::Run(args) => run(args),
             cli::Command::Completions(args) => completions::run(args),
@@ -25,13 +25,13 @@ impl Tool for Rhaix {
                 .map_err(Error::from),
         };
         match result {
-            Ok(()) => ExitCode::SUCCESS,
+            Ok(()) => Ok(ExitCode::SUCCESS),
             Err(error) => {
                 if let Some(stopped) = error.downcast_ref::<Stopped>() {
-                    return stopped.print().unwrap_or(ExitCode::FAILURE);
+                    return Ok(stopped.print().unwrap_or(ExitCode::FAILURE));
                 }
                 anstream::eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
+                Ok(ExitCode::FAILURE)
             }
         }
     }

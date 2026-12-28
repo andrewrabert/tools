@@ -36,21 +36,15 @@ pub struct Rife {
 impl Tool for Rife {
     const ABOUT: &'static str = "Interpolate a directory of PNG frames with rife-ncnn-vulkan";
 
-    fn run(self) -> ExitCode {
-        let result = match (self.list_models, self.input, self.output) {
-            (true, _, _) => list_models(),
+    fn run(self) -> Result<ExitCode> {
+        match (self.list_models, self.input, self.output) {
+            (true, _, _) => list_models()?,
             (false, Some(input), Some(output)) => {
-                interpolate(&input, &output, &self.model, self.num_passes)
+                interpolate(&input, &output, &self.model, self.num_passes)?;
             }
             (false, _, _) => unreachable!("clap requires INPUT and OUTPUT without --list-models"),
-        };
-        match result {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
         }
+        Ok(ExitCode::SUCCESS)
     }
 }
 

@@ -6,7 +6,6 @@ use crossterm::style::Stylize;
 
 use crate::git::{self, Git};
 use crate::tools::Tool;
-use crate::tools::git::exit_code;
 
 #[derive(ClapArgs)]
 #[command(about = <Self as Tool>::ABOUT)]
@@ -15,8 +14,9 @@ pub struct S {}
 impl Tool for S {
     const ABOUT: &'static str = "Summarize remotes, branches, stashes, and changes";
 
-    fn run(self) -> ExitCode {
-        exit_code(run())
+    fn run(self) -> Result<ExitCode> {
+        run()?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

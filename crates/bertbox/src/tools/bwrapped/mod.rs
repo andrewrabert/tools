@@ -55,21 +55,15 @@ pub struct Bwrapped {
 impl Tool for Bwrapped {
     const ABOUT: &'static str = "Run a program inside a sandbox with filesystem isolation";
 
-    fn run(self) -> ExitCode {
-        let result = if self.docs {
-            settings::docs().map(|docs| {
-                print!("{docs}");
-                ExitCode::SUCCESS
-            })
+    fn run(self) -> Result<ExitCode> {
+        if self.docs {
+            print!("{}", settings::docs()?);
+            Ok(ExitCode::SUCCESS)
         } else if cfg!(target_os = "macos") {
             run::<Seatbelt>(self)
         } else {
             run::<Bubblewrap>(self)
-        };
-        result.unwrap_or_else(|error| {
-            eprintln!("Error: {error:?}");
-            ExitCode::FAILURE
-        })
+        }
     }
 }
 

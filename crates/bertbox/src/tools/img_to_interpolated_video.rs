@@ -56,14 +56,9 @@ impl Tool for ImgToInterpolatedVideo {
     const ABOUT: &'static str =
         "Render a video or directory of frames as a looping, interpolated animation";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

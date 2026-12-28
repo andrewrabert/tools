@@ -19,12 +19,16 @@ pub struct Update {
 impl Tool for Update {
     const ABOUT: &'static str = "Update installed packages";
 
-    fn run(self) -> ExitCode {
+    fn run(self) -> Result<ExitCode> {
         if self.packages.is_empty() {
             let all: Vec<&'static Source> = packages::all().iter().collect();
-            return each_package(&all, |source, host| update(source, host, false));
+            return Ok(each_package(&all, |source, host| {
+                update(source, host, false)
+            }));
         }
-        each_package(&self.packages, |source, host| update(source, host, true))
+        Ok(each_package(&self.packages, |source, host| {
+            update(source, host, true)
+        }))
     }
 }
 

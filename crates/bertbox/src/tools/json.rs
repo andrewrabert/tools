@@ -64,34 +64,27 @@ struct Filter {
 impl Tool for JsonFlat {
     const ABOUT: &'static str = "Flatten nested json objects into delimiter-joined keys";
 
-    fn run(self) -> ExitCode {
-        exit_code(flat(&self.args))
+    fn run(self) -> Result<ExitCode> {
+        flat(&self.args)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 
 impl Tool for JsonNest {
     const ABOUT: &'static str = "Nest a flat json object by splitting its keys on a delimiter";
 
-    fn run(self) -> ExitCode {
-        exit_code(nest(&self.args))
+    fn run(self) -> Result<ExitCode> {
+        nest(&self.args)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 
 impl Tool for JsonRe {
     const ABOUT: &'static str = "Filter a json object of strings by key and value patterns";
 
-    fn run(self) -> ExitCode {
-        exit_code(filter(&self))
-    }
-}
-
-fn exit_code(result: Result<()>) -> ExitCode {
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            eprintln!("Error: {error:?}");
-            ExitCode::FAILURE
-        }
+    fn run(self) -> Result<ExitCode> {
+        filter(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

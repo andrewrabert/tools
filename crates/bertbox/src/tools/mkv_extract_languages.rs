@@ -30,14 +30,9 @@ pub struct MkvExtractLanguages {
 impl Tool for MkvExtractLanguages {
     const ABOUT: &'static str = "Extract the English and undetermined tracks of a Matroska file";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

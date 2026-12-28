@@ -14,8 +14,9 @@ pub struct Cbcopy {}
 impl Tool for Cbcopy {
     const ABOUT: &'static str = "Copy stdin to the clipboard";
 
-    fn run(self) -> ExitCode {
-        exit_code(copy())
+    fn run(self) -> Result<ExitCode> {
+        copy()?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 
@@ -26,18 +27,9 @@ pub struct Cbpaste {}
 impl Tool for Cbpaste {
     const ABOUT: &'static str = "Print the clipboard";
 
-    fn run(self) -> ExitCode {
-        exit_code(paste())
-    }
-}
-
-fn exit_code(result: Result<()>) -> ExitCode {
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            eprintln!("Error: {error:?}");
-            ExitCode::FAILURE
-        }
+    fn run(self) -> Result<ExitCode> {
+        paste()?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

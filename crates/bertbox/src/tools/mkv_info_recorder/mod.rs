@@ -22,14 +22,8 @@ impl Tool for MkvInfoRecorder {
     const ABOUT: &'static str =
         "Record Matroska track info in a mkv_info.db and list files with unexpected languages";
 
-    fn run(self) -> ExitCode {
-        match run(self) {
-            Ok(code) => code,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self)
     }
 }
 

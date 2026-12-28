@@ -22,12 +22,12 @@ const TEMP_PREFIX: &str = ".minijinja-";
 impl Tool for Minijinja {
     const ABOUT: &'static str = "Render a Jinja template";
 
-    fn run(self) -> ExitCode {
+    fn run(self) -> Result<ExitCode> {
         match run(self) {
-            Ok(()) => ExitCode::SUCCESS,
+            Ok(()) => Ok(ExitCode::SUCCESS),
             Err(error) => {
                 print_error(&error);
-                ExitCode::FAILURE
+                Ok(ExitCode::FAILURE)
             }
         }
     }

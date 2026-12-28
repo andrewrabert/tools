@@ -90,48 +90,54 @@ impl Tool for Alternating {
     const ABOUT: &'static str =
         "aLtErNaTiNg cAsE arguments, stdin, or the clipboard, copied to the clipboard";
 
-    fn run(self) -> ExitCode {
-        exit_code(clipboard_filter(alternating, &self.args))
+    fn run(self) -> Result<ExitCode> {
+        clipboard_filter(alternating, &self.args)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 
 impl Tool for LineEnd {
     const ABOUT: &'static str = "Rewrite the line endings of files in place";
 
-    fn run(self) -> ExitCode {
-        exit_code(line_end(&self))
+    fn run(self) -> Result<ExitCode> {
+        line_end(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 
 impl Tool for Lower {
     const ABOUT: &'static str = "Lowercase an argument or stdin";
 
-    fn run(self) -> ExitCode {
-        exit_code(run(Case::Lower, self.args))
+    fn run(self) -> Result<ExitCode> {
+        run(Case::Lower, self.args)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 
 impl Tool for Trim {
     const ABOUT: &'static str = "Strip surrounding whitespace from stdin";
 
-    fn run(self) -> ExitCode {
-        exit_code(trim())
+    fn run(self) -> Result<ExitCode> {
+        trim()?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 
 impl Tool for Trimlines {
     const ABOUT: &'static str = "Strip each line of stdin";
 
-    fn run(self) -> ExitCode {
-        exit_code(trimlines())
+    fn run(self) -> Result<ExitCode> {
+        trimlines()?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 
 impl Tool for Upper {
     const ABOUT: &'static str = "Uppercase an argument or stdin";
 
-    fn run(self) -> ExitCode {
-        exit_code(run(Case::Upper, self.args))
+    fn run(self) -> Result<ExitCode> {
+        run(Case::Upper, self.args)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 
@@ -139,18 +145,9 @@ impl Tool for UpperFirst {
     const ABOUT: &'static str =
         "Title Case arguments, stdin, or the clipboard, copied to the clipboard";
 
-    fn run(self) -> ExitCode {
-        exit_code(clipboard_filter(upper_first, &self.args))
-    }
-}
-
-fn exit_code(result: Result<()>) -> ExitCode {
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            eprintln!("Error: {error:?}");
-            ExitCode::FAILURE
-        }
+    fn run(self) -> Result<ExitCode> {
+        clipboard_filter(upper_first, &self.args)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

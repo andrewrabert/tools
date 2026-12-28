@@ -6,13 +6,15 @@ use std::io;
 use std::path::Path;
 use std::process::ExitCode;
 
+use anyhow::Result;
+
 use crate::tools::Tool;
 pub use crate::tools::empty_tree::cli::EmptyTree;
 
 impl Tool for EmptyTree {
     const ABOUT: &'static str = "List the tops of empty directory trees";
 
-    fn run(self) -> ExitCode {
+    fn run(self) -> Result<ExitCode> {
         let mut roots = self.paths;
         roots.sort();
         roots.dedup();
@@ -32,7 +34,7 @@ impl Tool for EmptyTree {
                 }
             }
         }
-        ExitCode::SUCCESS
+        Ok(ExitCode::SUCCESS)
     }
 }
 

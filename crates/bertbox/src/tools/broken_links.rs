@@ -22,14 +22,9 @@ impl Tool for BrokenLinks {
     const ABOUT: &'static str =
         "List broken symlinks: the paths given, or those directly inside them";
 
-    fn run(self) -> ExitCode {
-        match run(&self.paths, self.rm) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self.paths, self.rm)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

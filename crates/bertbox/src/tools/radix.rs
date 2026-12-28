@@ -33,18 +33,18 @@ pub struct Hex2binary {
 impl Tool for Binary2hex {
     const ABOUT: &'static str = "Convert binary digits to hexadecimal";
 
-    fn run(self) -> ExitCode {
+    fn run(self) -> Result<ExitCode> {
         println!("{}", HexDigits::from(self.bin));
-        ExitCode::SUCCESS
+        Ok(ExitCode::SUCCESS)
     }
 }
 
 impl Tool for Hex2binary {
     const ABOUT: &'static str = "Convert hexadecimal digits to binary";
 
-    fn run(self) -> ExitCode {
+    fn run(self) -> Result<ExitCode> {
         println!("{}", BinaryDigits::from(self.hex));
-        ExitCode::SUCCESS
+        Ok(ExitCode::SUCCESS)
     }
 }
 

@@ -15,14 +15,9 @@ pub struct List {}
 impl Tool for List {
     const ABOUT: &'static str = "List installed packages";
 
-    fn run(self) -> ExitCode {
-        match Self::list() {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        Self::list()?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

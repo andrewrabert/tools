@@ -27,8 +27,8 @@ use crate::walk;
 impl Tool for CueTool {
     const ABOUT: &'static str = "Check, format, print, and list cue sheets, merge or split their files, and extract their tracks";
 
-    fn run(self) -> ExitCode {
-        match self.command {
+    fn run(self) -> Result<ExitCode> {
+        Ok(match self.command {
             Command::Check(args) => check::run(&args),
             Command::Fmt(args) => fmt::run(&args),
             Command::Json(args) => json::run(&args),
@@ -39,7 +39,7 @@ impl Tool for CueTool {
             }
             Command::TrackExtract(args) => track_extract::run(&args),
             Command::FlacSplit(args) => flac_split::run(&args),
-        }
+        })
     }
 }
 

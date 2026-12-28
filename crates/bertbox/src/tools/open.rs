@@ -30,14 +30,9 @@ impl Tool for Open {
     const ABOUT: &'static str =
         "Open files or URLs with the desktop opener, detached from the terminal";
 
-    fn run(self) -> ExitCode {
-        match open(&self.args) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        open(&self.args)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

@@ -10,7 +10,6 @@ use clap::Args as ClapArgs;
 use crate::paths::RelativePath;
 use crate::tmux;
 use crate::tools::Tool;
-use crate::tools::tmux::exit_code;
 
 const NOTE_FILE: &str = "NOTES.md";
 
@@ -36,14 +35,15 @@ pub struct Note {
 impl Tool for Note {
     const ABOUT: &'static str = "Print the path of this tmux pane's notes, <tab>/<pane>/NOTES.md, or open the active pane's in nvim";
 
-    fn run(self) -> ExitCode {
+    fn run(self) -> Result<ExitCode> {
         let popup = self.popup;
         let result = run(&self);
         if popup && let Err(error) = &result {
             // A popup's stderr vanishes with it; show the error in tmux too.
             let _ = tmux::run(["display-message", &format!("tmux-note: {error:#}")]);
         }
-        exit_code(result)
+        result?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

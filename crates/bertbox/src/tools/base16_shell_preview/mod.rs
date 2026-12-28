@@ -45,14 +45,9 @@ pub struct Base16ShellPreview {
 impl Tool for Base16ShellPreview {
     const ABOUT: &'static str = "Preview Base16 Shell themes in the terminal and enable one";
 
-    fn run(self) -> ExitCode {
-        match run(self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

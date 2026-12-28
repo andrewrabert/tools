@@ -1,5 +1,7 @@
 use std::process::ExitCode;
 
+use anyhow::Result;
+
 use clap::Args as ClapArgs;
 
 use crate::tools::Tool;
@@ -17,12 +19,12 @@ pub struct Uninstall {
 impl Tool for Uninstall {
     const ABOUT: &'static str = "Uninstall packages";
 
-    fn run(self) -> ExitCode {
-        each_package(&self.packages, |source, host| {
+    fn run(self) -> Result<ExitCode> {
+        Ok(each_package(&self.packages, |source, host| {
             if source.uninstall(source.selected_target(host)?)? == Removal::NotInstalled {
                 tracing::warn!("not installed");
             }
             Ok(())
-        })
+        }))
     }
 }

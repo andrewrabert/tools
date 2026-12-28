@@ -56,14 +56,8 @@ struct Rename {
 impl Tool for FixPath {
     const ABOUT: &'static str = "Fix paths that break on other systems";
 
-    fn run(self) -> ExitCode {
-        match run(self.command) {
-            Ok(code) => code,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self.command)
     }
 }
 

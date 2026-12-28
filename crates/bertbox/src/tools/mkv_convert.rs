@@ -40,15 +40,12 @@ pub struct MkvConvert {
 impl Tool for MkvConvert {
     const ABOUT: &'static str = "Merge videos and their sidecar subtitles into Matroska files";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(true) => ExitCode::SUCCESS,
-            Ok(false) => ExitCode::FAILURE,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        Ok(if run(&self)? {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        })
     }
 }
 

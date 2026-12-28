@@ -18,14 +18,9 @@ use crate::tools::forgejo::repo::{Repo, unique};
 impl Tool for Forgejo {
     const ABOUT: &'static str = "Manage repositories on a Forgejo server";
 
-    fn run(self) -> ExitCode {
-        match run(self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

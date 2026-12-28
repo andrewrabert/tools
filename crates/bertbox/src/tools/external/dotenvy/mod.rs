@@ -3,6 +3,8 @@ use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use anyhow::{Context, Result, bail};
+
 use clap::Args as ClapArgs;
 
 use crate::tools::Tool;
@@ -27,28 +29,16 @@ impl Tool for Dotenvy {
     const ABOUT: &'static str =
         "Run a command using the environment in a .env file (upstream dotenvy)";
 
-    fn run(self) -> ExitCode {
-        let loaded = self
-            .file
+    fn run(self) -> Result<ExitCode> {
+        self.file
             .as_ref()
-            .map_or_else(::dotenvy::dotenv, ::dotenvy::from_filename);
-        if let Err(error) = loaded {
-            eprintln!(
-                "Error: {:?}",
-                anyhow::Error::from(error).context("loading environment")
-            );
-            return ExitCode::FAILURE;
-        }
+            .map_or_else(::dotenvy::dotenv, ::dotenvy::from_filename)
+            .context("loading environment")?;
         let mut command = self.command.into_iter();
         let Some(program) = command.next() else {
-            eprintln!("Error: missing COMMAND");
-            return ExitCode::FAILURE;
+            bail!("missing COMMAND");
         };
         let error = std::process::Command::new(&program).args(command).exec();
-        eprintln!(
-            "Error: {:?}",
-            anyhow::Error::from(error).context(format!("running {}", program.display()))
-        );
-        ExitCode::FAILURE
+        Err(anyhow::Error::from(error).context(format!("running {}", program.display())))
     }
 }

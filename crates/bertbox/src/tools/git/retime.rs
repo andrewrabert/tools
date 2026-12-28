@@ -8,7 +8,6 @@ use jiff::{SignedDuration, ZonedDateTime};
 
 use crate::git::{self, Git};
 use crate::tools::Tool;
-use crate::tools::git::exit_code;
 
 const ISO_FORMAT: &str = "%Y-%m-%dT%H:%M:%S%:z";
 
@@ -60,8 +59,9 @@ pub struct DateOption {
 impl Tool for Retime {
     const ABOUT: &'static str = "Rewrite the author and committer date of commits";
 
-    fn run(self) -> ExitCode {
-        exit_code(run(&self))
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

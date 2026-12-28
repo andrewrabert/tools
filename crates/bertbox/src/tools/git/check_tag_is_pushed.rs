@@ -5,7 +5,6 @@ use clap::Args as ClapArgs;
 
 use crate::git::Git;
 use crate::tools::Tool;
-use crate::tools::git::exit_code;
 
 #[derive(ClapArgs)]
 #[command(about = <Self as Tool>::ABOUT)]
@@ -21,8 +20,9 @@ pub struct CheckTagIsPushed {
 impl Tool for CheckTagIsPushed {
     const ABOUT: &'static str = "Check that a tag and every commit it holds are pushed";
 
-    fn run(self) -> ExitCode {
-        exit_code(run(&self))
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

@@ -87,14 +87,8 @@ impl Tool for Ud {
     const ABOUT: &'static str =
         "Mount disk images, or pick a device, disc image, or sshfs mount to (un)mount";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(code) => code,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)
     }
 }
 

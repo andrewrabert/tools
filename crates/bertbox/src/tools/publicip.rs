@@ -19,26 +19,18 @@ pub struct PublicIpv6 {}
 impl Tool for PublicIpv4 {
     const ABOUT: &'static str = "Print the public IPv4 address";
 
-    fn run(self) -> ExitCode {
-        exit_code(run(|api| Ok(api.ipv4()?.into())))
+    fn run(self) -> Result<ExitCode> {
+        run(|api| Ok(api.ipv4()?.into()))?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 
 impl Tool for PublicIpv6 {
     const ABOUT: &'static str = "Print the public IPv6 address";
 
-    fn run(self) -> ExitCode {
-        exit_code(run(|api| Ok(api.ipv6()?.into())))
-    }
-}
-
-fn exit_code(result: Result<()>) -> ExitCode {
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            eprintln!("Error: {error:?}");
-            ExitCode::FAILURE
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(|api| Ok(api.ipv6()?.into()))?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

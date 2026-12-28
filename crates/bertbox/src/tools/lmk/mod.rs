@@ -15,14 +15,9 @@ const TOPIC: &str = "lmk";
 impl Tool for Lmk {
     const ABOUT: &'static str = "Rerun a command whenever lmk is run without one";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

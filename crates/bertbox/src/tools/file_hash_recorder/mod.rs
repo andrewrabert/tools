@@ -15,7 +15,7 @@ mod verify;
 pub mod walk;
 
 use std::path::{self, Path, PathBuf};
-use std::process::{ExitCode, Termination};
+use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail};
 use indicatif::ProgressBar;
@@ -31,15 +31,12 @@ use crate::tools::file_hash_recorder::update::Event;
 impl Tool for FileHashRecorder {
     const ABOUT: &'static str = "Record file hashes in a file_info.db and query them";
 
-    fn run(self) -> ExitCode {
-        Config::try_from(self)
-            .and_then(|config| {
-                config
-                    .roots
-                    .iter()
-                    .try_for_each(|root| recorded(root, &config))
-            })
-            .report()
+    fn run(self) -> Result<ExitCode> {
+        let config = Config::try_from(self)?;
+        for root in &config.roots {
+            recorded(root, &config)?;
+        }
+        Ok(ExitCode::SUCCESS)
     }
 }
 

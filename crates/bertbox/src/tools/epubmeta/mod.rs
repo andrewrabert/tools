@@ -22,18 +22,9 @@ pub struct EpubMetadata {
 impl Tool for EpubMetadata {
     const ABOUT: &'static str = "Print an EPUB's metadata as epubmeta does";
 
-    fn run(self) -> ExitCode {
-        let printed = || -> Result<()> {
-            let report = Report::read(&self.epub)?;
-            write!(io::stdout().lock(), "{report}")?;
-            Ok(())
-        };
-        match printed() {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        let report = Report::read(&self.epub)?;
+        write!(io::stdout().lock(), "{report}")?;
+        Ok(ExitCode::SUCCESS)
     }
 }

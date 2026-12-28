@@ -43,14 +43,9 @@ pub struct NetworkScan {
 impl Tool for NetworkScan {
     const ABOUT: &'static str = "List the live hosts of a network with their hostnames";
 
-    fn run(self) -> ExitCode {
-        match run(&self.address) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self.address)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

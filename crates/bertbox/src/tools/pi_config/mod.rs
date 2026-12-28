@@ -26,14 +26,8 @@ const NEW_FILE_MODE: u32 = 0o600;
 impl Tool for PiConfig {
     const ABOUT: &'static str = "Manage Pi settings, models and packages from a spec directory";
 
-    fn run(self) -> ExitCode {
-        match run(self) {
-            Ok(code) => code,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self)
     }
 }
 

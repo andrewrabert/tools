@@ -79,14 +79,9 @@ impl SeekOffset {
 impl Tool for Hexd {
     const ABOUT: &'static str = "Hex dump data in xxd format, or convert a hex dump back to binary";
 
-    fn run(self) -> ExitCode {
-        match run(&self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(&self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

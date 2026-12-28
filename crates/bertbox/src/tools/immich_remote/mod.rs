@@ -14,14 +14,9 @@ pub use crate::tools::immich_remote::cli::ImmichRemote;
 impl Tool for ImmichRemote {
     const ABOUT: &'static str = "Manage trash and libraries on an Immich server";
 
-    fn run(self) -> ExitCode {
-        match run(self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 

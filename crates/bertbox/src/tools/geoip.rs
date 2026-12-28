@@ -17,14 +17,9 @@ pub struct Geoip {
 impl Tool for Geoip {
     const ABOUT: &'static str = "Look up the geolocation of addresses from arguments or stdin";
 
-    fn run(self) -> ExitCode {
-        match run(self) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Error: {error:?}");
-                ExitCode::FAILURE
-            }
-        }
+    fn run(self) -> Result<ExitCode> {
+        run(self)?;
+        Ok(ExitCode::SUCCESS)
     }
 }
 
