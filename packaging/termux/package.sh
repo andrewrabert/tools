@@ -40,9 +40,8 @@ Installed-Size: $installed_size
 Section: utils
 Priority: optional
 Homepage: https://github.com/andrewrabert/bertbox
-Description: A tree of Markdown notes and tasks
- bertbox exposes one set of note, log, and task operations through a CLI,
- an HTTP API, and MCP.
+Description: A multicall binary of personal command-line tools
+ Run a tool as bertbox <tool>, bertbox-<tool>, or <tool>.
 EOF
 
 package="$output/bertbox_${version}_aarch64.deb"
