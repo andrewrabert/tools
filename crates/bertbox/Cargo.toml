@@ -31,7 +31,7 @@ bertbox-redump = { workspace = true }
 bertbox-rhai = { workspace = true }
 byte-unit = { workspace = true }
 clap = { version = "4", features = ["derive", "env", "string"] }
-clap_complete = "4"
+clap_complete = { version = "4", features = ["unstable-dynamic"] }
 crc32fast = "1"
 crossterm = "0.29"
 encoding_rs = "0.8"

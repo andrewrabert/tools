@@ -3,11 +3,11 @@ use std::os::unix::fs::PermissionsExt;
 
 use rhai::{Dynamic, EvalAltResult};
 
-use crate::{Exit, Stopped, docs, engine, modules};
+use crate::{Exit, Purpose, Stopped, docs, engine, modules};
 
 /// What the code ends with, or why it failed.
 fn run(code: &str) -> Result<Dynamic, Box<EvalAltResult>> {
-    engine(None).eval::<Dynamic>(code)
+    engine(None, Purpose::Running).eval::<Dynamic>(code)
 }
 
 fn failure(code: &str) -> String {
@@ -185,7 +185,7 @@ fn imports_from_the_directory_of_the_started_script() {
     )
     .unwrap();
     let started = directory.path().join("main.rhai");
-    let ran = engine(Some(&started))
+    let ran = engine(Some(&started), Purpose::Running)
         .eval::<String>(r#"import "deep/inner" as inner; inner::get() + " " + script::path()"#)
         .unwrap();
     assert_eq!(ran, format!("top {}", started.display()));
@@ -207,7 +207,9 @@ fn exits_from_any_depth_past_every_catch() {
         "[1].map(|x| process::exit(3))",
         r#"import "helper" as helper; try { helper::quit(3); } catch { 1 }"#,
     ] {
-        let error = engine(Some(&started)).eval::<Dynamic>(code).unwrap_err();
+        let error = engine(Some(&started), Purpose::Running)
+            .eval::<Dynamic>(code)
+            .unwrap_err();
         let EvalAltResult::ErrorTerminated(exit, _) = error.unwrap_inner() else {
             panic!("{code}: {error}");
         };
@@ -262,4 +264,20 @@ fn has_stdout_and_stderr_everywhere_but_lets_a_script_take_the_names() {
     ] {
         assert_eq!(run(code).unwrap().as_int().unwrap(), 1, "{code}");
     }
+}
+
+#[test]
+fn gathers_the_candidates_of_an_argument_only_for_a_shell() {
+    let code = r#"cli::arg("name").value_candidates(|| throw "asked")"#;
+    assert!(run(code).is_ok());
+    let completing = |code: &str| {
+        engine(None, Purpose::Completing)
+            .eval::<Dynamic>(code)
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    };
+    assert!(completing(code).unwrap_err().contains("asked"));
+    assert!(completing(r#"cli::arg("name").value_candidates(|| ["a", "b"])"#).is_ok());
+    let error = completing(r#"cli::arg("name").value_candidates(|| [1])"#).unwrap_err();
+    assert!(error.contains("not a string"), "{error}");
 }

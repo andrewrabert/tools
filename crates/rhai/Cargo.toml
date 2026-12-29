@@ -10,6 +10,7 @@ workspace = true
 anstream = "1"
 anstyle = "1"
 clap = { version = "4", features = ["derive", "string"] }
+clap_complete = { version = "4", features = ["unstable-dynamic"] }
 configparser = { version = "3.3", features = ["indexmap"] }
 dotenvy = { workspace = true }
 etcetera = "0.11"

@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 use serde::Deserialize;
 
-use crate::{engine, modules};
+use crate::{Purpose, engine, modules};
 
 /// What Rhai tells of the modules registered with an engine.
 #[derive(Deserialize)]
@@ -108,7 +108,7 @@ fn prose(doc_comments: &[String]) -> String {
 #[must_use]
 pub fn docs() -> String {
     let metadata: Metadata = serde_json::from_str(
-        &engine(None)
+        &engine(None, Purpose::Running)
             .gen_fn_metadata_to_json(false)
             .expect("an engine's metadata is JSON"),
     )

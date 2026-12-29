@@ -37,6 +37,10 @@ A script that does not compile or throws prints why to stderr and exits 1, or 2 
 process::exit(CODE) exits with CODE and prints nothing; to exit with an error message,
 call stderr.writeln(\"...\") first.
 
+With --complete, or COMPLETE in the environment, nothing of that happens: the script's `fn command()` is asked
+what could come next after ARGS, which are `--` and the words of the command line so far, and the answer is
+printed as SHELL reads it. That is how the completions 'rhaix completions' writes ask a script; see its --help.
+
 Examples:
   rhaix run -c '[1, 2, 3, 4].reduce(|sum, n| sum + n, 0)'
   rhaix run script.rhai first second
@@ -57,6 +61,14 @@ pub struct Run {
     /// Rhai code to run
     #[arg(short, long, value_name = "CODE")]
     pub code: Option<String>,
+    /// Answer SHELL what could come next on the script's command line
+    #[arg(
+        long,
+        env = Shell::ASKING,
+        value_name = "SHELL",
+        conflicts_with = "code"
+    )]
+    pub complete: Option<Shell>,
 }
 
 #[derive(ClapArgs)]
@@ -71,11 +83,13 @@ FILE must define fn command() returning a cli::Command, for example:
       // Perform the work here.
   }
 
-Generation runs top-level initialization, imports, and command(); it does not call main().
-Keep operational work in main(). Imports are resolved as with 'rhaix run'.
-Completions target the executable name declared by cli::command (backup above),
-not arguments after 'rhaix run FILE'. Regenerate after changing the CLI declaration.
-Without --output, script initialization and command() must keep stdout clear.
+The completions hold nothing of the declaration: they make the shell run the executable named by
+cli::command (backup above), found on PATH, with COMPLETE=SHELL in its environment each time it completes,
+so that executable must run FILE with 'rhaix run', as one that starts with #!/usr/bin/env -S rhaix run does.
+Each time, that runs top-level initialization, imports, and command(); it does not call main().
+Keep operational work in main(), and stdout clear outside it. Imports are resolved as with 'rhaix run'.
+An argument completes to what its closure returns: cli::arg(\"name\").value_candidates(|| [\"a\", \"b\"])
+The completions change only when the name does, not with the rest of the declaration.
 
 Zsh setup for an executable named backup:
   mkdir -p ~/.zsh/completions

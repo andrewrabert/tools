@@ -4,10 +4,20 @@
 #[allow(clippy::wildcard_imports)]
 use rhai::plugin::*;
 
+/// What a script is started for.
+#[derive(Debug, Clone, Copy)]
+pub enum Purpose {
+    /// To do its work.
+    Running,
+    /// To tell a shell what could come next on its command line.
+    Completing,
+}
+
 /// Per-engine script context stored in the Rhai engine tag.
 #[derive(Clone)]
 pub struct Started {
     pub file: Option<String>,
+    pub purpose: Purpose,
 }
 
 impl Started {

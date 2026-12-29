@@ -181,10 +181,10 @@ fn count(number: INT) -> Result<usize, Error> {
 /// The command line of a script, as clap takes it: <https://docs.rs/clap/latest/clap/>
 ///
 /// For shell completions, define `fn command()` returning a `cli::Command` and use
-/// `command().try_get_matches_from(args)` in `main(args)`. Generate zsh completions with
-/// `rhaix completions zsh script.rhai --output _tool`, where `tool` is the name passed to
-/// `cli::command`. Generation runs initialization and `command()`, including their imports;
-/// keep operational work in `main()`. See `rhaix completions --help` for shell setup.
+/// `command().try_get_matches_from(args)` in `main(args)`. The shell then asks the script itself
+/// what could come next, each time, which runs initialization and `command()`, including their
+/// imports, but not `main()`: keep operational work in `main()`. See `rhaix completions --help`
+/// for shell setup.
 #[export_module]
 pub mod functions {
     use rhai::INT;
@@ -193,9 +193,13 @@ pub mod functions {
 
     use rhai::Array;
 
+    use clap_complete::engine::{ArgValueCandidates, CompletionCandidate};
+    use rhai::FnPtr;
+
     use super::{count, declared_soundly};
     use crate::arguments::Arguments;
     use crate::error::Error;
+    use crate::script::{Purpose, Started};
 
     /// What an argument does with what it is given: `SET_TRUE` makes it a flag, true when given;
     /// `APPEND` gathers each value it is given.
@@ -251,6 +255,30 @@ pub mod functions {
     #[rhai_fn(global, pure)]
     pub fn action(arg: &mut Arg, action: ArgAction) -> Arg {
         super::Arg(arg.0.clone().action(clap::ArgAction::from(action)))
+    }
+
+    /// Completes the value in a shell with the strings the closure returns; any other value is
+    /// still taken. The closure is called only when a shell asks what could come next, and then
+    /// each time, whichever argument is being completed: keep it quick.
+    #[rhai_fn(global, pure, return_raw)]
+    pub fn value_candidates(
+        context: NativeCallContext,
+        arg: &mut Arg,
+        candidates: FnPtr,
+    ) -> Result<Arg, Box<EvalAltResult>> {
+        match Started::of(&context).purpose {
+            Purpose::Running => Ok(arg.clone()),
+            Purpose::Completing => {
+                let candidates = candidates
+                    .call_within_context::<Array>(&context, ())?
+                    .into_iter()
+                    .map(|candidate| candidate.into_string().map_err(Error::NotAString))
+                    .collect::<Result<Vec<_>, _>>()?;
+                Ok(super::Arg(arg.0.clone().add(ArgValueCandidates::new(
+                    move || candidates.iter().map(CompletionCandidate::new).collect(),
+                ))))
+            }
+        }
     }
 
     /// Exactly that many values.

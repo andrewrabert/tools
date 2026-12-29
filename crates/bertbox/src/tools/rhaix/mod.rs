@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use anyhow::{Context as _, Error, Result, anyhow, bail};
-use bertbox_rhai::{Exit, Stopped};
+use bertbox_rhai::{Exit, Purpose, Stopped};
 use rhai::{AST, Array, Dynamic, Engine, EvalAltResult, Scope};
 
 use crate::source::Source;
@@ -41,6 +41,10 @@ impl Tool for Rhaix {
 fn run(args: cli::Run) -> Result<ExitCode> {
     let mut words = args.script.into_iter();
     let source = words.next().map_or(Source::Stdin, Source::from);
+    if let Some(shell) = args.complete {
+        let script = Script::read(&source, Vec::new())?;
+        return completions::complete(shell, &script, words.collect()).map(|()| ExitCode::SUCCESS);
+    }
     let script = match (args.code, source) {
         (Some(code), _) => Script {
             code,
@@ -123,8 +127,8 @@ impl Script {
         })
     }
 
-    fn compile(&self) -> Result<(Engine, AST)> {
-        let engine = bertbox_rhai::engine(self.file.as_deref());
+    fn compile(&self, purpose: Purpose) -> Result<(Engine, AST)> {
+        let engine = bertbox_rhai::engine(self.file.as_deref(), purpose);
         let mut ast = engine
             .compile(&self.code)
             .map_err(|error| anyhow!("{error}"))?;
@@ -136,8 +140,8 @@ impl Script {
         Ok((engine, ast))
     }
 
-    fn command(&self) -> Result<clap::Command> {
-        let (engine, ast) = self.compile()?;
+    fn command(&self, purpose: Purpose) -> Result<clap::Command> {
+        let (engine, ast) = self.compile(purpose)?;
         let name = ast.source().unwrap_or("<stdin>");
         if !ast
             .iter_functions()
@@ -157,7 +161,7 @@ impl Script {
     }
 
     fn run(self) -> Result<Ended> {
-        let (engine, ast) = self.compile()?;
+        let (engine, ast) = self.compile(Purpose::Running)?;
         let name = ast.source().unwrap_or("<stdin>");
         let main = ast
             .iter_functions()
