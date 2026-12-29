@@ -78,6 +78,12 @@ pub enum Error {
     NotADirectory(String),
     #[error("{0:o} is not a file mode")]
     Mode(i64),
+    #[error("invalid open mode {0:?}; expected \"w\" (truncate) or \"a\" (append)")]
+    OpenMode(String),
+    #[error("{} is closed", .0.display())]
+    Closed(PathBuf),
+    #[error("invalid exit code {0}; expected 0 to 255")]
+    ExitCode(i64),
     #[error("{0} is not a string")]
     NotAString(&'static str),
     #[error("{0} is neither a string nor a blob")]

@@ -1,6 +1,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+use bertbox_rhai::LogLevel;
 use clap::{Args as ClapArgs, Subcommand};
 
 use crate::completions::Shell;
@@ -32,13 +33,15 @@ A script runs from its top, then from `fn main()`, or `fn main(args)` to take AR
 Either can reach files, processes, users, the terminal and the command line through the modules 'rhaix docs' describes.
 A relative `import` path is found from the directory of FILE, whichever module imports it.
 
-What the script prints goes to stdout, followed by the value it ends with, in debug form, unless that is ().
+What the script writes to stdout is followed by the value it ends with, in debug form, unless that is ().
 A script that does not compile or throws prints why to stderr and exits 1, or 2 for wrong arguments to its `cli` command.
+process::exit(CODE) exits with CODE and prints nothing; to exit with an error message,
+call log::error(\"...\") or stderr.writeln(\"...\") first.
 
 Examples:
   rhaix run -c '[1, 2, 3, 4].reduce(|sum, n| sum + n, 0)'
   rhaix run script.rhai first second
-  echo 'print(\"hello\")' | rhaix run -
+  echo 'stdout.writeln(\"hello\")' | rhaix run -
 
 An executable script can start with: #!/usr/bin/env -S rhaix run")]
 pub struct Run {
@@ -55,6 +58,9 @@ pub struct Run {
     /// Rhai code to run
     #[arg(short, long, value_name = "CODE")]
     pub code: Option<String>,
+    /// Minimum log level for script log messages
+    #[arg(long, value_name = "LEVEL", default_value_t, value_enum)]
+    pub log_level: LogLevel,
 }
 
 #[derive(ClapArgs)]

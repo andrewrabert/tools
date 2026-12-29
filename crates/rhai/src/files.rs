@@ -1,18 +1,83 @@
 //! Files: their contents, mode and owner.
 
+use std::cell::RefCell;
+use std::fs::File;
+use std::io::Write;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::str::FromStr;
+
 // What the code `export_module` generates uses, by name.
 #[allow(clippy::wildcard_imports)]
 use rhai::plugin::*;
+
+use crate::contents::Contents;
+use crate::error::Error;
 
 const PERMISSION_BITS: u32 = 0o7777;
 /// What the umask is taken from for a new file.
 const NEW_FILE_MODE: u32 = 0o666;
 
+#[derive(Clone, Copy)]
+enum OpenMode {
+    Replace,
+    Append,
+}
+
+impl FromStr for OpenMode {
+    type Err = Error;
+
+    fn from_str(mode: &str) -> Result<Self, Error> {
+        match mode {
+            "w" => Ok(Self::Replace),
+            "a" => Ok(Self::Append),
+            _ => Err(Error::OpenMode(mode.to_owned())),
+        }
+    }
+}
+
+/// An open file handle for writing.
+#[derive(Clone)]
+pub struct OpenFile {
+    path: PathBuf,
+    // Shared across Rhai clones; None after close().
+    opened: Rc<RefCell<Option<File>>>,
+}
+
+impl OpenFile {
+    fn open(path: &str, mode: OpenMode) -> Result<Self, Error> {
+        let mut options = File::options();
+        options.create(true);
+        match mode {
+            OpenMode::Replace => options.write(true).truncate(true),
+            OpenMode::Append => options.append(true),
+        };
+        let opened = options.open(path).map_err(Error::path("opening", path))?;
+        Ok(Self {
+            path: path.into(),
+            opened: Rc::new(RefCell::new(Some(opened))),
+        })
+    }
+
+    fn write(&self, contents: &Contents) -> Result<(), Error> {
+        self.opened
+            .borrow_mut()
+            .as_mut()
+            .ok_or_else(|| Error::Closed(self.path.clone()))?
+            .write_all(contents.as_ref())
+            .map_err(Error::path("writing", &self.path))
+    }
+
+    fn close(&self) {
+        self.opened.take();
+    }
+}
+
 /// Files, which a path names. CONTENTS is a string or a blob.
 #[export_module]
 pub mod functions {
     use rhai::INT;
-    use std::fs::{self, File, Permissions};
+    use std::fs::{self, Permissions};
     use std::io::{self, Write};
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
     use std::path::Path;
@@ -21,9 +86,37 @@ pub mod functions {
     use nix::unistd::{Gid, Group, Uid, User};
     use rhai::Blob;
 
-    use super::{NEW_FILE_MODE, PERMISSION_BITS};
+    use super::{NEW_FILE_MODE, OpenMode, PERMISSION_BITS};
     use crate::contents::Contents;
     use crate::error::Error;
+
+    /// An open file handle for writing.
+    pub type File = super::OpenFile;
+
+    /// Opens the file for writing, creating it if needed. MODE is `"w"` to truncate or `"a"` to
+    /// append.
+    #[rhai_fn(return_raw)]
+    pub fn open(path: &str, mode: &str) -> Result<File, Box<EvalAltResult>> {
+        Ok(File::open(path, mode.parse::<OpenMode>()?)?)
+    }
+
+    /// Writes CONTENTS (a string or blob) without a trailing newline.
+    #[rhai_fn(name = "write", global, pure, return_raw)]
+    pub fn write_open(file: &mut File, contents: Dynamic) -> Result<(), Box<EvalAltResult>> {
+        Ok(file.write(&Contents::try_from(contents)?)?)
+    }
+
+    /// Writes the text and a newline.
+    #[rhai_fn(global, pure, return_raw)]
+    pub fn writeln(file: &mut File, text: &str) -> Result<(), Box<EvalAltResult>> {
+        Ok(file.write(&Contents::Text(format!("{text}\n")))?)
+    }
+
+    /// Closes the file; subsequent writes throw.
+    #[rhai_fn(global, pure)]
+    pub fn close(file: &mut File) {
+        file.close();
+    }
 
     /// The file's text.
     #[rhai_fn(return_raw)]
@@ -40,14 +133,13 @@ pub mod functions {
     /// Writes CONTENTS to the file, in place of what it held.
     #[rhai_fn(return_raw)]
     pub fn write(path: &str, contents: Dynamic) -> Result<(), Box<EvalAltResult>> {
-        let Contents(contents) = Contents::try_from(contents)?;
-        Ok(fs::write(path, contents).map_err(Error::path("writing", path))?)
+        Ok(fs::write(path, Contents::try_from(contents)?).map_err(Error::path("writing", path))?)
     }
 
     /// Replaces the file with CONTENTS in one step, keeping the mode of the one it replaces.
     #[rhai_fn(return_raw)]
     pub fn write_atomic(path: &str, contents: Dynamic) -> Result<(), Box<EvalAltResult>> {
-        let Contents(contents) = Contents::try_from(contents)?;
+        let contents = Contents::try_from(contents)?;
         let directory = Path::new(path)
             .parent()
             .filter(|parent| !parent.as_os_str().is_empty())
@@ -63,7 +155,7 @@ pub mod functions {
             Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
             Err(error) => Err(error),
         }
-        .and_then(|()| replacement.write_all(&contents))
+        .and_then(|()| replacement.write_all(contents.as_ref()))
         .and_then(|()| replacement.as_file().sync_all())
         .and_then(|()| {
             replacement
@@ -88,7 +180,7 @@ pub mod functions {
     /// Creates the file, or updates its modification time.
     #[rhai_fn(return_raw)]
     pub fn touch(path: &str) -> Result<(), Box<EvalAltResult>> {
-        Ok(File::options()
+        Ok(fs::File::options()
             .create(true)
             .append(true)
             .open(path)

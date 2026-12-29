@@ -107,18 +107,17 @@ impl Command {
         io::stdout().flush().map_err(failed)?;
         let mut child = program.spawn().map_err(failed)?;
         // Fed by another thread, so neither the program nor the script waits for the other.
-        let feeding =
-            child
-                .stdin
-                .take()
-                .zip(self.stdin.clone())
-                .map(|(mut pipe, Contents(contents))| {
-                    thread::spawn(move || match pipe.write_all(&contents) {
-                        // The program ended, or closed stdin, without reading all of it.
-                        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
-                        written => written,
-                    })
-                });
+        let feeding = child
+            .stdin
+            .take()
+            .zip(self.stdin.clone())
+            .map(|(mut pipe, contents)| {
+                thread::spawn(move || match pipe.write_all(contents.as_ref()) {
+                    // The program ended, or closed stdin, without reading all of it.
+                    Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+                    written => written,
+                })
+            });
         let finished = child.wait_with_output().map_err(failed)?;
         if let Some(feeding) = feeding {
             feeding
@@ -195,7 +194,11 @@ pub struct Completed {
     stderr: Captured,
 }
 
-/// Programs, which a script runs and waits for.
+/// Exit code passed to `process::exit`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Exit(pub u8);
+
+/// Running external programs and exiting the script.
 #[export_module]
 pub mod functions {
     use rhai::INT;
@@ -203,7 +206,7 @@ pub mod functions {
 
     use rhai::Array;
 
-    use super::{Captured, OnFailure};
+    use super::{Captured, Exit, OnFailure};
     use crate::arguments::Arguments;
     use crate::contents::Contents;
     use crate::error::Error;
@@ -225,6 +228,15 @@ pub mod functions {
     #[rhai_fn(return_raw)]
     pub fn command(program: &str, arguments: Array) -> Result<Command, Box<EvalAltResult>> {
         Ok(Command::new(program, Arguments::try_from(arguments)?)?)
+    }
+
+    /// Exits the script immediately from any depth with CODE (0..=255). Prints nothing and
+    /// bypasses `catch`.
+    #[rhai_fn(return_raw)]
+    pub fn exit(code: INT) -> Result<(), Box<EvalAltResult>> {
+        let code = u8::try_from(code).map_err(|_| Error::ExitCode(code))?;
+        // Unlike `EvalAltResult::Exit`, this also prevents `main` from running after top-level code.
+        Err(EvalAltResult::ErrorTerminated(Dynamic::from(Exit(code)), Position::NONE).into())
     }
 
     /// Where PATH has the program, or ().

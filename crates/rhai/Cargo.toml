@@ -9,14 +9,14 @@ workspace = true
 [dependencies]
 anstream = "1"
 anstyle = "1"
-clap = { version = "4", features = ["string"] }
+clap = { version = "4", features = ["derive", "string"] }
 configparser = { version = "3.3", features = ["indexmap"] }
 dotenvy = { workspace = true }
 etcetera = "0.11"
 glob = "0.3"
 nix = { version = "0.32", features = ["hostname", "user"] }
 regex = { workspace = true }
-rhai = { version = "1", features = ["metadata", "serde"] }
+rhai = { version = "1", features = ["internals", "metadata", "serde"] }
 serde = { workspace = true }
 serde-saphyr = { workspace = true }
 serde_json = { workspace = true }

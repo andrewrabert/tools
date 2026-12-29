@@ -36,7 +36,7 @@ pub fn module() -> Module {
 #[cfg(test)]
 mod tests {
     fn run(code: &str) -> Result<(), Box<rhai::EvalAltResult>> {
-        crate::engine(None).run(&format!(
+        crate::engine(None, crate::LogLevel::default()).run(&format!(
             r#"fn assert(ok) {{ if !ok {{ throw "assertion failed"; }} }}
                fn assert_eq(actual, expected) {{ if actual != expected {{
                    throw `expected ${{expected}}, got ${{actual}}`;

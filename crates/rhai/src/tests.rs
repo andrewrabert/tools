@@ -3,11 +3,11 @@ use std::os::unix::fs::PermissionsExt;
 
 use rhai::{Dynamic, EvalAltResult};
 
-use crate::{Stopped, docs, engine, modules};
+use crate::{Exit, LogLevel, Stopped, docs, engine, modules};
 
 /// What the code ends with, or why it failed.
 fn run(code: &str) -> Result<Dynamic, Box<EvalAltResult>> {
-    engine(None).eval::<Dynamic>(code)
+    engine(None, LogLevel::default()).eval::<Dynamic>(code)
 }
 
 fn failure(code: &str) -> String {
@@ -185,9 +185,99 @@ fn imports_from_the_directory_of_the_started_script() {
     )
     .unwrap();
     let started = directory.path().join("main.rhai");
-    let ran = engine(Some(&started))
+    let ran = engine(Some(&started), LogLevel::default())
         .eval::<String>(r#"import "deep/inner" as inner; inner::get() + " " + script::path()"#)
         .unwrap();
     assert_eq!(ran, format!("top {}", started.display()));
     assert!(failure("script::path()").contains("file"));
+}
+
+#[test]
+fn exits_from_any_depth_past_every_catch() {
+    let directory = tempfile::tempdir().unwrap();
+    fs::write(
+        directory.path().join("helper.rhai"),
+        "fn quit(code) { process::exit(code); }",
+    )
+    .unwrap();
+    let started = directory.path().join("main.rhai");
+    for code in [
+        "process::exit(3)",
+        "fn stop() { process::exit(3) } try { stop(); } catch { 1 }",
+        "[1].map(|x| process::exit(3))",
+        r#"import "helper" as helper; try { helper::quit(3); } catch { 1 }"#,
+    ] {
+        let error = engine(Some(&started), LogLevel::default())
+            .eval::<Dynamic>(code)
+            .unwrap_err();
+        let EvalAltResult::ErrorTerminated(exit, _) = error.unwrap_inner() else {
+            panic!("{code}: {error}");
+        };
+        assert_eq!(exit.clone().cast::<Exit>(), Exit(3), "{code}");
+    }
+    for code in ["process::exit(256)", "process::exit(-1)"] {
+        assert!(failure(code).contains("invalid exit code"), "{code}");
+    }
+}
+
+#[test]
+fn writes_and_appends_to_open_file() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("out.log");
+    fs::write(&path, "old").unwrap();
+    let path = path.to_str().unwrap();
+    let _ = run(&format!(
+        r#"
+        let replaced = files::open({path:?}, "w");
+        replaced.write("hello");
+        let same = replaced;
+        same.writeln(" world");
+        replaced.write(blob(2, 0x21));
+        replaced.close();
+        const APPENDED = files::open({path:?}, "a");
+        APPENDED.write("?");
+        "#
+    ))
+    .unwrap();
+    assert_eq!(fs::read_to_string(path).unwrap(), "hello world\n!!?");
+    let error = failure(&format!(
+        r#"let file = files::open({path:?}, "a"); let same = file; file.close(); same.write("x")"#
+    ));
+    assert!(error.contains("is closed"), "{error}");
+    let error = failure(&format!("files::open({path:?}, \"r\")"));
+    assert!(error.contains("invalid open mode"), "{error}");
+}
+
+#[test]
+fn has_stdout_and_stderr_everywhere_but_lets_a_script_take_the_names() {
+    let _ = run(r#"
+        fn report() { stdout.write(""); stderr.write(blob(0)); }
+        report();
+        [1].for_each(|| stdout.write(""));
+    "#)
+    .unwrap();
+    for code in [
+        "let stdout = 1; stdout",
+        "fn first(stdout) { stdout } first(1)",
+        "let stdout = 1; let read = || stdout; read.call()",
+        "let stdout = 1; { let other = 2; stdout }",
+    ] {
+        assert_eq!(run(code).unwrap().as_int().unwrap(), 1, "{code}");
+    }
+}
+
+#[test]
+fn has_log_debug_but_neither_print_nor_debug() {
+    let _ = run(r#"log::debug("hidden")"#).unwrap();
+    for (code, instead) in [
+        (r#"print("x")"#, "stdout.writeln"),
+        (r#"fn f() { debug("x") }"#, "log::debug"),
+        ("`${print(1)}`", "stdout.writeln"),
+    ] {
+        let error = failure(code);
+        assert!(
+            error.contains("is disabled") && error.contains(instead),
+            "{error}"
+        );
+    }
 }

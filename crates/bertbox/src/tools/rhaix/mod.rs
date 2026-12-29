@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use anyhow::{Context as _, Error, Result, anyhow, bail};
-use bertbox_rhai::Stopped;
+use bertbox_rhai::{Exit, LogLevel, Stopped};
 use rhai::{AST, Array, Dynamic, Engine, EvalAltResult, Scope};
 
 use crate::source::Source;
@@ -19,13 +19,14 @@ impl Tool for Rhaix {
     fn run(self) -> Result<ExitCode> {
         let result = match self.command {
             cli::Command::Run(args) => run(args),
-            cli::Command::Completions(args) => completions::run(args),
+            cli::Command::Completions(args) => completions::run(args).map(|()| ExitCode::SUCCESS),
             cli::Command::Docs => io::stdout()
                 .write_all(bertbox_rhai::docs().as_bytes())
+                .map(|()| ExitCode::SUCCESS)
                 .map_err(Error::from),
         };
         match result {
-            Ok(()) => Ok(ExitCode::SUCCESS),
+            Ok(code) => Ok(code),
             Err(error) => {
                 if let Some(stopped) = error.downcast_ref::<Stopped>() {
                     return Ok(stopped.print().unwrap_or(ExitCode::FAILURE));
@@ -37,7 +38,7 @@ impl Tool for Rhaix {
     }
 }
 
-fn run(args: cli::Run) -> Result<()> {
+fn run(args: cli::Run) -> Result<ExitCode> {
     let mut words = args.script.into_iter();
     let source = words.next().map_or(Source::Stdin, Source::from);
     let script = match (args.code, source) {
@@ -45,6 +46,7 @@ fn run(args: cli::Run) -> Result<()> {
             code,
             file: None,
             entry: Entry::Code,
+            log_level: args.log_level,
         },
         (None, Source::Stdin) if io::stdin().is_terminal() => {
             bail!("a FILE or --code is required when stdin is a terminal");
@@ -56,16 +58,19 @@ fn run(args: cli::Run) -> Result<()> {
                         .map_err(|word| anyhow!("argument {} is not UTF-8", word.display()))
                 })
                 .collect::<Result<_>>()?;
-            Script::read(&source, arguments)?
+            Script::read(&source, arguments, args.log_level)?
         }
     };
-    let returned = script.run()?;
-    let mut stdout = io::stdout().lock();
-    if let Returned::Value(value) = returned {
-        writeln!(stdout, "{value}")?;
+    match script.run()? {
+        Ended::Unit => Ok(ExitCode::SUCCESS),
+        Ended::Value(value) => {
+            let mut stdout = io::stdout().lock();
+            writeln!(stdout, "{value}")?;
+            stdout.flush()?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Ended::Exit(Exit(code)) => Ok(ExitCode::from(code)),
     }
-    stdout.flush()?;
-    Ok(())
 }
 
 /// Rhai code and where it starts.
@@ -74,6 +79,7 @@ struct Script {
     /// Where the code was read from, which its imports are found from.
     file: Option<PathBuf>,
     entry: Entry,
+    log_level: LogLevel,
 }
 
 /// Where a script starts.
@@ -84,15 +90,18 @@ enum Entry {
     Main(Vec<String>),
 }
 
-/// What a script ends with, in debug form.
+/// Outcome of running a script without an error.
 #[derive(Debug, PartialEq, Eq)]
-enum Returned {
+enum Ended {
     Unit,
+    /// Return value formatted in debug form.
     Value(String),
+    /// Explicit exit via `process::exit`.
+    Exit(Exit),
 }
 
 impl Script {
-    fn read(source: &Source, arguments: Vec<String>) -> Result<Self> {
+    fn read(source: &Source, arguments: Vec<String>, log_level: LogLevel) -> Result<Self> {
         let mut code = String::new();
         let file = match source {
             Source::Stdin => None,
@@ -113,11 +122,12 @@ impl Script {
             code,
             file,
             entry: Entry::Main(arguments),
+            log_level,
         })
     }
 
     fn compile(&self) -> Result<(Engine, AST)> {
-        let engine = bertbox_rhai::engine(self.file.as_deref());
+        let engine = bertbox_rhai::engine(self.file.as_deref(), self.log_level);
         let mut ast = engine
             .compile(&self.code)
             .map_err(|error| anyhow!("{error}"))?;
@@ -149,7 +159,7 @@ impl Script {
             .with_context(|| format!("{name}: invalid command() declaration"))
     }
 
-    fn run(self) -> Result<Returned> {
+    fn run(self) -> Result<Ended> {
         let (engine, ast) = self.compile()?;
         let name = ast.source().unwrap_or("<stdin>");
         let main = ast
@@ -174,17 +184,19 @@ impl Script {
             (Entry::Main(_), Some(0)) => bail!("{name}: main takes no ARGS"),
             (Entry::Main(_), Some(_)) => bail!("{name}: main takes either nothing or ARGS"),
         };
-        let value = ended.map_err(|error| match error.unwrap_inner() {
-            EvalAltResult::ErrorRuntime(value, _) if value.is::<Stopped>() => {
-                Error::from(value.clone().cast::<Stopped>())
-            }
-            _ => anyhow!("{error}"),
-        })?;
-        Ok(if value.is_unit() {
-            Returned::Unit
-        } else {
-            Returned::Value(format!("{value:?}"))
-        })
+        match ended {
+            Ok(value) if value.is_unit() => Ok(Ended::Unit),
+            Ok(value) => Ok(Ended::Value(format!("{value:?}"))),
+            Err(error) => match error.unwrap_inner() {
+                EvalAltResult::ErrorTerminated(exit, _) if exit.is::<Exit>() => {
+                    Ok(Ended::Exit(exit.clone().cast()))
+                }
+                EvalAltResult::ErrorRuntime(value, _) if value.is::<Stopped>() => {
+                    Err(value.clone().cast::<Stopped>().into())
+                }
+                _ => Err(anyhow!("{error}")),
+            },
+        }
     }
 }
 
@@ -192,17 +204,18 @@ impl Script {
 mod tests {
     use super::*;
 
-    fn main(code: &str, args: &[&str]) -> Result<Returned> {
+    fn main(code: &str, args: &[&str]) -> Result<Ended> {
         Script {
             code: code.to_owned(),
             file: None,
             entry: Entry::Main(args.iter().map(ToString::to_string).collect()),
+            log_level: LogLevel::default(),
         }
         .run()
     }
 
-    fn value(text: &str) -> Returned {
-        Returned::Value(text.to_owned())
+    fn value(text: &str) -> Ended {
+        Ended::Value(text.to_owned())
     }
 
     #[test]
@@ -211,9 +224,10 @@ mod tests {
             code: code.to_owned(),
             file: None,
             entry: Entry::Code,
+            log_level: LogLevel::default(),
         };
         assert_eq!(code("let x = 2; x * 21").run().unwrap(), value("42"));
-        assert_eq!(code("let x = 2;").run().unwrap(), Returned::Unit);
+        assert_eq!(code("let x = 2;").run().unwrap(), Ended::Unit);
         assert_eq!(code("fn main() { 1 } 2").run().unwrap(), value("2"));
     }
 
@@ -239,6 +253,25 @@ mod tests {
     }
 
     #[test]
+    fn exits_with_the_code_the_script_gives() {
+        let exit = |code| Ended::Exit(Exit(code));
+        assert_eq!(main("process::exit(3)", &[]).unwrap(), exit(3));
+        assert_eq!(
+            main("process::exit(0); fn main() { process::exit(4) }", &[]).unwrap(),
+            exit(0)
+        );
+        assert_eq!(
+            main(
+                "fn stop() { process::exit(5) } fn main() { try { stop() } catch { 1 } }",
+                &[]
+            )
+            .unwrap(),
+            exit(5)
+        );
+        assert_eq!(main("exit(6)", &[]).unwrap(), value("6"));
+    }
+
+    #[test]
     fn stops_on_wrong_arguments_to_the_script() {
         let code = r#"fn main(args) { cli::command("tool").try_get_matches_from(args) }"#;
         let error = main(code, &["--nope"]).unwrap_err();
@@ -250,7 +283,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let file = directory.path().join("script.rhai");
         std::fs::write(&file, "#!/usr/bin/env -S rhaix run\nthrow \"broken\";\n").unwrap();
-        let script = Script::read(&Source::File(file), Vec::new()).unwrap();
+        let script = Script::read(&Source::File(file), Vec::new(), LogLevel::default()).unwrap();
         let error = script.run().unwrap_err();
         assert!(error.to_string().contains("line 2"), "{error}");
     }
