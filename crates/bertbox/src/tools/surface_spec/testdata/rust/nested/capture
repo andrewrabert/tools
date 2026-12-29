@@ -39,40 +39,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "outer",
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "input"
-                }
-              },
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "u32"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "u32"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      },
+      "syntax": "pub fn outer (input : u32) -> u32 { }",
       "children": [
         3,
         5,
@@ -93,12 +60,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "ident": "Local",
-        "fields": {
-          "named": []
-        }
-      },
+      "syntax": "struct Local { }",
       "children": [
         4
       ]
@@ -117,19 +79,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ident": "value",
-        "colon_token": true,
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "u32"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "value : u32"
     },
     "5": {
       "mod_path": [],
@@ -145,43 +95,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "ident": "helper",
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "local"
-                }
-              },
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Local"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "u32"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      },
+      "syntax": "fn helper (local : & Local) -> u32 { }",
       "children": [
         6
       ]
@@ -200,20 +114,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "ident": "innermost",
-        "inputs": [],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "u32"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "fn innermost () -> u32 { }"
     },
     "7": {
       "mod_path": [],
@@ -229,39 +130,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "ident": "in_closure",
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "x"
-                }
-              },
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "u32"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "u32"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "fn in_closure (x : u32) -> u32 { }"
     },
     "8": {
       "mod_path": [],
@@ -277,10 +146,7 @@
         }
       },
       "syn": "ItemEnum",
-      "syntax": {
-        "ident": "Size",
-        "variants": []
-      },
+      "syntax": "enum Size { }",
       "children": [
         9,
         10
@@ -300,10 +166,7 @@
         }
       },
       "syn": "Variant",
-      "syntax": {
-        "ident": "Small",
-        "fields": "unit"
-      }
+      "syntax": "Small"
     },
     "10": {
       "mod_path": [],
@@ -319,10 +182,7 @@
         }
       },
       "syn": "Variant",
-      "syntax": {
-        "ident": "Large",
-        "fields": "unit"
-      }
+      "syntax": "Large"
     },
     "11": {
       "mod_path": [],
@@ -338,39 +198,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "ident": "pick",
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "size"
-                }
-              },
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "Size"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "usize"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "fn pick (size : Size) -> usize { }"
     },
     "12": {
       "mod_path": [],
@@ -386,13 +214,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Buffer",
-        "fields": {
-          "named": []
-        }
-      },
+      "syntax": "pub struct Buffer { }",
       "children": [
         13
       ]
@@ -411,48 +233,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ident": "data",
-        "colon_token": true,
-        "ty": {
-          "array": {
-            "elem": {
-              "path": {
-                "segments": [
-                  {
-                    "ident": "u8"
-                  }
-                ]
-              }
-            },
-            "len": {
-              "block": {
-                "stmts": [
-                  {
-                    "expr": [
-                      {
-                        "call": {
-                          "func": {
-                            "path": {
-                              "segments": [
-                                {
-                                  "ident": "length"
-                                }
-                              ]
-                            }
-                          },
-                          "args": []
-                        }
-                      },
-                      false
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      },
+      "syntax": "data : [u8 ; { length () }]",
       "children": [
         14
       ]
@@ -471,21 +252,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "const": true,
-        "ident": "length",
-        "inputs": [],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "usize"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "const fn length () -> usize { }"
     },
     "15": {
       "mod_path": [],
@@ -501,69 +268,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "sized",
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "values"
-                }
-              },
-              "ty": {
-                "array": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "u8"
-                        }
-                      ]
-                    }
-                  },
-                  "len": {
-                    "block": {
-                      "stmts": [
-                        {
-                          "expr": [
-                            {
-                              "call": {
-                                "func": {
-                                  "path": {
-                                    "segments": [
-                                      {
-                                        "ident": "count"
-                                      }
-                                    ]
-                                  }
-                                },
-                                "args": []
-                              }
-                            },
-                            false
-                          ]
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "usize"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      },
+      "syntax": "pub fn sized (values : [u8 ; { count () }]) -> usize { }",
       "children": [
         16
       ]
@@ -582,20 +287,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "ident": "count",
-        "inputs": [],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "usize"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "fn count () -> usize { }"
     },
     "17": {
       "mod_path": [
@@ -613,13 +305,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "in_mod",
-        "inputs": [],
-        "output": null,
-        "stmts": []
-      }
+      "syntax": "pub fn in_mod () { }"
     },
     "18": {
       "mod_path": [
@@ -637,11 +323,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "vis": "pub",
-        "ident": "InMod",
-        "fields": "unit"
-      }
+      "syntax": "pub struct InMod ;"
     },
     "19": {
       "mod_path": [
@@ -660,23 +342,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "vis": {
-          "restricted": {
-            "path": {
-              "segments": [
-                {
-                  "ident": "super"
-                }
-              ]
-            }
-          }
-        },
-        "ident": "in_inner",
-        "inputs": [],
-        "output": null,
-        "stmts": []
-      }
+      "syntax": "pub (super) fn in_inner () { }"
     },
     "20": {
       "mod_path": [
@@ -696,11 +362,7 @@
         }
       },
       "syn": "ItemEnum",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Deep",
-        "variants": []
-      },
+      "syntax": "pub enum Deep { }",
       "children": [
         21
       ]
@@ -723,10 +385,7 @@
         }
       },
       "syn": "Variant",
-      "syntax": {
-        "ident": "One",
-        "fields": "unit"
-      }
+      "syntax": "One"
     },
     "22": {
       "mod_path": [
@@ -746,18 +405,7 @@
         }
       },
       "syn": "InherentImpl",
-      "syntax": {
-        "self_ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Deep"
-              }
-            ]
-          }
-        },
-        "items": []
-      },
+      "syntax": "impl Deep { }",
       "children": [
         23
       ]
@@ -780,21 +428,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "get",
-        "inputs": [],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Self"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "pub fn get () -> Self { }"
     }
   }
 }

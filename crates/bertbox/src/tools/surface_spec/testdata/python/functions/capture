@@ -38,20 +38,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "plain",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      }
+      "header": "def plain():"
     },
     "3": {
       "span": {
@@ -65,71 +52,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "positional",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [
-            {
-              "name": "a",
-              "annotation": null,
-              "default": null
-            },
-            {
-              "name": "b",
-              "annotation": null,
-              "default": null
-            }
-          ],
-          "args": [
-            {
-              "name": "c",
-              "annotation": null,
-              "default": null
-            },
-            {
-              "name": "d",
-              "annotation": null,
-              "default": {
-                "type": "number_literal",
-                "value": {
-                  "type": "int",
-                  "value": "1"
-                }
-              }
-            }
-          ],
-          "vararg": {
-            "name": "args",
-            "annotation": null
-          },
-          "kwonly": [
-            {
-              "name": "e",
-              "annotation": null,
-              "default": null
-            },
-            {
-              "name": "f",
-              "annotation": null,
-              "default": {
-                "type": "number_literal",
-                "value": {
-                  "type": "int",
-                  "value": "2"
-                }
-              }
-            }
-          ],
-          "kwarg": {
-            "name": "kwargs",
-            "annotation": null
-          }
-        },
-        "returns": null
-      }
+      "header": "def positional(a, b, /, c, d=1, *args, e, f=2, **kwargs):"
     },
     "4": {
       "span": {
@@ -143,77 +66,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "annotated",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "a",
-              "annotation": {
-                "type": "name",
-                "id": "int"
-              },
-              "default": null
-            },
-            {
-              "name": "b",
-              "annotation": {
-                "type": "name",
-                "id": "str"
-              },
-              "default": {
-                "type": "string_literal",
-                "parts": [
-                  {
-                    "value": "x",
-                    "flags": {
-                      "prefix": {
-                        "type": "empty"
-                      },
-                      "quote_style": "double",
-                      "triple_quoted": false
-                    }
-                  }
-                ]
-              }
-            }
-          ],
-          "vararg": {
-            "name": "args",
-            "annotation": {
-              "type": "name",
-              "id": "int"
-            }
-          },
-          "kwonly": [
-            {
-              "name": "flag",
-              "annotation": {
-                "type": "name",
-                "id": "bool"
-              },
-              "default": {
-                "type": "boolean_literal",
-                "value": false
-              }
-            }
-          ],
-          "kwarg": {
-            "name": "kwargs",
-            "annotation": {
-              "type": "name",
-              "id": "object"
-            }
-          }
-        },
-        "returns": {
-          "type": "none_literal"
-        }
-      }
+      "header": "def annotated(\n    a: int, b: str = \"x\", *args: int, flag: bool = False, **kwargs: object\n) -> None:"
     },
     "5": {
       "span": {
@@ -227,32 +80,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "keyword_only",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [
-            {
-              "name": "key",
-              "annotation": {
-                "type": "name",
-                "id": "str"
-              },
-              "default": null
-            }
-          ],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "name",
-          "id": "str"
-        }
-      }
+      "header": "def keyword_only(*, key: str) -> str:"
     },
     "6": {
       "span": {
@@ -266,32 +94,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "positional_only",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [
-            {
-              "name": "a",
-              "annotation": {
-                "type": "name",
-                "id": "int"
-              },
-              "default": null
-            }
-          ],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "name",
-          "id": "int"
-        }
-      }
+      "header": "def positional_only(a: int, /) -> int:"
     },
     "7": {
       "span": {
@@ -305,46 +108,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "fetch",
-        "is_async": true,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "url",
-              "annotation": {
-                "type": "name",
-                "id": "str"
-              },
-              "default": null
-            },
-            {
-              "name": "timeout",
-              "annotation": {
-                "type": "name",
-                "id": "float"
-              },
-              "default": {
-                "type": "number_literal",
-                "value": {
-                  "type": "float",
-                  "value": 1.5
-                }
-              }
-            }
-          ],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "name",
-          "id": "bytes"
-        }
-      }
+      "header": "async def fetch(url: str, timeout: float = 1.5) -> bytes:"
     },
     "8": {
       "span": {
@@ -358,71 +122,12 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "decorated",
-        "is_async": false,
-        "decorators": [
-          {
-            "type": "name",
-            "id": "decorator"
-          },
-          {
-            "type": "call",
-            "func": {
-              "type": "name",
-              "id": "decorator_factory"
-            },
-            "args": [
-              {
-                "type": "number_literal",
-                "value": {
-                  "type": "int",
-                  "value": "1"
-                }
-              }
-            ],
-            "keywords": [
-              {
-                "arg": "key",
-                "value": {
-                  "type": "string_literal",
-                  "parts": [
-                    {
-                      "value": "value",
-                      "flags": {
-                        "prefix": {
-                          "type": "empty"
-                        },
-                        "quote_style": "double",
-                        "triple_quoted": false
-                      }
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "type": "attribute",
-            "value": {
-              "type": "name",
-              "id": "module"
-            },
-            "attr": "attribute"
-          }
-        ],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "none_literal"
-        }
-      }
+      "decorators": [
+        "decorator",
+        "decorator_factory(1, key=\"value\")",
+        "module.attribute"
+      ],
+      "header": "def decorated() -> None:"
     },
     "9": {
       "span": {
@@ -436,29 +141,10 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "decorated_async",
-        "is_async": true,
-        "decorators": [
-          {
-            "type": "attribute",
-            "value": {
-              "type": "name",
-              "id": "functools"
-            },
-            "attr": "cache"
-          }
-        ],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      }
+      "decorators": [
+        "functools.cache"
+      ],
+      "header": "async def decorated_async():"
     },
     "10": {
       "span": {
@@ -472,95 +158,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "generic",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [
-          {
-            "type": "type_var",
-            "name": "T",
-            "bound": null,
-            "default": null
-          },
-          {
-            "type": "type_var",
-            "name": "U",
-            "bound": {
-              "type": "name",
-              "id": "int"
-            },
-            "default": null
-          },
-          {
-            "type": "type_var_tuple",
-            "name": "Ts",
-            "default": null
-          },
-          {
-            "type": "param_spec",
-            "name": "P",
-            "default": null
-          },
-          {
-            "type": "type_var",
-            "name": "V",
-            "bound": {
-              "type": "tuple",
-              "elts": [
-                {
-                  "type": "name",
-                  "id": "str"
-                },
-                {
-                  "type": "name",
-                  "id": "bytes"
-                }
-              ]
-            },
-            "default": {
-              "type": "name",
-              "id": "str"
-            }
-          }
-        ],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "x",
-              "annotation": {
-                "type": "name",
-                "id": "T"
-              },
-              "default": null
-            }
-          ],
-          "vararg": {
-            "name": "args",
-            "annotation": {
-              "type": "starred",
-              "value": {
-                "type": "name",
-                "id": "Ts"
-              }
-            }
-          },
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "subscript",
-          "value": {
-            "type": "name",
-            "id": "list"
-          },
-          "slice": {
-            "type": "name",
-            "id": "T"
-          }
-        }
-      }
+      "header": "def generic[T, U: int, *Ts, **P, V: (str, bytes) = str](\n    x: T, *args: *Ts\n) -> list[T]:"
     },
     "11": {
       "span": {
@@ -574,80 +172,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "callable_params",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [
-          {
-            "type": "param_spec",
-            "name": "P",
-            "default": null
-          },
-          {
-            "type": "type_var",
-            "name": "R",
-            "bound": null,
-            "default": null
-          }
-        ],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "func",
-              "annotation": {
-                "type": "subscript",
-                "value": {
-                  "type": "name",
-                  "id": "Callable"
-                },
-                "slice": {
-                  "type": "tuple",
-                  "elts": [
-                    {
-                      "type": "name",
-                      "id": "P"
-                    },
-                    {
-                      "type": "name",
-                      "id": "R"
-                    }
-                  ]
-                }
-              },
-              "default": null
-            }
-          ],
-          "vararg": {
-            "name": "args",
-            "annotation": {
-              "type": "attribute",
-              "value": {
-                "type": "name",
-                "id": "P"
-              },
-              "attr": "args"
-            }
-          },
-          "kwonly": [],
-          "kwarg": {
-            "name": "kwargs",
-            "annotation": {
-              "type": "attribute",
-              "value": {
-                "type": "name",
-                "id": "P"
-              },
-              "attr": "kwargs"
-            }
-          }
-        },
-        "returns": {
-          "type": "name",
-          "id": "R"
-        }
-      }
+      "header": "def callable_params[**P, R](\n    func: Callable[P, R], *args: P.args, **kwargs: P.kwargs\n) -> R:"
     },
     "12": {
       "span": {
@@ -661,114 +186,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "defaults",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "a",
-              "annotation": null,
-              "default": {
-                "type": "none_literal"
-              }
-            },
-            {
-              "name": "b",
-              "annotation": null,
-              "default": {
-                "type": "boolean_literal",
-                "value": true
-              }
-            },
-            {
-              "name": "c",
-              "annotation": null,
-              "default": {
-                "type": "ellipsis_literal"
-              }
-            },
-            {
-              "name": "d",
-              "annotation": null,
-              "default": {
-                "type": "tuple",
-                "elts": [
-                  {
-                    "type": "number_literal",
-                    "value": {
-                      "type": "int",
-                      "value": "1"
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "name": "e",
-              "annotation": null,
-              "default": {
-                "type": "list",
-                "elts": []
-              }
-            },
-            {
-              "name": "f",
-              "annotation": null,
-              "default": {
-                "type": "dict",
-                "items": []
-              }
-            },
-            {
-              "name": "g",
-              "annotation": null,
-              "default": {
-                "type": "lambda",
-                "parameters": {
-                  "posonly": [],
-                  "args": [
-                    {
-                      "name": "x",
-                      "annotation": null,
-                      "default": null
-                    }
-                  ],
-                  "vararg": null,
-                  "kwonly": [],
-                  "kwarg": null
-                },
-                "body": {
-                  "type": "name",
-                  "id": "x"
-                }
-              }
-            },
-            {
-              "name": "h",
-              "annotation": null,
-              "default": {
-                "type": "unary_op",
-                "op": "u_sub",
-                "operand": {
-                  "type": "number_literal",
-                  "value": {
-                    "type": "int",
-                    "value": "1"
-                  }
-                }
-              }
-            }
-          ],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      }
+      "header": "def defaults(a=None, b=True, c=..., d=(1,), e=[], f={}, g=lambda x: x, h=-1):"
     }
   }
 }

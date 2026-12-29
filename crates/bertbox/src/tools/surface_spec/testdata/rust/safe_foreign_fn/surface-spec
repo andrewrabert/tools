@@ -1,0 +1,14 @@
+# Surface Spec: Rust
+The set of `fn`, `struct`, `enum`, `trait`, and `impl`
+declarations in each file under `## Declarations` must equal the
+declarations under that file.
+
+## Declarations
+
+### safe_foreign_fn.rs
+```rust
+unsafe extern "C" {
+    fn f(x: i32) -> i32;
+    pub safe fn g();
+}
+```

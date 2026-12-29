@@ -42,39 +42,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "typed_only",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "values",
-              "annotation": {
-                "type": "subscript",
-                "value": {
-                  "type": "name",
-                  "id": "Iterator"
-                },
-                "slice": {
-                  "type": "name",
-                  "id": "int"
-                }
-              },
-              "default": null
-            }
-          ],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "name",
-          "id": "int"
-        }
-      }
+      "header": "def typed_only(values: Iterator[int]) -> int:"
     },
     "3": {
       "span": {
@@ -88,13 +56,7 @@
         }
       },
       "kind": "class",
-      "syntax": {
-        "name": "TypedOnly",
-        "decorators": [],
-        "type_params": [],
-        "bases": [],
-        "keywords": []
-      },
+      "header": "class TypedOnly:",
       "children": [
         4
       ]
@@ -111,18 +73,7 @@
         }
       },
       "kind": "attribute",
-      "syntax": {
-        "type": "ann_assign",
-        "target": {
-          "type": "name",
-          "id": "value"
-        },
-        "annotation": {
-          "type": "name",
-          "id": "int"
-        },
-        "value": null
-      }
+      "statement": "value: int"
     },
     "5": {
       "span": {
@@ -136,20 +87,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "in_elif",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      }
+      "header": "def in_elif():"
     },
     "6": {
       "span": {
@@ -163,20 +101,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "in_else",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      }
+      "header": "def in_else():"
     },
     "7": {
       "span": {
@@ -190,23 +115,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "accelerated",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "name",
-          "id": "bool"
-        }
-      }
+      "header": "def accelerated() -> bool:"
     },
     "8": {
       "span": {
@@ -220,23 +129,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "fallback",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "name",
-          "id": "bool"
-        }
-      }
+      "header": "def fallback() -> bool:"
     },
     "9": {
       "span": {
@@ -250,13 +143,7 @@
         }
       },
       "kind": "class",
-      "syntax": {
-        "name": "Loaded",
-        "decorators": [],
-        "type_params": [],
-        "bases": [],
-        "keywords": []
-      }
+      "header": "class Loaded:"
     },
     "10": {
       "span": {
@@ -270,20 +157,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "cleanup",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      }
+      "header": "def cleanup():"
     },
     "11": {
       "span": {
@@ -297,32 +171,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "outer",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "x",
-              "annotation": {
-                "type": "name",
-                "id": "int"
-              },
-              "default": null
-            }
-          ],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "name",
-          "id": "int"
-        }
-      },
+      "header": "def outer(x: int) -> int:",
       "children": [
         12,
         14
@@ -340,32 +189,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "inner",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "y",
-              "annotation": {
-                "type": "name",
-                "id": "int"
-              },
-              "default": null
-            }
-          ],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "name",
-          "id": "int"
-        }
-      },
+      "header": "def inner(y: int) -> int:",
       "children": [
         13
       ]
@@ -382,23 +206,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "innermost",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "name",
-          "id": "int"
-        }
-      }
+      "header": "def innermost() -> int:"
     },
     "14": {
       "span": {
@@ -412,13 +220,7 @@
         }
       },
       "kind": "class",
-      "syntax": {
-        "name": "Local",
-        "decorators": [],
-        "type_params": [],
-        "bases": [],
-        "keywords": []
-      },
+      "header": "class Local:",
       "children": [
         15
       ]
@@ -435,26 +237,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "method",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "self",
-              "annotation": null,
-              "default": null
-            }
-          ],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      }
+      "header": "def method(self):"
     },
     "16": {
       "span": {
@@ -468,13 +251,7 @@
         }
       },
       "kind": "class",
-      "syntax": {
-        "name": "Container",
-        "decorators": [],
-        "type_params": [],
-        "bases": [],
-        "keywords": []
-      },
+      "header": "class Container:",
       "children": [
         17,
         21
@@ -492,26 +269,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "method",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "self",
-              "annotation": null,
-              "default": null
-            }
-          ],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      },
+      "header": "def method(self):",
       "children": [
         18,
         19
@@ -529,20 +287,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "helper",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      }
+      "header": "def helper():"
     },
     "19": {
       "span": {
@@ -556,13 +301,7 @@
         }
       },
       "kind": "class",
-      "syntax": {
-        "name": "InMethod",
-        "decorators": [],
-        "type_params": [],
-        "bases": [],
-        "keywords": []
-      },
+      "header": "class InMethod:",
       "children": [
         20
       ]
@@ -579,18 +318,7 @@
         }
       },
       "kind": "attribute",
-      "syntax": {
-        "type": "ann_assign",
-        "target": {
-          "type": "name",
-          "id": "field"
-        },
-        "annotation": {
-          "type": "name",
-          "id": "int"
-        },
-        "value": null
-      }
+      "statement": "field: int"
     },
     "21": {
       "span": {
@@ -604,13 +332,7 @@
         }
       },
       "kind": "class",
-      "syntax": {
-        "name": "Nested",
-        "decorators": [],
-        "type_params": [],
-        "bases": [],
-        "keywords": []
-      },
+      "header": "class Nested:",
       "children": [
         22
       ]
@@ -627,13 +349,7 @@
         }
       },
       "kind": "class",
-      "syntax": {
-        "name": "Deeper",
-        "decorators": [],
-        "type_params": [],
-        "bases": [],
-        "keywords": []
-      },
+      "header": "class Deeper:",
       "children": [
         23
       ]
@@ -650,24 +366,7 @@
         }
       },
       "kind": "attribute",
-      "syntax": {
-        "type": "ann_assign",
-        "target": {
-          "type": "name",
-          "id": "depth"
-        },
-        "annotation": {
-          "type": "name",
-          "id": "int"
-        },
-        "value": {
-          "type": "number_literal",
-          "value": {
-            "type": "int",
-            "value": "2"
-          }
-        }
-      }
+      "statement": "depth: int = 2"
     },
     "24": {
       "span": {
@@ -681,20 +380,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "in_for",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      }
+      "header": "def in_for():"
     },
     "25": {
       "span": {
@@ -708,20 +394,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "in_for_else",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      }
+      "header": "def in_for_else():"
     },
     "26": {
       "span": {
@@ -735,20 +408,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "in_while",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      }
+      "header": "def in_while():"
     },
     "27": {
       "span": {
@@ -762,20 +422,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "in_with",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      }
+      "header": "def in_with():"
     },
     "28": {
       "span": {
@@ -789,20 +436,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "in_match",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      }
+      "header": "def in_match():"
     }
   }
 }

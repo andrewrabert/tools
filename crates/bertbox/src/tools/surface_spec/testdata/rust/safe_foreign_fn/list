@@ -1,0 +1,2 @@
+safe_foreign_fn.rs: unsafe extern "C" fn f(x: i32) -> i32
+safe_foreign_fn.rs: pub extern "C" fn g()

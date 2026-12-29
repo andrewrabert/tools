@@ -19,21 +19,22 @@ def strings(
     d="tab\there\nnewline \\ backslash",
     e="implicit concatenation mixed",
     f=r"raw\d+",
-    g="unicode é é •",
+    g="unicode é é \N{BULLET}",
     h=b'bytes\x00\xff "quoted"',
     i=b"implicit bytes",
     j="\x07 bell",
-    k="""triple\nquoted""",
+    k="""triple
+quoted""",
     l=R"raw upper \d",
     m=Rb"\d bytes",
     n=rb"it\'s raw",
-    o='''triple \'single\' "double"''',
+    o='''triple 'single' "double"''',
     p=r"""raw "quoted" triple""",
     q="escaped ' and \" quotes",
     r="unicode prefix",
     s=b"upper bytes",
     t="mixed" "quote" """styles""" r"raw",
-    u="A A A A",
+    u="\x41 \101 \u0041 \N{LATIN CAPITAL LETTER A}",
 ): ...
 
 
@@ -60,25 +61,25 @@ def fstrings(
 
 
 def numbers(
-    a=255,
-    b=1000000,
-    c=15,
-    d=10,
+    a=0xFF,
+    b=1_000_000,
+    c=0o17,
+    d=0b1010,
     e=1.5,
-    f=10000000000.0,
+    f=1e10,
     g=0.5,
-    h=2.0j,
-    i=0.0015j,
+    h=2j,
+    i=1.5e-3j,
     j=0x_FFFF_FFFF_FFFF_FFFF_FFFF,
-    k=123456789012345678901234567890,
+    k=123_456_789_012_345_678_901_234_567_890,
     l=-1,
     m=1.0,
-    n=255,
-    o=100000.0,
-    p=2.0j,
-    q=15,
-    r=1,
-    s=1.05e-9,
+    n=0xFF,
+    o=1e5,
+    p=2j,
+    q=0o17,
+    r=0b1,
+    s=1_0.5e-1_0,
     t=0.0,
 ): ...
 
@@ -97,7 +98,7 @@ def subscripts(
     f=x[1:2],
     g=x[::2],
     h=x[a:b, c],
-    i=x[*ts,],
+    i=x[*ts],
     j=x[lower + 1 : upper],
 ): ...
 
@@ -106,7 +107,7 @@ def lambdas(
     a=lambda: 0,
     b=lambda x, /, y=1, *args, z, **kw: x,
     c=sorted(items, key=lambda item: item[1]),
-    d=(lambda: 1) if flag else lambda: 2,
+    d=(lambda: 1) if flag else (lambda: 2),
     e=(lambda: 1)(),
     f=call(lambda: 1),
 ): ...
@@ -115,28 +116,28 @@ def lambdas(
 def comprehensions(
     a=[x for x in range(3)],
     b={x for x in range(3) if x},
-    c={k: v for (k, v) in pairs if k if v},
+    c={k: v for k, v in pairs if k if v},
     d=list(x for x in range(3)),
     e=sum((x for x in range(3)), start=0),
     g={**base, "key": 1},
-    h=[x for x in a or b],
+    h=[x for x in (a or b)],
 ): ...
 
 
 def precedence(
     a=(b + c) * d,
     b=b + c * d,
-    c=b * c + d,
+    c=(b * c) + d,
     d=b - (c - d),
-    e=b - c - d,
+    e=(b - c) - d,
     f=-(x**2),
     g=(-x) ** 2,
     h=x**-y,
     i=(x**y) ** z,
-    j=x**y**z,
+    j=x ** (y**z),
     k=not (a and b),
-    l=not a and b,
-    m=a or b and c,
+    l=(not a) and b,
+    m=a or (b and c),
     n=(a or b) and c,
     o=(a if b else c) if d else e,
     p=a if (b if c else d) else e,
@@ -147,7 +148,7 @@ def precedence(
     u=(1).real,
     v=(a, b)[0],
     w=(-1).real,
-    x=--1,
+    x=-(-1),
     y=~(a | b),
     z=a | b & c ^ d,
     aa=(a | b) & c,
@@ -167,6 +168,6 @@ def generator():
 
 async def coroutine():
     def uses_await(
-        a=await x, b=(await x).y, c=-await x, d=[y async for y in source()]
+        a=(await x), b=(await x).y, c=-(await x), d=[y async for y in source()]
     ): ...
 ```

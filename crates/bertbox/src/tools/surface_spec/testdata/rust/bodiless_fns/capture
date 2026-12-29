@@ -31,13 +31,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Player",
-        "fields": {
-          "named": []
-        }
-      },
+      "syntax": "pub struct Player { }",
       "children": [
         3
       ]
@@ -56,19 +50,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ident": "position",
-        "colon_token": true,
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "i64"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "position : i64"
     },
     "4": {
       "mod_path": [],
@@ -84,49 +66,7 @@
         }
       },
       "syn": "InherentImpl",
-      "syntax": {
-        "attrs": [
-          {
-            "style": "outer",
-            "meta": {
-              "list": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "interface"
-                    }
-                  ]
-                },
-                "delimiter": "paren",
-                "tokens": [
-                  {
-                    "ident": "name"
-                  },
-                  {
-                    "punct": {
-                      "op": "=",
-                      "spacing": "alone"
-                    }
-                  },
-                  {
-                    "lit": "\"org.mpris.MediaPlayer2.Player\""
-                  }
-                ]
-              }
-            }
-          }
-        ],
-        "self_ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Player"
-              }
-            ]
-          }
-        },
-        "items": []
-      },
+      "syntax": "# [interface (name = \"org.mpris.MediaPlayer2.Player\")] impl Player { }",
       "children": [
         5,
         6,
@@ -148,31 +88,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "ident": "play",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": null,
-        "stmts": []
-      }
+      "syntax": "fn play (& self) { }"
     },
     "6": {
       "mod_path": [],
@@ -188,109 +104,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "attrs": [
-          {
-            "style": "outer",
-            "meta": {
-              "list": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "zbus"
-                    }
-                  ]
-                },
-                "delimiter": "paren",
-                "tokens": [
-                  {
-                    "ident": "signal"
-                  }
-                ]
-              }
-            }
-          }
-        ],
-        "async": true,
-        "ident": "seeked",
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "emitter"
-                }
-              },
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "SignalEmitter",
-                          "arguments": {
-                            "angle_bracketed": {
-                              "args": [
-                                {
-                                  "lifetime": "_"
-                                }
-                              ]
-                            }
-                          }
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "position"
-                }
-              },
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "i64"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "zbus"
-              },
-              {
-                "ident": "Result",
-                "arguments": {
-                  "angle_bracketed": {
-                    "args": [
-                      {
-                        "type": {
-                          "tuple": {
-                            "elems": []
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "# [zbus (signal)] async fn seeked (emitter : & SignalEmitter < '_ > , position : i64) -> zbus :: Result < () > { }"
     },
     "7": {
       "mod_path": [],
@@ -306,32 +120,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "stop",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": null,
-        "stmts": []
-      }
+      "syntax": "pub fn stop (& self) { }"
     },
     "8": {
       "mod_path": [],
@@ -347,61 +136,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "attrs": [
-          {
-            "style": "outer",
-            "meta": {
-              "list": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "zbus"
-                    }
-                  ]
-                },
-                "delimiter": "paren",
-                "tokens": [
-                  {
-                    "ident": "property"
-                  }
-                ]
-              }
-            }
-          }
-        ],
-        "ident": "position",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "i64"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "# [zbus (property)] fn position (& self) -> i64 { }"
     }
   }
 }

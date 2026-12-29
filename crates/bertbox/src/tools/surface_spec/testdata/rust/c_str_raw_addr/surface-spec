@@ -16,7 +16,7 @@ pub fn c_str(
 
 pub fn raw_c_str(
     x: [u8; {
-        let _ = c"b";
+        let _ = cr#"b"#;
         2
     }],
 );

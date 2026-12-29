@@ -33,22 +33,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Stack",
-        "generics": {
-          "params": [
-            {
-              "type": {
-                "ident": "T"
-              }
-            }
-          ]
-        },
-        "fields": {
-          "named": []
-        }
-      },
+      "syntax": "pub struct Stack < T > { }",
       "children": [
         3
       ]
@@ -67,36 +52,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ident": "items",
-        "colon_token": true,
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Vec",
-                "arguments": {
-                  "angle_bracketed": {
-                    "args": [
-                      {
-                        "type": {
-                          "path": {
-                            "segments": [
-                              {
-                                "ident": "T"
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "items : Vec < T >"
     },
     "4": {
       "mod_path": [],
@@ -112,79 +68,7 @@
         }
       },
       "syn": "InherentImpl",
-      "syntax": {
-        "generics": {
-          "params": [
-            {
-              "type": {
-                "ident": "T",
-                "colon_token": true,
-                "bounds": [
-                  {
-                    "trait": {
-                      "path": {
-                        "segments": [
-                          {
-                            "ident": "Clone"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "self_ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Stack",
-                "arguments": {
-                  "angle_bracketed": {
-                    "args": [
-                      {
-                        "type": {
-                          "path": {
-                            "segments": [
-                              {
-                                "ident": "T"
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            ]
-          }
-        },
-        "items": [
-          {
-            "const": {
-              "vis": "pub",
-              "ident": "CAPACITY",
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "usize"
-                    }
-                  ]
-                }
-              },
-              "expr": {
-                "lit": {
-                  "int": "16"
-                }
-              }
-            }
-          }
-        ]
-      },
+      "syntax": "impl < T : Clone > Stack < T > { pub const CAPACITY : usize = 16 ; }",
       "children": [
         5,
         6,
@@ -205,21 +89,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "new",
-        "inputs": [],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Self"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "pub fn new () -> Self { }"
     },
     "6": {
       "mod_path": [],
@@ -235,52 +105,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "push",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "mut": true,
-              "ty": {
-                "reference": {
-                  "mut": true,
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "item"
-                }
-              },
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "T"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        ],
-        "output": null,
-        "stmts": []
-      }
+      "syntax": "pub fn push (& mut self , item : T) { }"
     },
     "7": {
       "mod_path": [],
@@ -296,60 +121,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "ident": "peek",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Option",
-                "arguments": {
-                  "angle_bracketed": {
-                    "args": [
-                      {
-                        "type": {
-                          "reference": {
-                            "elem": {
-                              "path": {
-                                "segments": [
-                                  {
-                                    "ident": "T"
-                                  }
-                                ]
-                              }
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "fn peek (& self) -> Option < & T > { }"
     },
     "8": {
       "mod_path": [],
@@ -365,35 +137,7 @@
         }
       },
       "syn": "InherentImpl",
-      "syntax": {
-        "self_ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Stack",
-                "arguments": {
-                  "angle_bracketed": {
-                    "args": [
-                      {
-                        "type": {
-                          "path": {
-                            "segments": [
-                              {
-                                "ident": "u8"
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            ]
-          }
-        },
-        "items": []
-      },
+      "syntax": "impl Stack < u8 > { }",
       "children": [
         9
       ]
@@ -412,40 +156,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "sum",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "u32"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "pub fn sum (& self) -> u32 { }"
     },
     "10": {
       "mod_path": [],
@@ -461,83 +172,7 @@
         }
       },
       "syn": "InherentImpl",
-      "syntax": {
-        "generics": {
-          "params": [
-            {
-              "type": {
-                "ident": "T"
-              }
-            }
-          ],
-          "where_clause": [
-            {
-              "type": {
-                "bounded_ty": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "T"
-                      }
-                    ]
-                  }
-                },
-                "bounds": [
-                  {
-                    "trait": {
-                      "path": {
-                        "segments": [
-                          {
-                            "ident": "Default"
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  {
-                    "trait": {
-                      "path": {
-                        "segments": [
-                          {
-                            "ident": "Clone"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "self_ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Stack",
-                "arguments": {
-                  "angle_bracketed": {
-                    "args": [
-                      {
-                        "type": {
-                          "path": {
-                            "segments": [
-                              {
-                                "ident": "T"
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            ]
-          }
-        },
-        "items": []
-      },
+      "syntax": "impl < T > Stack < T > where T : Default + Clone , { }",
       "children": [
         11,
         12
@@ -557,50 +192,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "vis": {
-          "restricted": {
-            "path": {
-              "segments": [
-                {
-                  "ident": "crate"
-                }
-              ]
-            }
-          }
-        },
-        "ident": "fill",
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "count"
-                }
-              },
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "usize"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Self"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "pub (crate) fn fill (count : usize) -> Self { }"
     },
     "12": {
       "mod_path": [],
@@ -616,52 +208,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "len",
-        "generics": {
-          "params": [
-            {
-              "lifetime": {
-                "lifetime": "a",
-                "bounds": []
-              }
-            }
-          ]
-        },
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "lifetime": "a",
-              "ty": {
-                "reference": {
-                  "lifetime": "a",
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "usize"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "pub fn len < 'a > (& 'a self) -> usize { }"
     }
   }
 }

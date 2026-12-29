@@ -32,13 +32,7 @@
         }
       },
       "kind": "class",
-      "syntax": {
-        "name": "Empty",
-        "decorators": [],
-        "type_params": [],
-        "bases": [],
-        "keywords": []
-      }
+      "header": "class Empty:"
     },
     "3": {
       "span": {
@@ -52,13 +46,7 @@
         }
       },
       "kind": "class",
-      "syntax": {
-        "name": "Documented",
-        "decorators": [],
-        "type_params": [],
-        "bases": [],
-        "keywords": []
-      }
+      "header": "class Documented:"
     },
     "4": {
       "span": {
@@ -72,33 +60,7 @@
         }
       },
       "kind": "class",
-      "syntax": {
-        "name": "Base",
-        "decorators": [],
-        "type_params": [],
-        "bases": [
-          {
-            "type": "name",
-            "id": "Parent"
-          }
-        ],
-        "keywords": [
-          {
-            "arg": "metaclass",
-            "value": {
-              "type": "name",
-              "id": "Meta"
-            }
-          },
-          {
-            "arg": "flag",
-            "value": {
-              "type": "boolean_literal",
-              "value": true
-            }
-          }
-        ]
-      },
+      "header": "class Base(Parent, metaclass=Meta, flag=True):",
       "children": [
         5,
         6,
@@ -127,18 +89,7 @@
         }
       },
       "kind": "attribute",
-      "syntax": {
-        "type": "ann_assign",
-        "target": {
-          "type": "name",
-          "id": "count"
-        },
-        "annotation": {
-          "type": "name",
-          "id": "int"
-        },
-        "value": null
-      }
+      "statement": "count: int"
     },
     "6": {
       "span": {
@@ -152,32 +103,7 @@
         }
       },
       "kind": "attribute",
-      "syntax": {
-        "type": "ann_assign",
-        "target": {
-          "type": "name",
-          "id": "name"
-        },
-        "annotation": {
-          "type": "name",
-          "id": "str"
-        },
-        "value": {
-          "type": "string_literal",
-          "parts": [
-            {
-              "value": "base",
-              "flags": {
-                "prefix": {
-                  "type": "empty"
-                },
-                "quote_style": "double",
-                "triple_quoted": false
-              }
-            }
-          ]
-        }
-      }
+      "statement": "name: str = \"base\""
     },
     "7": {
       "span": {
@@ -191,26 +117,7 @@
         }
       },
       "kind": "attribute",
-      "syntax": {
-        "type": "assign",
-        "targets": [
-          {
-            "type": "name",
-            "id": "first"
-          },
-          {
-            "type": "name",
-            "id": "second"
-          }
-        ],
-        "value": {
-          "type": "number_literal",
-          "value": {
-            "type": "int",
-            "value": "0"
-          }
-        }
-      }
+      "statement": "first = second = 0"
     },
     "8": {
       "span": {
@@ -224,43 +131,7 @@
         }
       },
       "kind": "attribute",
-      "syntax": {
-        "type": "assign",
-        "targets": [
-          {
-            "type": "tuple",
-            "elts": [
-              {
-                "type": "name",
-                "id": "x"
-              },
-              {
-                "type": "name",
-                "id": "y"
-              }
-            ]
-          }
-        ],
-        "value": {
-          "type": "tuple",
-          "elts": [
-            {
-              "type": "number_literal",
-              "value": {
-                "type": "int",
-                "value": "1"
-              }
-            },
-            {
-              "type": "number_literal",
-              "value": {
-                "type": "int",
-                "value": "2"
-              }
-            }
-          ]
-        }
-      }
+      "statement": "x, y = 1, 2"
     },
     "9": {
       "span": {
@@ -274,30 +145,7 @@
         }
       },
       "kind": "attribute",
-      "syntax": {
-        "type": "assign",
-        "targets": [
-          {
-            "type": "name",
-            "id": "template"
-          }
-        ],
-        "value": {
-          "type": "string_literal",
-          "parts": [
-            {
-              "value": "first line\n  indented second line\n",
-              "flags": {
-                "prefix": {
-                  "type": "empty"
-                },
-                "quote_style": "double",
-                "triple_quoted": true
-              }
-            }
-          ]
-        }
-      }
+      "statement": "template = \"\"\"first line\n  indented second line\n\"\"\""
     },
     "10": {
       "span": {
@@ -311,32 +159,7 @@
         }
       },
       "kind": "attribute",
-      "syntax": {
-        "type": "type_alias",
-        "name": {
-          "type": "name",
-          "id": "Alias"
-        },
-        "type_params": [
-          {
-            "type": "type_var",
-            "name": "T",
-            "bound": null,
-            "default": null
-          }
-        ],
-        "value": {
-          "type": "subscript",
-          "value": {
-            "type": "name",
-            "id": "list"
-          },
-          "slice": {
-            "type": "name",
-            "id": "T"
-          }
-        }
-      }
+      "statement": "type Alias[T] = list[T]"
     },
     "11": {
       "span": {
@@ -350,37 +173,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "method",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "self",
-              "annotation": null,
-              "default": null
-            },
-            {
-              "name": "value",
-              "annotation": {
-                "type": "name",
-                "id": "int"
-              },
-              "default": null
-            }
-          ],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "name",
-          "id": "int"
-        }
-      }
+      "header": "def method(self, value: int) -> int:"
     },
     "12": {
       "span": {
@@ -394,34 +187,10 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "size",
-        "is_async": false,
-        "decorators": [
-          {
-            "type": "name",
-            "id": "property"
-          }
-        ],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "self",
-              "annotation": null,
-              "default": null
-            }
-          ],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "name",
-          "id": "int"
-        }
-      }
+      "decorators": [
+        "property"
+      ],
+      "header": "def size(self) -> int:"
     },
     "13": {
       "span": {
@@ -435,45 +204,10 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "size",
-        "is_async": false,
-        "decorators": [
-          {
-            "type": "attribute",
-            "value": {
-              "type": "name",
-              "id": "size"
-            },
-            "attr": "setter"
-          }
-        ],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "self",
-              "annotation": null,
-              "default": null
-            },
-            {
-              "name": "value",
-              "annotation": {
-                "type": "name",
-                "id": "int"
-              },
-              "default": null
-            }
-          ],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "none_literal"
-        }
-      }
+      "decorators": [
+        "size.setter"
+      ],
+      "header": "def size(self, value: int) -> None:"
     },
     "14": {
       "span": {
@@ -487,39 +221,10 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "make",
-        "is_async": false,
-        "decorators": [
-          {
-            "type": "name",
-            "id": "staticmethod"
-          }
-        ],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "string_literal",
-          "parts": [
-            {
-              "value": "Base",
-              "flags": {
-                "prefix": {
-                  "type": "empty"
-                },
-                "quote_style": "double",
-                "triple_quoted": false
-              }
-            }
-          ]
-        }
-      }
+      "decorators": [
+        "staticmethod"
+      ],
+      "header": "def make() -> \"Base\":"
     },
     "15": {
       "span": {
@@ -533,51 +238,10 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "build",
-        "is_async": false,
-        "decorators": [
-          {
-            "type": "name",
-            "id": "classmethod"
-          }
-        ],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "cls",
-              "annotation": null,
-              "default": null
-            }
-          ],
-          "vararg": {
-            "name": "args",
-            "annotation": {
-              "type": "name",
-              "id": "object"
-            }
-          },
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "string_literal",
-          "parts": [
-            {
-              "value": "Base",
-              "flags": {
-                "prefix": {
-                  "type": "empty"
-                },
-                "quote_style": "double",
-                "triple_quoted": false
-              }
-            }
-          ]
-        }
-      }
+      "decorators": [
+        "classmethod"
+      ],
+      "header": "def build(cls, *args: object) -> \"Base\":"
     },
     "16": {
       "span": {
@@ -591,28 +255,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "run",
-        "is_async": true,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "self",
-              "annotation": null,
-              "default": null
-            }
-          ],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "none_literal"
-        }
-      }
+      "header": "async def run(self) -> None:"
     },
     "17": {
       "span": {
@@ -626,25 +269,7 @@
         }
       },
       "kind": "class",
-      "syntax": {
-        "name": "Inner",
-        "decorators": [],
-        "type_params": [],
-        "bases": [
-          {
-            "type": "subscript",
-            "value": {
-              "type": "name",
-              "id": "Generic"
-            },
-            "slice": {
-              "type": "name",
-              "id": "T"
-            }
-          }
-        ],
-        "keywords": []
-      },
+      "header": "class Inner(Generic[T]):",
       "children": [
         18,
         19,
@@ -663,18 +288,7 @@
         }
       },
       "kind": "attribute",
-      "syntax": {
-        "type": "ann_assign",
-        "target": {
-          "type": "name",
-          "id": "value"
-        },
-        "annotation": {
-          "type": "name",
-          "id": "T"
-        },
-        "value": null
-      }
+      "statement": "value: T"
     },
     "19": {
       "span": {
@@ -688,29 +302,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "get",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "self",
-              "annotation": null,
-              "default": null
-            }
-          ],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": {
-          "type": "name",
-          "id": "T"
-        }
-      }
+      "header": "def get(self) -> T:"
     },
     "20": {
       "span": {
@@ -724,13 +316,7 @@
         }
       },
       "kind": "class",
-      "syntax": {
-        "name": "Innermost",
-        "decorators": [],
-        "type_params": [],
-        "bases": [],
-        "keywords": []
-      }
+      "header": "class Innermost:"
     },
     "21": {
       "span": {
@@ -744,57 +330,10 @@
         }
       },
       "kind": "class",
-      "syntax": {
-        "name": "Point",
-        "decorators": [
-          {
-            "type": "call",
-            "func": {
-              "type": "name",
-              "id": "dataclass"
-            },
-            "args": [],
-            "keywords": [
-              {
-                "arg": "frozen",
-                "value": {
-                  "type": "boolean_literal",
-                  "value": true
-                }
-              }
-            ]
-          }
-        ],
-        "type_params": [
-          {
-            "type": "type_var",
-            "name": "T",
-            "bound": {
-              "type": "name",
-              "id": "float"
-            },
-            "default": null
-          }
-        ],
-        "bases": [
-          {
-            "type": "starred",
-            "value": {
-              "type": "name",
-              "id": "bases"
-            }
-          }
-        ],
-        "keywords": [
-          {
-            "arg": null,
-            "value": {
-              "type": "name",
-              "id": "options"
-            }
-          }
-        ]
-      },
+      "decorators": [
+        "dataclass(frozen=True)"
+      ],
+      "header": "class Point[T: float](*bases, **options):",
       "children": [
         22,
         23
@@ -812,18 +351,7 @@
         }
       },
       "kind": "attribute",
-      "syntax": {
-        "type": "ann_assign",
-        "target": {
-          "type": "name",
-          "id": "x"
-        },
-        "annotation": {
-          "type": "name",
-          "id": "T"
-        },
-        "value": null
-      }
+      "statement": "x: T"
     },
     "23": {
       "span": {
@@ -837,24 +365,7 @@
         }
       },
       "kind": "attribute",
-      "syntax": {
-        "type": "ann_assign",
-        "target": {
-          "type": "name",
-          "id": "y"
-        },
-        "annotation": {
-          "type": "name",
-          "id": "T"
-        },
-        "value": {
-          "type": "number_literal",
-          "value": {
-            "type": "int",
-            "value": "0"
-          }
-        }
-      }
+      "statement": "y: T = 0"
     },
     "24": {
       "span": {
@@ -868,13 +379,7 @@
         }
       },
       "kind": "class",
-      "syntax": {
-        "name": "Methods",
-        "decorators": [],
-        "type_params": [],
-        "bases": [],
-        "keywords": []
-      },
+      "header": "class Methods:",
       "children": [
         25
       ]
@@ -891,26 +396,7 @@
         }
       },
       "kind": "def",
-      "syntax": {
-        "name": "only",
-        "is_async": false,
-        "decorators": [],
-        "type_params": [],
-        "parameters": {
-          "posonly": [],
-          "args": [
-            {
-              "name": "self",
-              "annotation": null,
-              "default": null
-            }
-          ],
-          "vararg": null,
-          "kwonly": [],
-          "kwarg": null
-        },
-        "returns": null
-      }
+      "header": "def only(self):"
     }
   }
 }

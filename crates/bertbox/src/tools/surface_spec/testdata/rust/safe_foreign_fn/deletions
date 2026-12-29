@@ -1,0 +1,19 @@
+# Surface Spec: Rust
+The set of `fn`, `struct`, `enum`, `trait`, and `impl`
+declarations the resulting combined diff adds must equal the declarations
+under `## Additions`, and the set it deletes must equal the declarations
+under `## Deletions`.
+
+## Additions
+
+No additions.
+
+## Deletions
+
+### safe_foreign_fn.rs
+```rust
+unsafe extern "C" {
+    fn f(x: i32) -> i32;
+    pub safe fn g();
+}
+```

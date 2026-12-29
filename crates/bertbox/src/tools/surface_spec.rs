@@ -1,7 +1,6 @@
 mod justification;
 mod python;
 mod rust;
-mod syn_serde;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::convert::Infallible;
@@ -1989,7 +1988,7 @@ mod tests {
 
     #[test]
     fn safe_foreign_fn() {
-        rust_error_fixture!("safe_foreign_fn").check();
+        rust_fixture!("safe_foreign_fn").check();
     }
 
     #[test]
@@ -2342,5 +2341,24 @@ mod tests {
                 "{parsed} does not start with {error}"
             );
         }
+    }
+
+    #[test]
+    fn python_diff_ignores_comments_and_formatting_in_headers() {
+        let base = parse(
+            "a.py",
+            Language::Python,
+            "class Box():\n    @dec('x')\n    def f(self, a: int, b: str = 'hi') -> None:\n        pass\n    x: int = 1\n",
+        );
+        let head = parse(
+            "a.py",
+            Language::Python,
+            "class Box:  # class comment\n    @dec(\n        \"x\",  # decorator comment\n    )\n    def f(\n        self,\n        a: int,  # param comment\n        b: str = \"hi\",\n    ) -> None:\n        return None\n    x: int = 1  # attr comment\n",
+        );
+        let (added, deleted) = FileChange::Kept { base, head }
+            .declarations(&rust::Includes::default())
+            .expect("diff");
+        assert!(added.is_none());
+        assert!(deleted.is_none());
     }
 }

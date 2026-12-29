@@ -36,44 +36,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "attrs": [
-          {
-            "style": "outer",
-            "meta": {
-              "list": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "derive"
-                    }
-                  ]
-                },
-                "delimiter": "paren",
-                "tokens": [
-                  {
-                    "ident": "Debug"
-                  },
-                  {
-                    "punct": {
-                      "op": ",",
-                      "spacing": "alone"
-                    }
-                  },
-                  {
-                    "ident": "Clone"
-                  }
-                ]
-              }
-            }
-          }
-        ],
-        "vis": "pub",
-        "ident": "Point",
-        "fields": {
-          "named": []
-        }
-      },
+      "syntax": "# [derive (Debug , Clone)] pub struct Point { }",
       "children": [
         3,
         4,
@@ -94,20 +57,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "vis": "pub",
-        "ident": "x",
-        "colon_token": true,
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "i32"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "pub x : i32"
     },
     "4": {
       "mod_path": [],
@@ -123,20 +73,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "vis": "pub",
-        "ident": "y",
-        "colon_token": true,
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "i32"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "pub y : i32"
     },
     "5": {
       "mod_path": [],
@@ -152,19 +89,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ident": "label",
-        "colon_token": true,
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "String"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "label : String"
     },
     "6": {
       "mod_path": [],
@@ -180,13 +105,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Pair",
-        "fields": {
-          "unnamed": []
-        }
-      },
+      "syntax": "pub struct Pair () ;",
       "children": [
         7,
         8
@@ -206,18 +125,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "vis": "pub",
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "u8"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "pub u8"
     },
     "8": {
       "mod_path": [],
@@ -233,17 +141,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "u16"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "u16"
     },
     "9": {
       "mod_path": [],
@@ -259,11 +157,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Unit",
-        "fields": "unit"
-      }
+      "syntax": "pub struct Unit ;"
     },
     "10": {
       "mod_path": [],
@@ -279,38 +173,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "vis": {
-          "restricted": {
-            "path": {
-              "segments": [
-                {
-                  "ident": "crate"
-                }
-              ]
-            }
-          }
-        },
-        "ident": "Borrowed",
-        "generics": {
-          "params": [
-            {
-              "lifetime": {
-                "lifetime": "a",
-                "bounds": []
-              }
-            },
-            {
-              "type": {
-                "ident": "T"
-              }
-            }
-          ]
-        },
-        "fields": {
-          "named": []
-        }
-      },
+      "syntax": "pub (crate) struct Borrowed < 'a , T > { }",
       "children": [
         11,
         12
@@ -330,25 +193,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "vis": "pub",
-        "ident": "value",
-        "colon_token": true,
-        "ty": {
-          "reference": {
-            "lifetime": "a",
-            "elem": {
-              "path": {
-                "segments": [
-                  {
-                    "ident": "T"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+      "syntax": "pub value : & 'a T"
     },
     "12": {
       "mod_path": [],
@@ -364,19 +209,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ident": "count",
-        "colon_token": true,
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "usize"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "count : usize"
     },
     "13": {
       "mod_path": [],
@@ -392,50 +225,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Matrix",
-        "generics": {
-          "params": [
-            {
-              "type": {
-                "ident": "T"
-              }
-            },
-            {
-              "const": {
-                "ident": "ROWS",
-                "ty": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "usize"
-                      }
-                    ]
-                  }
-                }
-              }
-            },
-            {
-              "const": {
-                "ident": "COLS",
-                "ty": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "usize"
-                      }
-                    ]
-                  }
-                }
-              }
-            }
-          ]
-        },
-        "fields": {
-          "named": []
-        }
-      },
+      "syntax": "pub struct Matrix < T , const ROWS : usize , const COLS : usize > { }",
       "children": [
         14
       ]
@@ -454,45 +244,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ident": "cells",
-        "colon_token": true,
-        "ty": {
-          "array": {
-            "elem": {
-              "array": {
-                "elem": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "T"
-                      }
-                    ]
-                  }
-                },
-                "len": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "COLS"
-                      }
-                    ]
-                  }
-                }
-              }
-            },
-            "len": {
-              "path": {
-                "segments": [
-                  {
-                    "ident": "ROWS"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+      "syntax": "cells : [[T ; COLS] ; ROWS]"
     },
     "15": {
       "mod_path": [],
@@ -508,95 +260,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "ident": "Bounded",
-        "generics": {
-          "params": [
-            {
-              "lifetime": {
-                "lifetime": "a",
-                "bounds": []
-              }
-            },
-            {
-              "type": {
-                "ident": "K"
-              }
-            },
-            {
-              "type": {
-                "ident": "V",
-                "eq_token": true,
-                "default": {
-                  "tuple": {
-                    "elems": []
-                  }
-                }
-              }
-            }
-          ],
-          "where_clause": [
-            {
-              "type": {
-                "bounded_ty": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "K"
-                      }
-                    ]
-                  }
-                },
-                "bounds": [
-                  {
-                    "trait": {
-                      "path": {
-                        "segments": [
-                          {
-                            "ident": "Ord"
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  {
-                    "trait": {
-                      "path": {
-                        "segments": [
-                          {
-                            "ident": "Debug"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "type": {
-                "bounded_ty": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "V"
-                      }
-                    ]
-                  }
-                },
-                "bounds": [
-                  {
-                    "lifetime": "a"
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "fields": {
-          "named": []
-        }
-      },
+      "syntax": "struct Bounded < 'a , K , V = () > where K : Ord + Debug , V : 'a , { }",
       "children": [
         16,
         17
@@ -616,19 +280,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ident": "key",
-        "colon_token": true,
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "K"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "key : K"
     },
     "17": {
       "mod_path": [],
@@ -644,24 +296,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ident": "value",
-        "colon_token": true,
-        "ty": {
-          "reference": {
-            "lifetime": "a",
-            "elem": {
-              "path": {
-                "segments": [
-                  {
-                    "ident": "V"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+      "syntax": "value : & 'a V"
     },
     "18": {
       "mod_path": [],
@@ -677,64 +312,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Wrapped",
-        "generics": {
-          "params": [
-            {
-              "type": {
-                "ident": "T",
-                "colon_token": true,
-                "bounds": [
-                  {
-                    "trait": {
-                      "path": {
-                        "segments": [
-                          {
-                            "ident": "Clone"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          ],
-          "where_clause": [
-            {
-              "type": {
-                "bounded_ty": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "T"
-                      }
-                    ]
-                  }
-                },
-                "bounds": [
-                  {
-                    "trait": {
-                      "path": {
-                        "segments": [
-                          {
-                            "ident": "Default"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "fields": {
-          "unnamed": []
-        }
-      },
+      "syntax": "pub struct Wrapped < T : Clone > () where T : Default ;",
       "children": [
         19
       ]
@@ -753,17 +331,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "T"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "T"
     }
   }
 }

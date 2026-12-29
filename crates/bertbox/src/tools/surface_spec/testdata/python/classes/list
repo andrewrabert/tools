@@ -4,7 +4,7 @@ classes.py: class Base(Parent, metaclass=Meta, flag=True)
 classes.py: Base.count: int
 classes.py: Base.name: str = "base"
 classes.py: Base.first = Base.second = 0
-classes.py: (Base.x, Base.y) = (1, 2)
+classes.py: Base.x, Base.y = 1, 2
 classes.py: Base.template = """first line\n  indented second line\n"""
 classes.py: type Base.Alias[T] = list[T]
 classes.py: def Base.method(self, value: int) -> int

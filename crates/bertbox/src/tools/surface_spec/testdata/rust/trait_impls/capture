@@ -37,22 +37,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Wrapper",
-        "generics": {
-          "params": [
-            {
-              "type": {
-                "ident": "T"
-              }
-            }
-          ]
-        },
-        "fields": {
-          "unnamed": []
-        }
-      },
+      "syntax": "pub struct Wrapper < T > () ;",
       "children": [
         3
       ]
@@ -71,17 +56,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "T"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "T"
     },
     "4": {
       "mod_path": [],
@@ -97,13 +72,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Raw",
-        "fields": {
-          "unnamed": []
-        }
-      },
+      "syntax": "pub struct Raw () ;",
       "children": [
         5
       ]
@@ -122,22 +91,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ty": {
-          "ptr": {
-            "mut": true,
-            "elem": {
-              "path": {
-                "segments": [
-                  {
-                    "ident": "u8"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+      "syntax": "* mut u8"
     },
     "6": {
       "mod_path": [],
@@ -153,68 +107,7 @@
         }
       },
       "syn": "TraitImpl",
-      "syntax": {
-        "generics": {
-          "params": [
-            {
-              "type": {
-                "ident": "T",
-                "colon_token": true,
-                "bounds": [
-                  {
-                    "trait": {
-                      "path": {
-                        "segments": [
-                          {
-                            "ident": "Display"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "trait": [
-          false,
-          {
-            "segments": [
-              {
-                "ident": "Display"
-              }
-            ]
-          }
-        ],
-        "self_ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Wrapper",
-                "arguments": {
-                  "angle_bracketed": {
-                    "args": [
-                      {
-                        "type": {
-                          "path": {
-                            "segments": [
-                              {
-                                "ident": "T"
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            ]
-          }
-        },
-        "items": []
-      },
+      "syntax": "impl < T : Display > Display for Wrapper < T > { }",
       "children": [
         7
       ]
@@ -233,74 +126,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "ident": "fmt",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "f"
-                }
-              },
-              "ty": {
-                "reference": {
-                  "mut": true,
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Formatter",
-                          "arguments": {
-                            "angle_bracketed": {
-                              "args": [
-                                {
-                                  "lifetime": "_"
-                                }
-                              ]
-                            }
-                          }
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "fmt"
-              },
-              {
-                "ident": "Result"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "fn fmt (& self , f : & mut Formatter < '_ >) -> fmt :: Result { }"
     },
     "8": {
       "mod_path": [],
@@ -316,29 +142,7 @@
         }
       },
       "syn": "TraitImpl",
-      "syntax": {
-        "unsafe": true,
-        "trait": [
-          false,
-          {
-            "segments": [
-              {
-                "ident": "Send"
-              }
-            ]
-          }
-        ],
-        "self_ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Raw"
-              }
-            ]
-          }
-        },
-        "items": []
-      }
+      "syntax": "unsafe impl Send for Raw { }"
     },
     "9": {
       "mod_path": [],
@@ -354,28 +158,7 @@
         }
       },
       "syn": "TraitImpl",
-      "syntax": {
-        "trait": [
-          true,
-          {
-            "segments": [
-              {
-                "ident": "Sync"
-              }
-            ]
-          }
-        ],
-        "self_ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Raw"
-              }
-            ]
-          }
-        },
-        "items": []
-      }
+      "syntax": "impl ! Sync for Raw { }"
     },
     "10": {
       "mod_path": [],
@@ -391,99 +174,7 @@
         }
       },
       "syn": "TraitImpl",
-      "syntax": {
-        "generics": {
-          "params": [
-            {
-              "type": {
-                "ident": "T"
-              }
-            }
-          ],
-          "where_clause": [
-            {
-              "type": {
-                "bounded_ty": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "T"
-                      }
-                    ]
-                  }
-                },
-                "bounds": [
-                  {
-                    "trait": {
-                      "path": {
-                        "segments": [
-                          {
-                            "ident": "Clone"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "trait": [
-          false,
-          {
-            "segments": [
-              {
-                "ident": "From",
-                "arguments": {
-                  "angle_bracketed": {
-                    "args": [
-                      {
-                        "type": {
-                          "path": {
-                            "segments": [
-                              {
-                                "ident": "T"
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            ]
-          }
-        ],
-        "self_ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Wrapper",
-                "arguments": {
-                  "angle_bracketed": {
-                    "args": [
-                      {
-                        "type": {
-                          "path": {
-                            "segments": [
-                              {
-                                "ident": "T"
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            ]
-          }
-        },
-        "items": []
-      },
+      "syntax": "impl < T > From < T > for Wrapper < T > where T : Clone , { }",
       "children": [
         11
       ]
@@ -502,39 +193,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "ident": "from",
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "value"
-                }
-              },
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "T"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Self"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "fn from (value : T) -> Self { }"
     },
     "12": {
       "mod_path": [],
@@ -550,89 +209,7 @@
         }
       },
       "syn": "TraitImpl",
-      "syntax": {
-        "generics": {
-          "params": [
-            {
-              "lifetime": {
-                "lifetime": "a",
-                "bounds": []
-              }
-            },
-            {
-              "type": {
-                "ident": "T"
-              }
-            }
-          ]
-        },
-        "trait": [
-          false,
-          {
-            "segments": [
-              {
-                "ident": "Iterator"
-              }
-            ]
-          }
-        ],
-        "self_ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Wrapper",
-                "arguments": {
-                  "angle_bracketed": {
-                    "args": [
-                      {
-                        "type": {
-                          "reference": {
-                            "lifetime": "a",
-                            "elem": {
-                              "slice": {
-                                "elem": {
-                                  "path": {
-                                    "segments": [
-                                      {
-                                        "ident": "T"
-                                      }
-                                    ]
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            ]
-          }
-        },
-        "items": [
-          {
-            "type": {
-              "ident": "Item",
-              "ty": {
-                "reference": {
-                  "lifetime": "a",
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "T"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      },
+      "syntax": "impl < 'a , T > Iterator for Wrapper < & 'a [T] > { type Item = & 'a T ; }",
       "children": [
         13
       ]
@@ -651,61 +228,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "ident": "next",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "mut": true,
-              "ty": {
-                "reference": {
-                  "mut": true,
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Option",
-                "arguments": {
-                  "angle_bracketed": {
-                    "args": [
-                      {
-                        "type": {
-                          "path": {
-                            "segments": [
-                              {
-                                "ident": "Self"
-                              },
-                              {
-                                "ident": "Item"
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "fn next (& mut self) -> Option < Self :: Item > { }"
     },
     "14": {
       "mod_path": [],
@@ -721,28 +244,7 @@
         }
       },
       "syn": "TraitImpl",
-      "syntax": {
-        "trait": [
-          false,
-          {
-            "segments": [
-              {
-                "ident": "Default"
-              }
-            ]
-          }
-        ],
-        "self_ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Raw"
-              }
-            ]
-          }
-        },
-        "items": []
-      },
+      "syntax": "impl Default for Raw { }",
       "children": [
         15
       ]
@@ -761,20 +263,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "ident": "default",
-        "inputs": [],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Self"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "fn default () -> Self { }"
     }
   }
 }

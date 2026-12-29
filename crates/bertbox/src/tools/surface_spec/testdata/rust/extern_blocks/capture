@@ -40,43 +40,9 @@
       "foreign_mod": {
         "id": 0,
         "unsafe": true,
-        "abi": {
-          "name": "\"C\""
-        }
+        "abi": "extern \"C\""
       },
-      "syntax": {
-        "vis": "pub",
-        "ident": "abs",
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "x"
-                }
-              },
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "i32"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "i32"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "pub fn abs (x : i32) -> i32 ;"
     },
     "3": {
       "mod_path": [],
@@ -95,42 +61,9 @@
       "foreign_mod": {
         "id": 0,
         "unsafe": true,
-        "abi": {
-          "name": "\"C\""
-        }
+        "abi": "extern \"C\""
       },
-      "syntax": {
-        "ident": "labs",
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "x"
-                }
-              },
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "i64"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "i64"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "fn labs (x : i64) -> i64 ;"
     },
     "4": {
       "mod_path": [],
@@ -149,48 +82,9 @@
       "foreign_mod": {
         "id": 0,
         "unsafe": true,
-        "abi": {
-          "name": "\"C\""
-        }
+        "abi": "extern \"C\""
       },
-      "syntax": {
-        "ident": "printf",
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "format"
-                }
-              },
-              "ty": {
-                "ptr": {
-                  "const": true,
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "u8"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "variadic": {},
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "i32"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "fn printf (format : * const u8 , ...) -> i32 ;"
     },
     "5": {
       "mod_path": [],
@@ -209,13 +103,9 @@
       "foreign_mod": {
         "id": 1,
         "unsafe": false,
-        "abi": {}
+        "abi": "extern"
       },
-      "syntax": {
-        "ident": "bare",
-        "inputs": [],
-        "output": null
-      }
+      "syntax": "fn bare () ;"
     },
     "6": {
       "mod_path": [],
@@ -234,23 +124,9 @@
       "foreign_mod": {
         "id": 2,
         "unsafe": false,
-        "abi": {
-          "name": "\"system\""
-        }
+        "abi": "extern \"system\""
       },
-      "syntax": {
-        "ident": "GetTickCount",
-        "inputs": [],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "u32"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "fn GetTickCount () -> u32 ;"
     },
     "7": {
       "mod_path": [],
@@ -269,47 +145,9 @@
       "foreign_mod": {
         "id": 2,
         "unsafe": false,
-        "abi": {
-          "name": "\"system\""
-        }
+        "abi": "extern \"system\""
       },
-      "syntax": {
-        "ident": "CloseHandle",
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "handle"
-                }
-              },
-              "ty": {
-                "ptr": {
-                  "mut": true,
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Handle"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "i32"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "fn CloseHandle (handle : * mut Handle) -> i32 ;"
     },
     "8": {
       "mod_path": [],
@@ -325,13 +163,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "between",
-        "inputs": [],
-        "output": null,
-        "stmts": []
-      }
+      "syntax": "pub fn between () { }"
     },
     "9": {
       "mod_path": [],
@@ -350,15 +182,9 @@
       "foreign_mod": {
         "id": 3,
         "unsafe": true,
-        "abi": {
-          "name": "\"C\""
-        }
+        "abi": "extern \"C\""
       },
-      "syntax": {
-        "ident": "after_between",
-        "inputs": [],
-        "output": null
-      }
+      "syntax": "fn after_between () ;"
     }
   }
 }

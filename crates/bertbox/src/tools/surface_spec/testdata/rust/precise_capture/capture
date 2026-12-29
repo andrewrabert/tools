@@ -35,38 +35,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "none",
-        "inputs": [],
-        "output": {
-          "impl_trait": {
-            "bounds": [
-              {
-                "trait": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "Fn",
-                        "arguments": {
-                          "parenthesized": {
-                            "inputs": [],
-                            "output": null
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              },
-              {
-                "precise_capture": {}
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "pub fn none () -> impl Fn () + use < > { }"
     },
     "3": {
       "mod_path": [],
@@ -82,92 +51,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "lifetime",
-        "generics": {
-          "params": [
-            {
-              "lifetime": {
-                "lifetime": "a",
-                "bounds": []
-              }
-            }
-          ]
-        },
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "s"
-                }
-              },
-              "ty": {
-                "reference": {
-                  "lifetime": "a",
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "str"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "impl_trait": {
-            "bounds": [
-              {
-                "trait": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "Iterator",
-                        "arguments": {
-                          "angle_bracketed": {
-                            "args": [
-                              {
-                                "assoc_type": {
-                                  "ident": "Item",
-                                  "ty": {
-                                    "path": {
-                                      "segments": [
-                                        {
-                                          "ident": "char"
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              },
-              {
-                "precise_capture": {
-                  "params": [
-                    {
-                      "lifetime": "a"
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "pub fn lifetime < 'a > (s : & 'a str) -> impl Iterator < Item = char > + use < 'a > { }"
     },
     "4": {
       "mod_path": [],
@@ -183,111 +67,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "params",
-        "generics": {
-          "params": [
-            {
-              "lifetime": {
-                "lifetime": "a",
-                "bounds": []
-              }
-            },
-            {
-              "type": {
-                "ident": "T",
-                "colon_token": true,
-                "bounds": [
-                  {
-                    "trait": {
-                      "path": {
-                        "segments": [
-                          {
-                            "ident": "Clone"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "const": {
-                "ident": "N",
-                "ty": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "usize"
-                      }
-                    ]
-                  }
-                }
-              }
-            }
-          ]
-        },
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "x"
-                }
-              },
-              "ty": {
-                "reference": {
-                  "lifetime": "a",
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "T"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "impl_trait": {
-            "bounds": [
-              {
-                "trait": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "Sized"
-                      }
-                    ]
-                  }
-                }
-              },
-              {
-                "precise_capture": {
-                  "params": [
-                    {
-                      "lifetime": "a"
-                    },
-                    {
-                      "ident": "T"
-                    },
-                    {
-                      "ident": "N"
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "pub fn params < 'a , T : Clone , const N : usize > (x : & 'a T) -> impl Sized + use < 'a , T , N > { }"
     },
     "5": {
       "mod_path": [],
@@ -303,11 +83,7 @@
         }
       },
       "syn": "ItemTrait",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Source",
-        "items": []
-      },
+      "syntax": "pub trait Source { }",
       "children": [
         6
       ]
@@ -326,75 +102,7 @@
         }
       },
       "syn": "TraitItemFn",
-      "syntax": {
-        "ident": "items",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "impl_trait": {
-            "bounds": [
-              {
-                "trait": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "Iterator",
-                        "arguments": {
-                          "angle_bracketed": {
-                            "args": [
-                              {
-                                "assoc_type": {
-                                  "ident": "Item",
-                                  "ty": {
-                                    "path": {
-                                      "segments": [
-                                        {
-                                          "ident": "u8"
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              },
-              {
-                "precise_capture": {
-                  "params": [
-                    {
-                      "ident": "Self"
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "fn items (& self) -> impl Iterator < Item = u8 > + use < Self > ;"
     },
     "7": {
       "mod_path": [],
@@ -410,13 +118,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Bytes",
-        "fields": {
-          "unnamed": []
-        }
-      },
+      "syntax": "pub struct Bytes () ;",
       "children": [
         8
       ]
@@ -435,34 +137,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Vec",
-                "arguments": {
-                  "angle_bracketed": {
-                    "args": [
-                      {
-                        "type": {
-                          "path": {
-                            "segments": [
-                              {
-                                "ident": "u8"
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "Vec < u8 >"
     },
     "9": {
       "mod_path": [],
@@ -478,28 +153,7 @@
         }
       },
       "syn": "TraitImpl",
-      "syntax": {
-        "trait": [
-          false,
-          {
-            "segments": [
-              {
-                "ident": "Source"
-              }
-            ]
-          }
-        ],
-        "self_ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Bytes"
-              }
-            ]
-          }
-        },
-        "items": []
-      },
+      "syntax": "impl Source for Bytes { }",
       "children": [
         10
       ]
@@ -518,70 +172,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "ident": "items",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "impl_trait": {
-            "bounds": [
-              {
-                "trait": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "Iterator",
-                        "arguments": {
-                          "angle_bracketed": {
-                            "args": [
-                              {
-                                "assoc_type": {
-                                  "ident": "Item",
-                                  "ty": {
-                                    "path": {
-                                      "segments": [
-                                        {
-                                          "ident": "u8"
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              },
-              {
-                "precise_capture": {}
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "fn items (& self) -> impl Iterator < Item = u8 > + use < > { }"
     }
   }
 }

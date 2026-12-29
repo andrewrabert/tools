@@ -17,8 +17,10 @@ class Base(Parent, metaclass=Meta, flag=True):
     count: int
     name: str = "base"
     first = second = 0
-    (x, y) = (1, 2)
-    template = """first line\n  indented second line\n"""
+    x, y = 1, 2
+    template = """first line
+  indented second line
+"""
     type Alias[T] = list[T]
 
     def method(self, value: int) -> int: ...

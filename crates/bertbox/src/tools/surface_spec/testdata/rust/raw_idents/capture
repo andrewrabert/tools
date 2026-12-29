@@ -35,13 +35,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Answer",
-        "fields": {
-          "named": []
-        }
-      },
+      "syntax": "pub struct Answer { }",
       "children": [
         3,
         4
@@ -61,20 +55,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "vis": "pub",
-        "ident": "r#type",
-        "colon_token": true,
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "String"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "pub r#type : String"
     },
     "4": {
       "mod_path": [],
@@ -90,36 +71,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "ident": "r#ref",
-        "colon_token": true,
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Option",
-                "arguments": {
-                  "angle_bracketed": {
-                    "args": [
-                      {
-                        "type": {
-                          "path": {
-                            "segments": [
-                              {
-                                "ident": "u32"
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "r#ref : Option < u32 >"
     },
     "5": {
       "mod_path": [],
@@ -135,13 +87,7 @@
         }
       },
       "syn": "ItemStruct",
-      "syntax": {
-        "vis": "pub",
-        "ident": "r#Box",
-        "fields": {
-          "unnamed": []
-        }
-      },
+      "syntax": "pub struct r#Box () ;",
       "children": [
         6
       ]
@@ -160,18 +106,7 @@
         }
       },
       "syn": "Field",
-      "syntax": {
-        "vis": "pub",
-        "ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "u8"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "pub u8"
     },
     "7": {
       "mod_path": [],
@@ -187,11 +122,7 @@
         }
       },
       "syn": "ItemEnum",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Token",
-        "variants": []
-      },
+      "syntax": "pub enum Token { }",
       "children": [
         8,
         9
@@ -211,10 +142,7 @@
         }
       },
       "syn": "Variant",
-      "syntax": {
-        "ident": "r#async",
-        "fields": "unit"
-      }
+      "syntax": "r#async"
     },
     "9": {
       "mod_path": [],
@@ -230,26 +158,7 @@
         }
       },
       "syn": "Variant",
-      "syntax": {
-        "ident": "r#Match",
-        "fields": {
-          "named": [
-            {
-              "ident": "r#in",
-              "colon_token": true,
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "u8"
-                    }
-                  ]
-                }
-              }
-            }
-          ]
-        }
-      }
+      "syntax": "r#Match { r#in : u8 }"
     },
     "10": {
       "mod_path": [],
@@ -265,11 +174,7 @@
         }
       },
       "syn": "ItemTrait",
-      "syntax": {
-        "vis": "pub",
-        "ident": "r#Trait",
-        "items": []
-      },
+      "syntax": "pub trait r#Trait { }",
       "children": [
         11
       ]
@@ -288,56 +193,7 @@
         }
       },
       "syn": "TraitItemFn",
-      "syntax": {
-        "ident": "r#yield",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "r#loop"
-                }
-              },
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "bool"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "u8"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "fn r#yield (& self , r#loop : bool) -> u8 ;"
     },
     "12": {
       "mod_path": [],
@@ -353,18 +209,7 @@
         }
       },
       "syn": "InherentImpl",
-      "syntax": {
-        "self_ty": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Answer"
-              }
-            ]
-          }
-        },
-        "items": []
-      },
+      "syntax": "impl Answer { }",
       "children": [
         13
       ]
@@ -383,44 +228,7 @@
         }
       },
       "syn": "ImplItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "r#type",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "reference": {
-            "elem": {
-              "path": {
-                "segments": [
-                  {
-                    "ident": "str"
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "pub fn r#type (& self) -> & str { }"
     },
     "14": {
       "mod_path": [],
@@ -436,44 +244,7 @@
         }
       },
       "syn": "ItemFn",
-      "syntax": {
-        "vis": "pub",
-        "ident": "r#match",
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "r#struct"
-                }
-              },
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Answer"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "bool"
-              }
-            ]
-          }
-        },
-        "stmts": []
-      }
+      "syntax": "pub fn r#match (r#struct : & Answer) -> bool { }"
     }
   }
 }

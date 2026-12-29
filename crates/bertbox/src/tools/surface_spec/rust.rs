@@ -2,18 +2,16 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
-use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
-use std::sync::Once;
 
-use super::syn_serde::Syn;
 use super::{Justification, NodeId, Position, Span};
 use anyhow::{Context, Result, bail};
 use clap::{Args, ValueEnum};
 use proc_macro2::{LineColumn, TokenStream};
-use quote::quote;
-use serde::{Deserialize, Serialize};
-use syn::parse::{ParseStream, Parser};
+use quote::{ToTokens, quote};
+use serde::de::{self, Deserialize as _};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use syn::parse::{Parse, ParseStream, Parser};
 use syn::punctuated::Punctuated;
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
@@ -85,7 +83,6 @@ impl FileSurface {
     pub(super) fn parse(path: PathBuf, source: &str) -> Result<Self> {
         let file =
             syn::parse_file(source).with_context(|| format!("parsing {}", path.display()))?;
-        silence_syn_serde_panics();
         let mut collector = Collector::default();
         collector.within(test_only(&file.attrs), |collector| {
             collector.visit_file(&file);
@@ -223,7 +220,7 @@ impl FileSurface {
         let held = |child: &&Node| holding.holds(node, child);
         let item = match &node.syntax {
             Syntax::ItemFn { syntax } => {
-                let mut syntax = syn::ItemFn::from_adapter(syntax);
+                let mut syntax = syntax.clone();
                 mark(&mut syntax.attrs, node);
                 Item::Verbatim(stub(&syntax.attrs, &syntax.vis, &syntax.sig))
             }
@@ -235,13 +232,13 @@ impl FileSurface {
             | Syntax::Field { .. }
             | Syntax::Variant { .. } => return None,
             Syntax::ItemStruct { syntax } => {
-                let mut syntax = syn::ItemStruct::from_adapter(syntax);
+                let mut syntax = syntax.clone();
                 mark(&mut syntax.attrs, node);
                 self.fill_fields(&mut syntax.fields, node, holding);
                 Item::Struct(syntax)
             }
             Syntax::ItemEnum { syntax } => {
-                let mut syntax = syn::ItemEnum::from_adapter(syntax);
+                let mut syntax = syntax.clone();
                 mark(&mut syntax.attrs, node);
                 syntax.variants.extend(
                     self.children(node.id)
@@ -251,14 +248,14 @@ impl FileSurface {
                 Item::Enum(syntax)
             }
             Syntax::ItemTrait { syntax } => {
-                let mut syntax = syn::ItemTrait::from_adapter(syntax);
+                let mut syntax = syntax.clone();
                 mark(&mut syntax.attrs, node);
                 syntax
                     .items
                     .extend(self.children(node.id).filter(held).filter_map(|child| {
                         match &child.syntax {
                             Syntax::TraitItemFn { syntax } => {
-                                let mut method = syn::TraitItemFn::from_adapter(syntax);
+                                let mut method = syntax.clone();
                                 mark(&mut method.attrs, child);
                                 method.default = None;
                                 method.semi_token = Some(syn::token::Semi::default());
@@ -280,14 +277,14 @@ impl FileSurface {
                 Item::Trait(syntax)
             }
             Syntax::TraitImpl { syntax } | Syntax::InherentImpl { syntax } => {
-                let mut syntax = syn::ItemImpl::from_adapter(syntax);
+                let mut syntax = syntax.clone();
                 mark(&mut syntax.attrs, node);
                 syntax.items = self
                     .children(node.id)
                     .filter(held)
                     .filter_map(|child| match &child.syntax {
                         Syntax::ImplItemFn { syntax } => {
-                            let mut method = syn::ImplItemFn::from_adapter(syntax);
+                            let mut method = syntax.clone();
                             mark(&mut method.attrs, child);
                             let attrs = &method.attrs;
                             let defaultness = method.modifiers.defaultness;
@@ -322,13 +319,13 @@ impl FileSurface {
     /// their trait or enum, and an impl, which has no visibility of its own, never.
     fn private(&self, node: &Node) -> bool {
         let vis = match &node.syntax {
-            Syntax::ItemFn { syntax } => syn::ItemFn::from_adapter(syntax).vis,
-            Syntax::ImplItemFn { syntax } => syn::ImplItemFn::from_adapter(syntax).vis,
-            Syntax::ForeignItemFn { syntax, .. } => syn::ForeignItemFn::from_adapter(syntax).vis,
-            Syntax::ItemStruct { syntax } => syn::ItemStruct::from_adapter(syntax).vis,
-            Syntax::ItemEnum { syntax } => syn::ItemEnum::from_adapter(syntax).vis,
-            Syntax::ItemTrait { syntax } => syn::ItemTrait::from_adapter(syntax).vis,
-            Syntax::Field { syntax } => syn::Field::from_adapter(syntax).vis,
+            Syntax::ItemFn { syntax } => &syntax.vis,
+            Syntax::ImplItemFn { syntax } => &syntax.vis,
+            Syntax::ForeignItemFn { syntax, .. } => &syntax.vis,
+            Syntax::ItemStruct { syntax } => &syntax.vis,
+            Syntax::ItemEnum { syntax } => &syntax.vis,
+            Syntax::ItemTrait { syntax } => &syntax.vis,
+            Syntax::Field { syntax } => &syntax.vis,
             Syntax::TraitItemFn { .. } | Syntax::Variant { .. } => {
                 return node
                     .parent
@@ -336,7 +333,7 @@ impl FileSurface {
             }
             Syntax::InherentImpl { .. } | Syntax::TraitImpl { .. } => return false,
         };
-        private(&vis)
+        private(vis)
     }
 
     /// Fills `fields`, which holds none, with the fields among the children of `parent` that
@@ -347,7 +344,7 @@ impl FileSurface {
             .filter(|child| holding.holds(parent, child))
             .filter_map(|child| match &child.syntax {
                 Syntax::Field { syntax } => {
-                    let mut field = syn::Field::from_adapter(syntax);
+                    let mut field = syntax.clone();
                     mark(&mut field.attrs, child);
                     Some(field)
                 }
@@ -425,13 +422,13 @@ impl FileSurface {
     fn list_node(&self, node: &Node, parent: Option<&Node>, prefix: &str) -> (String, Vec<String>) {
         match &node.syntax {
             Syntax::ItemFn { syntax } => {
-                let mut item = syn::ItemFn::from_adapter(syntax);
+                let mut item = syntax.clone();
                 let name = rename(prefix, &mut item.sig.ident);
                 let line = list_line(stub(&item.attrs, &item.vis, &item.sig), &name);
                 (name, vec![line])
             }
             Syntax::ImplItemFn { syntax } => {
-                let mut method = syn::ImplItemFn::from_adapter(syntax);
+                let mut method = syntax.clone();
                 let name = rename(prefix, &mut method.sig.ident);
                 if parent.is_some_and(|parent| matches!(parent.syntax, Syntax::TraitImpl { .. })) {
                     return (name, Vec::new());
@@ -444,7 +441,7 @@ impl FileSurface {
                 (name, vec![line])
             }
             Syntax::TraitItemFn { syntax } => {
-                let mut method = syn::TraitItemFn::from_adapter(syntax);
+                let mut method = syntax.clone();
                 let name = rename(prefix, &mut method.sig.ident);
                 let line = list_line(
                     stub(&method.attrs, &Visibility::Inherited, &method.sig),
@@ -456,39 +453,42 @@ impl FileSurface {
                 foreign_mod,
                 syntax,
             } => {
-                let mut item = syn::ForeignItemFn::from_adapter(syntax);
+                let mut item = syntax.clone();
                 let name = rename(prefix, &mut item.sig.ident);
-                item.sig.safety = syn::Safety::Unsafe(syn::token::Unsafe::default());
-                item.sig.abi = Some(syn::Abi::from_adapter(&foreign_mod.abi));
+                item.sig.safety = match item.sig.safety {
+                    syn::Safety::Safe(_) => syn::Safety::Default,
+                    syn::Safety::Default | syn::Safety::Unsafe(_) => {
+                        syn::Safety::Unsafe(syn::token::Unsafe::default())
+                    }
+                };
+                item.sig.abi = Some(foreign_mod.abi.clone());
                 let line = list_line(stub(&item.attrs, &item.vis, &item.sig), &name);
                 (name, vec![line])
             }
             Syntax::ItemStruct { syntax } => {
-                let mut item = syn::ItemStruct::from_adapter(syntax);
+                let mut item = syntax.clone();
                 let name = rename(prefix, &mut item.ident);
                 item.fields = syn::Fields::Unit;
                 item.semi_token = Some(syn::token::Semi::default());
                 let line = header(&unparse(Item::Struct(item))).replace(NAME, &name);
                 (name, vec![line])
             }
-            Syntax::Field { syntax } => {
-                self.list_field(node, syn::Field::from_adapter(syntax), prefix)
-            }
+            Syntax::Field { syntax } => self.list_field(node, syntax.clone(), prefix),
             Syntax::ItemEnum { syntax } => {
-                let mut item = syn::ItemEnum::from_adapter(syntax);
+                let mut item = syntax.clone();
                 let name = rename(prefix, &mut item.ident);
                 let line = header(&unparse(Item::Enum(item))).replace(NAME, &name);
                 (name, vec![line])
             }
             Syntax::Variant { syntax } => {
-                let mut variant = syn::Variant::from_adapter(syntax);
+                let mut variant = syntax.clone();
                 let name = rename(prefix, &mut variant.ident);
                 let wrapper: syn::ItemEnum = syn::parse_quote! { enum Wrapper { #variant } };
                 let line = member(&unparse(Item::Enum(wrapper))).replace(NAME, &name);
                 (name, vec![line])
             }
             Syntax::ItemTrait { syntax } => {
-                let mut item = syn::ItemTrait::from_adapter(syntax);
+                let mut item = syntax.clone();
                 let name = rename(prefix, &mut item.ident);
                 let associated = std::mem::take(&mut item.items);
                 let mut lines = vec![header(&unparse(Item::Trait(item))).replace(NAME, &name)];
@@ -500,7 +500,7 @@ impl FileSurface {
                 (name, lines)
             }
             Syntax::InherentImpl { syntax } | Syntax::TraitImpl { syntax } => {
-                let mut item = syn::ItemImpl::from_adapter(syntax);
+                let mut item = syntax.clone();
                 let name = join(prefix, &self_name(&item.self_ty));
                 let associated = std::mem::take(&mut item.items);
                 let mut lines = vec![header(&unparse(Item::Impl(item)))];
@@ -722,7 +722,8 @@ struct ForeignMod {
     id: ForeignModId,
     #[serde(rename = "unsafe")]
     unsafety: bool,
-    abi: <syn::Abi as Syn>::Adapter,
+    #[serde(with = "serde_syn")]
+    abi: syn::Abi,
 }
 
 impl ForeignMod {
@@ -730,7 +731,7 @@ impl ForeignMod {
         Self {
             id,
             unsafety: block.unsafety.is_some(),
-            abi: block.abi.to_adapter(),
+            abi: block.abi.clone(),
         }
     }
 
@@ -740,7 +741,7 @@ impl ForeignMod {
             .into_iter()
             .filter_map(|node| match &node.syntax {
                 Syntax::ForeignItemFn { syntax, .. } => {
-                    let mut syntax = syn::ForeignItemFn::from_adapter(syntax);
+                    let mut syntax = syntax.clone();
                     mark(&mut syntax.attrs, node);
                     Some(ForeignItem::Fn(syntax))
                 }
@@ -760,7 +761,7 @@ impl ForeignMod {
         unparse(Item::ForeignMod(syn::ItemForeignMod {
             attrs: Vec::new(),
             unsafety: self.unsafety.then(Default::default),
-            abi: syn::Abi::from_adapter(&self.abi),
+            abi: self.abi.clone(),
             brace_token: syn::token::Brace::default(),
             items,
         }))
@@ -783,49 +784,100 @@ enum Kind {
     Variant,
 }
 
-/// A captured item's syntax after pruning, as syn-serde serializes it, beside the name of its syn
-/// type, which tells apart syn types that serialize alike.
+/// A captured item's pruned syn syntax, serialized as Rust source beside the name of its syn
+/// type, which tells apart syn types that parse alike.
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "syn")]
 enum Syntax {
     ItemFn {
-        syntax: <syn::ItemFn as Syn>::Adapter,
+        #[serde(with = "serde_syn")]
+        syntax: syn::ItemFn,
     },
     ImplItemFn {
-        syntax: <syn::ImplItemFn as Syn>::Adapter,
+        #[serde(with = "serde_syn")]
+        syntax: syn::ImplItemFn,
     },
     TraitItemFn {
-        syntax: <syn::TraitItemFn as Syn>::Adapter,
+        #[serde(with = "serde_syn")]
+        syntax: syn::TraitItemFn,
     },
     ForeignItemFn {
         foreign_mod: ForeignMod,
-        syntax: <syn::ForeignItemFn as Syn>::Adapter,
+        #[serde(with = "serde_syn")]
+        syntax: syn::ForeignItemFn,
     },
     /// A struct, without its fields, which are nodes of their own.
     ItemStruct {
-        syntax: <syn::ItemStruct as Syn>::Adapter,
+        #[serde(with = "serde_syn")]
+        syntax: syn::ItemStruct,
     },
     /// A field of a struct.
     Field {
-        syntax: <syn::Field as Syn>::Adapter,
+        #[serde(with = "serde_field")]
+        syntax: syn::Field,
     },
     /// An enum, without its variants, which are nodes of their own.
     ItemEnum {
-        syntax: <syn::ItemEnum as Syn>::Adapter,
+        #[serde(with = "serde_syn")]
+        syntax: syn::ItemEnum,
     },
     /// An enum's variant, with its fields, which are its inputs as params are a fn's.
     Variant {
-        syntax: <syn::Variant as Syn>::Adapter,
+        #[serde(with = "serde_syn")]
+        syntax: syn::Variant,
     },
     ItemTrait {
-        syntax: <syn::ItemTrait as Syn>::Adapter,
+        #[serde(with = "serde_syn")]
+        syntax: syn::ItemTrait,
     },
     InherentImpl {
-        syntax: <syn::ItemImpl as Syn>::Adapter,
+        #[serde(with = "serde_syn")]
+        syntax: syn::ItemImpl,
     },
     TraitImpl {
-        syntax: <syn::ItemImpl as Syn>::Adapter,
+        #[serde(with = "serde_syn")]
+        syntax: syn::ItemImpl,
     },
+}
+
+mod serde_syn {
+    use super::*;
+
+    pub fn serialize<T: ToTokens, S: Serializer>(
+        node: &T,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&node.to_token_stream().to_string())
+    }
+
+    pub fn deserialize<'de, T: Parse, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<T, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        syn::parse_str(&text).map_err(de::Error::custom)
+    }
+}
+
+mod serde_field {
+    use super::*;
+
+    pub fn serialize<S: Serializer>(field: &syn::Field, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&field.to_token_stream().to_string())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<syn::Field, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        parse_field.parse_str(&text).map_err(de::Error::custom)
+    }
+
+    fn parse_field(input: ParseStream) -> syn::Result<syn::Field> {
+        let fork = input.fork();
+        if syn::Field::parse_named(&fork).is_ok() && fork.is_empty() {
+            syn::Field::parse_named(input)
+        } else {
+            syn::Field::parse_unnamed(input)
+        }
+    }
 }
 
 impl Syntax {
@@ -935,14 +987,6 @@ impl Collector {
         });
     }
 
-    /// Walks `descend` for the node at `span`, which surface-spec cannot capture when syn-serde
-    /// panics converting it, as it does on syntax its adapters do not model.
-    fn guarded(&mut self, slot: Slot, span: proc_macro2::Span, descend: impl FnOnce(&mut Self)) {
-        if panic::catch_unwind(AssertUnwindSafe(|| descend(self))).is_err() {
-            self.unmodeled(slot, span);
-        }
-    }
-
     fn capture(
         &mut self,
         span: proc_macro2::Span,
@@ -984,10 +1028,6 @@ impl Collector {
     }
 
     fn capture_foreign_fn(&mut self, foreign_mod: ForeignMod, node: &syn::ForeignItemFn) {
-        // The capture's signature keeps only `unsafe`, so `safe` would vanish from the spec.
-        if let syn::Safety::Safe(_) = node.sig.safety {
-            self.unmodeled(Slot::ForeignItem, node.span());
-        }
         let pruned = Syntax::ForeignItemFn {
             foreign_mod,
             syntax: pruned(node, Prune::visit_foreign_item_fn_mut),
@@ -1017,9 +1057,7 @@ impl<'ast> Visit<'ast> for Collector {
             | Item::TraitAlias(_)
             | Item::Type(_)
             | Item::Union(_)
-            | Item::Use(_) => collector.guarded(Slot::Item, node.span(), |collector| {
-                visit::visit_item(collector, node);
-            }),
+            | Item::Use(_) => visit::visit_item(collector, node),
             _ => collector.unmodeled(Slot::Item, node.span()),
         });
     }
@@ -1027,14 +1065,10 @@ impl<'ast> Visit<'ast> for Collector {
     fn visit_impl_item(&mut self, node: &'ast ImplItem) {
         self.within(test_impl_item(node), |collector| match node {
             ImplItem::Const(_) | ImplItem::Fn(_) | ImplItem::Type(_) | ImplItem::Macro(_) => {
-                collector.guarded(Slot::ImplItem, node.span(), |collector| {
-                    visit::visit_impl_item(collector, node);
-                });
+                visit::visit_impl_item(collector, node);
             }
             ImplItem::Verbatim(tokens) => match bodiless_fn(tokens) {
-                Some(method) => collector.guarded(Slot::ImplItem, node.span(), |collector| {
-                    collector.capture_impl_item_fn(node.span(), &method);
-                }),
+                Some(method) => collector.capture_impl_item_fn(node.span(), &method),
                 None => collector.unmodeled(Slot::ImplItem, node.span()),
             },
             _ => collector.unmodeled(Slot::ImplItem, node.span()),
@@ -1044,9 +1078,7 @@ impl<'ast> Visit<'ast> for Collector {
     fn visit_trait_item(&mut self, node: &'ast TraitItem) {
         self.within(test_trait_item(node), |collector| match node {
             TraitItem::Const(_) | TraitItem::Fn(_) | TraitItem::Type(_) | TraitItem::Macro(_) => {
-                collector.guarded(Slot::TraitItem, node.span(), |collector| {
-                    visit::visit_trait_item(collector, node);
-                });
+                visit::visit_trait_item(collector, node);
             }
             _ => collector.unmodeled(Slot::TraitItem, node.span()),
         });
@@ -1065,14 +1097,11 @@ impl<'ast> Visit<'ast> for Collector {
         for item in &node.items {
             match item {
                 ForeignItem::Fn(fn_item) => self.within(test_only(&fn_item.attrs), |collector| {
-                    collector.guarded(Slot::ForeignItem, item.span(), |collector| {
-                        collector.capture_foreign_fn(ForeignMod::new(id, node), fn_item);
-                    });
+                    collector.capture_foreign_fn(ForeignMod::new(id, node), fn_item);
                 }),
-                ForeignItem::Static(_) | ForeignItem::Type(_) | ForeignItem::Macro(_) => self
-                    .guarded(Slot::ForeignItem, item.span(), |collector| {
-                        visit::visit_foreign_item(collector, item);
-                    }),
+                ForeignItem::Static(_) | ForeignItem::Type(_) | ForeignItem::Macro(_) => {
+                    visit::visit_foreign_item(self, item);
+                }
                 _ => self.unmodeled(Slot::ForeignItem, item.span()),
             }
         }
@@ -1205,28 +1234,11 @@ fn parse_bodiless_fn(input: ParseStream) -> syn::Result<syn::ImplItemFn> {
     })
 }
 
-/// Keeps syn-serde's panics on syntax it does not model off stderr, since `Collector::guarded`
-/// reports them as nodes surface-spec cannot capture. Other panics still reach the previous hook.
-fn silence_syn_serde_panics() {
-    static INSTALL: Once = Once::new();
-    INSTALL.call_once(|| {
-        let previous = panic::take_hook();
-        panic::set_hook(Box::new(move |info| {
-            let in_syn_serde = info
-                .location()
-                .is_some_and(|location| location.file().contains("surface_spec/syn_serde/"));
-            if !in_syn_serde {
-                previous(info);
-            }
-        }));
-    });
-}
-
-/// A clone of `node` with `prune` applied, as syn-serde serializes it.
-fn pruned<N: Clone + Syn>(node: &N, prune: fn(&mut Prune, &mut N)) -> N::Adapter {
+/// A clone of `node` with `prune` applied.
+fn pruned<N: Clone>(node: &N, prune: fn(&mut Prune, &mut N)) -> N {
     let mut node = node.clone();
     prune(&mut Prune, &mut node);
-    node.to_adapter()
+    node
 }
 
 /// Strips a captured node down to its own definition: no doc comments or inner attributes, empty
@@ -1331,14 +1343,6 @@ impl VisitMut for Prune {
         visit_trait_item_type_mut: TraitItemType,
         visit_type_param_mut: TypeParam,
         visit_variadic_mut: Variadic,
-    }
-
-    fn visit_lit_mut(&mut self, node: &mut syn::Lit) {
-        // syn-serde serializes a byte literal as `52u8` but deserializes it expecting `b'4'`, so
-        // it keeps the literal's own tokens instead.
-        if let syn::Lit::Byte(byte) = node {
-            *node = syn::Lit::Verbatim(byte.token());
-        }
     }
 
     fn visit_item_struct_mut(&mut self, node: &mut syn::ItemStruct) {
@@ -1534,7 +1538,7 @@ fn private(vis: &Visibility) -> bool {
 fn declared_variant(child: &Node) -> Option<syn::Variant> {
     match &child.syntax {
         Syntax::Variant { syntax } => {
-            let mut variant = syn::Variant::from_adapter(syntax);
+            let mut variant = syntax.clone();
             mark(&mut variant.attrs, child);
             Some(variant)
         }

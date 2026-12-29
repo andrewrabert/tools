@@ -32,11 +32,7 @@
         }
       },
       "syn": "ItemTrait",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Named",
-        "items": []
-      },
+      "syntax": "pub trait Named { }",
       "children": [
         3
       ]
@@ -55,38 +51,7 @@
         }
       },
       "syn": "TraitItemFn",
-      "syntax": {
-        "ident": "name",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "String"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "fn name (& self) -> String ;"
     },
     "4": {
       "mod_path": [],
@@ -102,128 +67,7 @@
         }
       },
       "syn": "ItemTrait",
-      "syntax": {
-        "vis": "pub",
-        "ident": "Shape",
-        "colon_token": true,
-        "supertraits": [
-          {
-            "trait": {
-              "path": {
-                "segments": [
-                  {
-                    "ident": "Named"
-                  }
-                ]
-              }
-            }
-          },
-          {
-            "trait": {
-              "path": {
-                "segments": [
-                  {
-                    "ident": "Clone"
-                  }
-                ]
-              }
-            }
-          },
-          {
-            "trait": {
-              "path": {
-                "segments": [
-                  {
-                    "ident": "Debug"
-                  }
-                ]
-              }
-            }
-          }
-        ],
-        "items": [
-          {
-            "type": {
-              "ident": "Unit"
-            }
-          },
-          {
-            "type": {
-              "ident": "Scaled",
-              "colon_token": true,
-              "bounds": [
-                {
-                  "trait": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Shape",
-                          "arguments": {
-                            "angle_bracketed": {
-                              "args": [
-                                {
-                                  "assoc_type": {
-                                    "ident": "Unit",
-                                    "ty": {
-                                      "path": {
-                                        "segments": [
-                                          {
-                                            "ident": "Self"
-                                          },
-                                          {
-                                            "ident": "Unit"
-                                          }
-                                        ]
-                                      }
-                                    }
-                                  }
-                                }
-                              ]
-                            }
-                          }
-                        }
-                      ]
-                    }
-                  }
-                }
-              ]
-            }
-          },
-          {
-            "const": {
-              "ident": "SIDES",
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "usize"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          {
-            "const": {
-              "ident": "SCALE",
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "f64"
-                    }
-                  ]
-                }
-              },
-              "default": {
-                "lit": {
-                  "float": "1.0"
-                }
-              }
-            }
-          }
-        ]
-      },
+      "syntax": "pub trait Shape : Named + Clone + Debug { type Unit ; type Scaled : Shape < Unit = Self :: Unit > ; const SIDES : usize ; const SCALE : f64 = 1.0 ; }",
       "children": [
         5,
         6,
@@ -245,38 +89,7 @@
         }
       },
       "syn": "TraitItemFn",
-      "syntax": {
-        "ident": "area",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "f64"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "fn area (& self) -> f64 ;"
     },
     "6": {
       "mod_path": [],
@@ -292,39 +105,7 @@
         }
       },
       "syn": "TraitItemFn",
-      "syntax": {
-        "ident": "describe",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "String"
-              }
-            ]
-          }
-        },
-        "default": []
-      }
+      "syntax": "fn describe (& self) -> String { }"
     },
     "7": {
       "mod_path": [],
@@ -340,124 +121,7 @@
         }
       },
       "syn": "TraitItemFn",
-      "syntax": {
-        "ident": "scale",
-        "generics": {
-          "params": [
-            {
-              "type": {
-                "ident": "F"
-              }
-            }
-          ],
-          "where_clause": [
-            {
-              "type": {
-                "bounded_ty": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "F"
-                      }
-                    ]
-                  }
-                },
-                "bounds": [
-                  {
-                    "trait": {
-                      "path": {
-                        "segments": [
-                          {
-                            "ident": "Into",
-                            "arguments": {
-                              "angle_bracketed": {
-                                "args": [
-                                  {
-                                    "type": {
-                                      "path": {
-                                        "segments": [
-                                          {
-                                            "ident": "f64"
-                                          }
-                                        ]
-                                      }
-                                    }
-                                  }
-                                ]
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  {
-                    "trait": {
-                      "path": {
-                        "segments": [
-                          {
-                            "ident": "Copy"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "factor"
-                }
-              },
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "F"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Self"
-              },
-              {
-                "ident": "Scaled"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "fn scale < F > (& self , factor : F) -> Self :: Scaled where F : Into < f64 > + Copy ;"
     },
     "8": {
       "mod_path": [],
@@ -473,135 +137,7 @@
         }
       },
       "syn": "TraitItemFn",
-      "syntax": {
-        "ident": "largest",
-        "generics": {
-          "params": [
-            {
-              "lifetime": {
-                "lifetime": "a",
-                "bounds": []
-              }
-            },
-            {
-              "type": {
-                "ident": "I",
-                "colon_token": true,
-                "bounds": [
-                  {
-                    "trait": {
-                      "path": {
-                        "segments": [
-                          {
-                            "ident": "IntoIterator",
-                            "arguments": {
-                              "angle_bracketed": {
-                                "args": [
-                                  {
-                                    "assoc_type": {
-                                      "ident": "Item",
-                                      "ty": {
-                                        "reference": {
-                                          "lifetime": "a",
-                                          "elem": {
-                                            "path": {
-                                              "segments": [
-                                                {
-                                                  "ident": "Self"
-                                                }
-                                              ]
-                                            }
-                                          }
-                                        }
-                                      }
-                                    }
-                                  }
-                                ]
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          ],
-          "where_clause": [
-            {
-              "type": {
-                "bounded_ty": {
-                  "path": {
-                    "segments": [
-                      {
-                        "ident": "Self"
-                      }
-                    ]
-                  }
-                },
-                "bounds": [
-                  {
-                    "lifetime": "a"
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "inputs": [
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "shapes"
-                }
-              },
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "I"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "Option",
-                "arguments": {
-                  "angle_bracketed": {
-                    "args": [
-                      {
-                        "type": {
-                          "reference": {
-                            "lifetime": "a",
-                            "elem": {
-                              "path": {
-                                "segments": [
-                                  {
-                                    "ident": "Self"
-                                  }
-                                ]
-                              }
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  }
-                }
-              }
-            ]
-          }
-        },
-        "default": []
-      }
+      "syntax": "fn largest < 'a , I : IntoIterator < Item = & 'a Self > > (shapes : I) -> Option < & 'a Self > where Self : 'a , { }"
     },
     "9": {
       "mod_path": [],
@@ -617,46 +153,7 @@
         }
       },
       "syn": "ItemTrait",
-      "syntax": {
-        "vis": {
-          "restricted": {
-            "path": {
-              "segments": [
-                {
-                  "ident": "crate"
-                }
-              ]
-            }
-          }
-        },
-        "unsafe": true,
-        "ident": "RawAccess",
-        "generics": {
-          "params": [
-            {
-              "type": {
-                "ident": "T",
-                "colon_token": true,
-                "bounds": [
-                  {
-                    "trait": {
-                      "modifier": "maybe",
-                      "path": {
-                        "segments": [
-                          {
-                            "ident": "Sized"
-                          }
-                        ]
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "items": []
-      },
+      "syntax": "pub (crate) unsafe trait RawAccess < T : ? Sized > { }",
       "children": [
         10
       ]
@@ -675,57 +172,7 @@
         }
       },
       "syn": "TraitItemFn",
-      "syntax": {
-        "unsafe": true,
-        "ident": "read",
-        "inputs": [
-          {
-            "receiver": {
-              "ref": true,
-              "ty": {
-                "reference": {
-                  "elem": {
-                    "path": {
-                      "segments": [
-                        {
-                          "ident": "Self"
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          {
-            "typed": {
-              "pat": {
-                "ident": {
-                  "ident": "offset"
-                }
-              },
-              "ty": {
-                "path": {
-                  "segments": [
-                    {
-                      "ident": "usize"
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        ],
-        "output": {
-          "path": {
-            "segments": [
-              {
-                "ident": "T"
-              }
-            ]
-          }
-        }
-      }
+      "syntax": "unsafe fn read (& self , offset : usize) -> T ;"
     }
   }
 }

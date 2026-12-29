@@ -1,0 +1,63 @@
+{
+  "root": 0,
+  "nodes": {
+    "0": {
+      "kind": "path",
+      "path": "",
+      "children": [
+        1
+      ]
+    },
+    "1": {
+      "kind": "file",
+      "language": "rust",
+      "name": "safe_foreign_fn.rs",
+      "children": [
+        2,
+        3
+      ]
+    },
+    "2": {
+      "mod_path": [],
+      "kind": "fn",
+      "span": {
+        "start": {
+          "line": 2,
+          "column": 4
+        },
+        "end": {
+          "line": 2,
+          "column": 24
+        }
+      },
+      "syn": "ForeignItemFn",
+      "foreign_mod": {
+        "id": 0,
+        "unsafe": true,
+        "abi": "extern \"C\""
+      },
+      "syntax": "fn f (x : i32) -> i32 ;"
+    },
+    "3": {
+      "mod_path": [],
+      "kind": "fn",
+      "span": {
+        "start": {
+          "line": 3,
+          "column": 4
+        },
+        "end": {
+          "line": 3,
+          "column": 20
+        }
+      },
+      "syn": "ForeignItemFn",
+      "foreign_mod": {
+        "id": 0,
+        "unsafe": true,
+        "abi": "extern \"C\""
+      },
+      "syntax": "pub safe fn g () ;"
+    }
+  }
+}
