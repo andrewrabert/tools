@@ -1,9 +1,12 @@
-//! The reference of the modules a script can use, made from the documentation of their code.
+//! The reference of the modules a script can use, made from the documentation of their code
+//! and shown as `docs.md.j2` lays it out.
 
+use minijinja::Environment;
+use minijinja::syntax::SyntaxConfig;
+use minijinja::value::Serde;
+use rhai::Module;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::fmt::Write as _;
-
-use serde::Deserialize;
 
 use crate::{Purpose, engine, modules};
 
@@ -56,7 +59,8 @@ enum Namespace {
     Global,
 }
 
-#[derive(Deserialize)]
+/// Ordered, which orders the functions of one name: Rhai gives its functions in no order.
+#[derive(Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 struct ParamMetadata {
     name: String,
     #[serde(rename = "type")]
@@ -100,12 +104,121 @@ fn prose(doc_comments: &[String]) -> String {
         .join("\n")
 }
 
-/// The reference of every module of this crate, in Markdown.
-///
-/// # Panics
-///
-/// When Rhai's metadata is not as this reads it, which a test of this crate would find.
-#[must_use]
+/// The reference of the modules a script can use, which its template shows as Markdown.
+#[derive(Serialize)]
+struct Reference {
+    modules: Vec<ModuleReference>,
+}
+
+/// A module as a script knows it.
+#[derive(Serialize)]
+struct ModuleReference {
+    name: &'static str,
+    doc: Option<String>,
+    types: Vec<TypeReference>,
+    constants: Vec<ConstantReference>,
+    /// The functions of the module, then the methods and properties of each of its types.
+    functions: Vec<FunctionReference>,
+}
+
+#[derive(Serialize)]
+struct TypeReference {
+    name: String,
+    doc: String,
+}
+
+#[derive(Serialize)]
+struct ConstantReference {
+    name: String,
+    #[serde(rename = "type")]
+    script_type: String,
+}
+
+#[derive(Serialize)]
+struct FunctionReference {
+    /// How a script calls it, and what that gives.
+    signature: String,
+    doc: String,
+}
+
+impl ModuleReference {
+    fn new(name: &'static str, module: &Module, metadata: &ModuleMetadata) -> Self {
+        let mut functions: Vec<_> = metadata.functions.iter().collect();
+        functions.sort_by_key(|function| {
+            let receiver = (function.namespace == Namespace::Global)
+                .then(|| function.params.first())
+                .flatten()
+                .map(|param| script_type(&param.rust_type));
+            let name = function.name.trim_start_matches("get$");
+            (receiver, name, &function.params)
+        });
+        Self {
+            name,
+            doc: metadata
+                .doc
+                .as_ref()
+                .map(|doc| prose(std::slice::from_ref(doc))),
+            types: metadata
+                .custom_types
+                .iter()
+                .map(|custom| TypeReference {
+                    name: custom.display_name.clone(),
+                    doc: prose(&custom.doc_comments),
+                })
+                .collect(),
+            constants: module
+                .iter_var()
+                .map(|(constant, value)| ConstantReference {
+                    name: constant.to_owned(),
+                    script_type: metadata
+                        .custom_types
+                        .iter()
+                        .find(|custom| custom.type_name == value.type_name())
+                        .map_or_else(
+                            || script_type(value.type_name()).to_owned(),
+                            |custom| custom.display_name.clone(),
+                        ),
+                })
+                .collect(),
+            functions: functions
+                .into_iter()
+                .map(|function| FunctionReference {
+                    signature: function.signature(name),
+                    doc: prose(&function.doc_comments),
+                })
+                .collect(),
+        }
+    }
+}
+
+impl FunctionMetadata {
+    /// How a script calls the function of the module of that name, and what that gives.
+    fn signature(&self, module: &str) -> String {
+        let parameters = |params: &[ParamMetadata]| {
+            params
+                .iter()
+                .map(|param| format!("{}: {}", param.name, script_type(&param.rust_type)))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        let call = match (&self.namespace, self.params.split_first()) {
+            (Namespace::Global, Some((receiver, rest))) => {
+                let receiver = script_type(&receiver.rust_type);
+                self.name.strip_prefix("get$").map_or_else(
+                    || format!("{receiver}.{}({})", self.name, parameters(rest)),
+                    |property| format!("{receiver}.{property}"),
+                )
+            }
+            _ => format!("{module}::{}({})", self.name, parameters(&self.params)),
+        };
+        match self.return_type.as_deref().map(script_type) {
+            Some(returned) if returned != "()" => format!("{call} -> {returned}"),
+            _ => call,
+        }
+    }
+}
+
+/// The reference of every module of this crate, in Markdown: what `DOCS` has to be.
 pub fn docs() -> String {
     let metadata: Metadata = serde_json::from_str(
         &engine(None, Purpose::Running)
@@ -113,98 +226,25 @@ pub fn docs() -> String {
             .expect("an engine's metadata is JSON"),
     )
     .expect("Rhai's metadata is as this module reads it");
-    let mut docs = String::from(
-        "# Modules of rhaix\n\nBesides Rhai's own: https://rhai.rs/book/ref/\n\n\
-         A script started from a file imports its modules, such as `import \"lib/fs\" as fs;`, \
-         from the directory that file is in.\n\n\
-         A script writes with `stdout.writeln(\"text\")` and `stderr.writeln(\"text\")`.\n\n\
-         A script that finishes normally exits 0; one that throws exits 1. To fail with an error message, \
-         call `stderr.writeln(\"text\")`, then `process::exit(1)`. \
-         Rhai's built-in `exit(value)` instead returns `value` as the script's result and exits 0.\n",
+    let modules = modules()
+        .into_iter()
+        .filter_map(|(name, module)| {
+            Some(ModuleReference::new(
+                name,
+                &module,
+                metadata.modules.get(name)?,
+            ))
+        })
+        .collect();
+    let mut templates = Environment::new();
+    templates.set_syntax(
+        SyntaxConfig::builder()
+            .trim_blocks(true)
+            .keep_trailing_newline(true)
+            .build()
+            .expect("the syntax of Jinja as it is"),
     );
-    for (name, module) in modules() {
-        let Some(metadata) = metadata.modules.get(name) else {
-            continue;
-        };
-        let display_name = |rust_type: &str| {
-            metadata
-                .custom_types
-                .iter()
-                .find(|custom| custom.type_name == rust_type)
-                .map_or_else(
-                    || script_type(rust_type).to_owned(),
-                    |custom| custom.display_name.clone(),
-                )
-        };
-        let _ = write!(docs, "\n## {name}\n\n");
-        if let Some(doc) = &metadata.doc {
-            let _ = writeln!(docs, "{}\n", prose(std::slice::from_ref(doc)));
-        }
-        for custom in &metadata.custom_types {
-            let _ = writeln!(
-                docs,
-                "- type `{}`: {}",
-                custom.display_name,
-                prose(&custom.doc_comments).replace('\n', "\n  ")
-            );
-        }
-        for (constant, value) in module.iter_var() {
-            let _ = writeln!(
-                docs,
-                "- `{name}::{constant}`: {}",
-                display_name(value.type_name())
-            );
-        }
-        let mut functions: Vec<_> = metadata.functions.iter().collect();
-        // The functions of the module, then the methods and properties of each of its types.
-        functions.sort_by_key(|function| {
-            let receiver = (function.namespace == Namespace::Global)
-                .then(|| {
-                    function
-                        .params
-                        .first()
-                        .map(|param| script_type(&param.rust_type))
-                })
-                .flatten();
-            (receiver, function.name.trim_start_matches("get$"))
-        });
-        for function in functions {
-            let returned = function
-                .return_type
-                .as_deref()
-                .map(script_type)
-                .filter(|returned| *returned != "()");
-            let parameters = |params: &[ParamMetadata]| {
-                params
-                    .iter()
-                    .map(|param| format!("{}: {}", param.name, script_type(&param.rust_type)))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            };
-            let signature = match (&function.namespace, function.params.split_first()) {
-                (Namespace::Global, Some((receiver, rest))) => {
-                    let receiver = script_type(&receiver.rust_type);
-                    function.name.strip_prefix("get$").map_or_else(
-                        || format!("{receiver}.{}({})", function.name, parameters(rest)),
-                        |property| format!("{receiver}.{property}"),
-                    )
-                }
-                _ => format!(
-                    "{name}::{}({})",
-                    function.name,
-                    parameters(&function.params)
-                ),
-            };
-            let signature = returned.map_or_else(
-                || signature.clone(),
-                |returned| format!("{signature} -> {returned}"),
-            );
-            let _ = writeln!(docs, "- `{signature}`");
-            let doc = prose(&function.doc_comments);
-            if !doc.is_empty() {
-                let _ = writeln!(docs, "  {}", doc.replace('\n', "\n  "));
-            }
-        }
-    }
-    docs
+    templates
+        .render_str(include_str!("docs.md.j2"), Serde(Reference { modules }))
+        .expect("the template shows the reference")
 }

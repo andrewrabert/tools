@@ -1,0 +1,30 @@
+# Modules of rhaix
+
+Besides Rhai's own: https://rhai.rs/book/ref/
+
+A script started from a file imports its modules, such as `import "lib/fs" as fs;`, from the directory that file is in.
+
+A script writes with `stdout.writeln("text")` and `stderr.writeln("text")`.
+
+A script that finishes normally exits 0; one that throws exits 1. To fail with an error message, call `stderr.writeln("text")`, then `process::exit(1)`. Rhai's built-in `exit(value)` instead returns `value` as the script's result and exits 0.
+{% for module in modules %}
+
+## {{ module.name }}
+
+{% if module.doc %}
+{{ module.doc }}
+
+{% endif %}
+{% for type in module.types %}
+- type `{{ type.name }}`: {{ type.doc | indent(2) }}
+{% endfor %}
+{% for constant in module.constants %}
+- `{{ module.name }}::{{ constant.name }}`: {{ constant.type }}
+{% endfor %}
+{% for function in module.functions %}
+- `{{ function.signature }}`
+{% if function.doc %}
+  {{ function.doc | indent(2) }}
+{% endif %}
+{% endfor %}
+{% endfor %}

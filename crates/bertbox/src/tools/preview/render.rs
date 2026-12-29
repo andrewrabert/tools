@@ -4,14 +4,12 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result, anyhow, bail};
-use bat::PrettyPrinter;
-use bat::line_range::{LineRange, LineRanges};
 
+use crate::highlight::{Color, Text};
 use crate::tools::archive::{Names, extract_member, list};
 use crate::tools::epubmeta;
 use crate::tools::hexd;
 use crate::tools::mkv_preview;
-use crate::tools::preview::config::Color;
 use crate::tools::preview::mime::MimeType;
 use crate::tools::preview::previewer::Previewer;
 
@@ -158,22 +156,17 @@ fn run(command: &mut Command) -> Result<Vec<u8>, Failure> {
 }
 
 fn highlight(file: &Path, color: &Color) -> Result<Vec<u8>, Failure> {
-    let mut out = String::new();
-    let result = PrettyPrinter::new()
-        .input_file(file)
-        .colored_output(matches!(color, Color::Always))
-        .theme("ansi")
-        .line_ranges(LineRanges::from(vec![LineRange::new(1, TEXT_LINE_LIMIT)]))
-        .print_with_writer(Some(&mut out));
-    let error = match result {
-        Ok(true) => return Ok(out.into_bytes()),
-        Ok(false) => anyhow!("highlighting {} failed", file.display()),
-        Err(error) => anyhow::Error::new(error).context(format!("highlighting {}", file.display())),
+    let text = Text::File {
+        path: file,
+        lines: TEXT_LINE_LIMIT,
     };
-    Err(Failure {
-        partial: out.into_bytes(),
-        error,
-    })
+    match text.highlight(color) {
+        Ok(highlighted) => Ok(highlighted.into_bytes()),
+        Err(failure) => Err(Failure {
+            partial: failure.highlighted.into_bytes(),
+            error: failure.error,
+        }),
+    }
 }
 
 fn list_archive(file: &Path) -> Result<Vec<u8>, Failure> {

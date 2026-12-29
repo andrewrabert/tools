@@ -11,10 +11,11 @@ use std::process::ExitCode;
 use anyhow::{Result, anyhow, bail};
 
 use crate::dispatch;
+use crate::highlight::Color;
 use crate::tools::Tool;
 use crate::tools::pathcacher::cached_output;
 pub use crate::tools::preview::cli::Preview;
-use crate::tools::preview::config::{Caching, Color, Config, Headers};
+use crate::tools::preview::config::{Caching, Config, Headers};
 
 const TOOL: &str = "preview";
 

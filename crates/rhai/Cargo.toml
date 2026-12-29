@@ -17,10 +17,9 @@ etcetera = "0.11"
 glob = "0.3"
 nix = { version = "0.32", features = ["hostname", "user"] }
 regex = { workspace = true }
-rhai = { version = "1", features = ["internals", "metadata", "serde"] }
+rhai = { version = "1", features = ["internals", "serde"] }
 serde = { workspace = true }
 serde-saphyr = { workspace = true }
-serde_json = { workspace = true }
 shlex = "2"
 tempfile = "3"
 thiserror = { workspace = true }
@@ -28,3 +27,9 @@ toml = { workspace = true }
 uuid = { version = "1", features = ["v4"] }
 walkdir = "3"
 which = "8"
+
+[dev-dependencies]
+minijinja = { workspace = true }
+rhai = { version = "1", features = ["metadata"] }
+serde_json = { workspace = true }
+snapbox = "1"

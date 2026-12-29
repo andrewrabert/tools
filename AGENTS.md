@@ -24,7 +24,7 @@ Library crates for external services, free of CLI concerns (no clap, terminal ou
 - `crates/redump/` redump.org datfile client
 
 What Rhai scripts can use, command-line parsing with clap and terminal output included.
-- `crates/rhai/` modules for files, processes, users, the terminal and the command line, whose reference `docs()` makes from their doc comments
+- `crates/rhai/` modules for files, processes, users, the terminal and the command line, whose reference `DOCS` is `crates/rhai/docs.md`, which a test keeps as their doc comments say and `just update-snapshots` rewrites
 
 Starts the binary and dispatches to a tool.
 - `crates/bertbox/src/main.rs` entry point & tool registry
@@ -39,6 +39,7 @@ Helpers that many tools share.
 - `crates/bertbox/src/atomic_write.rs` atomic file writes
 - `crates/bertbox/src/chardet.rs` character encoding detection & decoding
 - `crates/bertbox/src/dirs.rs` user base directories (home, cache, config, runtime)
+- `crates/bertbox/src/highlight.rs` syntax highlighting (the only use of bat)
 - `crates/bertbox/src/input.rs` input from stdin, args, or clipboard
 - `crates/bertbox/src/install_target.rs` install targets (system, arch, package manager) & the host's own
 - `crates/bertbox/src/mime.rs` MIME type detection

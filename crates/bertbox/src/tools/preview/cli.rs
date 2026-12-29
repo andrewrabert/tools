@@ -3,7 +3,8 @@ use std::path::PathBuf;
 
 use clap::{Args as ClapArgs, ValueEnum};
 
-use crate::tools::preview::config::{Caching, Color, Config, Headers};
+use crate::highlight::Color;
+use crate::tools::preview::config::{Caching, Config, Headers};
 
 #[derive(ClapArgs)]
 #[command(about = <Self as crate::tools::Tool>::ABOUT)]

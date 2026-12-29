@@ -3,7 +3,8 @@ use std::os::unix::fs::PermissionsExt;
 
 use rhai::{Dynamic, EvalAltResult};
 
-use crate::{Exit, Purpose, Stopped, docs, engine, modules};
+use crate::docs::docs;
+use crate::{DOCS, Exit, Purpose, Stopped, engine, modules};
 
 /// What the code ends with, or why it failed.
 fn run(code: &str) -> Result<Dynamic, Box<EvalAltResult>> {
@@ -12,6 +13,12 @@ fn run(code: &str) -> Result<Dynamic, Box<EvalAltResult>> {
 
 fn failure(code: &str) -> String {
     run(code).expect_err("the code fails").to_string()
+}
+
+#[test]
+fn the_reference_is_what_the_modules_document() {
+    snapbox::assert_data_eq!(docs(), snapbox::file!["../docs.md"].raw());
+    assert_eq!(docs(), DOCS);
 }
 
 #[test]

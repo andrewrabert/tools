@@ -1,9 +1,6 @@
 use std::path::PathBuf;
 
-pub enum Color {
-    Always,
-    Never,
-}
+use crate::highlight::Color;
 
 pub enum Headers {
     Omitted,

@@ -5,7 +5,6 @@ mod arguments;
 mod cli;
 mod contents;
 mod directory;
-mod docs;
 mod env;
 mod error;
 mod files;
@@ -32,9 +31,12 @@ use rhai::{Dynamic, Engine, Module};
 use crate::script::Started;
 
 pub use crate::cli::{Command, Stopped};
-pub use crate::docs::docs;
 pub use crate::process::Exit;
 pub use crate::script::Purpose;
+
+/// The reference of every module of this crate, in Markdown, which a test keeps as their code
+/// documents them.
+pub const DOCS: &str = include_str!("../docs.md");
 
 /// The modules of this crate, by the name a script uses each under.
 fn modules() -> [(&'static str, Module); 18] {
@@ -87,5 +89,7 @@ pub fn engine(file: Option<&Path>, purpose: Purpose) -> Engine {
     engine
 }
 
+#[cfg(test)]
+mod docs;
 #[cfg(test)]
 mod tests;

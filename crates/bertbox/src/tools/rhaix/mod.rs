@@ -5,10 +5,11 @@ use std::io::{self, IsTerminal, Read, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use anyhow::{Context as _, Error, Result, anyhow, bail};
+use anyhow::{Context as _, Result, anyhow, bail};
 use bertbox_rhai::{Exit, Purpose, Stopped};
 use rhai::{AST, Array, Dynamic, Engine, EvalAltResult, Scope};
 
+use crate::highlight::{Color, Text};
 use crate::source::Source;
 use crate::tools::Tool;
 pub use crate::tools::rhaix::cli::Rhaix;
@@ -20,10 +21,12 @@ impl Tool for Rhaix {
         let result = match self.command {
             cli::Command::Run(args) => run(args),
             cli::Command::Completions(args) => completions::run(args).map(|()| ExitCode::SUCCESS),
-            cli::Command::Docs => io::stdout()
-                .write_all(bertbox_rhai::docs().as_bytes())
-                .map(|()| ExitCode::SUCCESS)
-                .map_err(Error::from),
+            // Colored always: anstream strips the colors a stdout that should not show them.
+            cli::Command::Docs => Text::Markdown(bertbox_rhai::DOCS)
+                .highlight(&Color::Always)
+                .map_err(|failure| failure.error)
+                .and_then(|docs| Ok(anstream::stdout().write_all(docs.as_bytes())?))
+                .map(|()| ExitCode::SUCCESS),
         };
         match result {
             Ok(code) => Ok(code),
