@@ -4,13 +4,10 @@
 #[allow(clippy::wildcard_imports)]
 use rhai::plugin::*;
 
-use crate::log::LogLevel;
-
 /// Per-engine script context stored in the Rhai engine tag.
 #[derive(Clone)]
 pub struct Started {
     pub file: Option<String>,
-    pub log_level: LogLevel,
 }
 
 impl Started {

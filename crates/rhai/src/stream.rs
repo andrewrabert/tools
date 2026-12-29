@@ -16,14 +16,6 @@ pub enum Stream {
 }
 
 impl Stream {
-    pub fn named(name: &str) -> Option<Self> {
-        match name {
-            "stdout" => Some(Self::Stdout),
-            "stderr" => Some(Self::Stderr),
-            _ => None,
-        }
-    }
-
     /// Writes text through anstream (stripping ANSI styling when not a terminal) and raw bytes
     /// unchanged.
     fn write(self, contents: &Contents) -> Result<(), Error> {
@@ -64,4 +56,13 @@ pub mod functions {
 
 pub fn module() -> Module {
     exported_module!(functions)
+}
+
+/// `stdout` and `stderr`, the constants every script and function has.
+pub fn constants() -> Module {
+    let mut constants = Module::new();
+    constants
+        .set_var("stdout", Stream::Stdout)
+        .set_var("stderr", Stream::Stderr);
+    constants
 }

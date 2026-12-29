@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 use serde::Deserialize;
 
-use crate::{LogLevel, engine, modules};
+use crate::{engine, modules};
 
 /// What Rhai tells of the modules registered with an engine.
 #[derive(Deserialize)]
@@ -108,7 +108,7 @@ fn prose(doc_comments: &[String]) -> String {
 #[must_use]
 pub fn docs() -> String {
     let metadata: Metadata = serde_json::from_str(
-        &engine(None, LogLevel::default())
+        &engine(None)
             .gen_fn_metadata_to_json(false)
             .expect("an engine's metadata is JSON"),
     )
@@ -117,10 +117,9 @@ pub fn docs() -> String {
         "# Modules of rhaix\n\nBesides Rhai's own: https://rhai.rs/book/ref/\n\n\
          A script started from a file imports its modules, such as `import \"lib/fs\" as fs;`, \
          from the directory that file is in.\n\n\
-         A script writes with `stdout.writeln(\"text\")` and `stderr.writeln(\"text\")`, or logs with the `log` module; \
-         Rhai's `print` and `debug` are disabled.\n\n\
+         A script writes with `stdout.writeln(\"text\")` and `stderr.writeln(\"text\")`.\n\n\
          A script that finishes normally exits 0; one that throws exits 1. To fail with an error message, \
-         call `stderr.writeln(\"text\")` or `log::error(\"text\")`, then `process::exit(1)`. \
+         call `stderr.writeln(\"text\")`, then `process::exit(1)`. \
          Rhai's built-in `exit(value)` instead returns `value` as the script's result and exits 0.\n",
     );
     for (name, module) in modules() {

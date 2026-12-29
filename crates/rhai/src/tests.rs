@@ -3,11 +3,11 @@ use std::os::unix::fs::PermissionsExt;
 
 use rhai::{Dynamic, EvalAltResult};
 
-use crate::{Exit, LogLevel, Stopped, docs, engine, modules};
+use crate::{Exit, Stopped, docs, engine, modules};
 
 /// What the code ends with, or why it failed.
 fn run(code: &str) -> Result<Dynamic, Box<EvalAltResult>> {
-    engine(None, LogLevel::default()).eval::<Dynamic>(code)
+    engine(None).eval::<Dynamic>(code)
 }
 
 fn failure(code: &str) -> String {
@@ -185,7 +185,7 @@ fn imports_from_the_directory_of_the_started_script() {
     )
     .unwrap();
     let started = directory.path().join("main.rhai");
-    let ran = engine(Some(&started), LogLevel::default())
+    let ran = engine(Some(&started))
         .eval::<String>(r#"import "deep/inner" as inner; inner::get() + " " + script::path()"#)
         .unwrap();
     assert_eq!(ran, format!("top {}", started.display()));
@@ -207,9 +207,7 @@ fn exits_from_any_depth_past_every_catch() {
         "[1].map(|x| process::exit(3))",
         r#"import "helper" as helper; try { helper::quit(3); } catch { 1 }"#,
     ] {
-        let error = engine(Some(&started), LogLevel::default())
-            .eval::<Dynamic>(code)
-            .unwrap_err();
+        let error = engine(Some(&started)).eval::<Dynamic>(code).unwrap_err();
         let EvalAltResult::ErrorTerminated(exit, _) = error.unwrap_inner() else {
             panic!("{code}: {error}");
         };
@@ -263,21 +261,5 @@ fn has_stdout_and_stderr_everywhere_but_lets_a_script_take_the_names() {
         "let stdout = 1; { let other = 2; stdout }",
     ] {
         assert_eq!(run(code).unwrap().as_int().unwrap(), 1, "{code}");
-    }
-}
-
-#[test]
-fn has_log_debug_but_neither_print_nor_debug() {
-    let _ = run(r#"log::debug("hidden")"#).unwrap();
-    for (code, instead) in [
-        (r#"print("x")"#, "stdout.writeln"),
-        (r#"fn f() { debug("x") }"#, "log::debug"),
-        ("`${print(1)}`", "stdout.writeln"),
-    ] {
-        let error = failure(code);
-        assert!(
-            error.contains("is disabled") && error.contains(instead),
-            "{error}"
-        );
     }
 }

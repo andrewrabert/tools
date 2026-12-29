@@ -2,7 +2,6 @@ use std::fs;
 use std::io::{self, Write};
 
 use anyhow::{Context, Result};
-use bertbox_rhai::LogLevel;
 
 use crate::{atomic_write, completions::Shell, source::Source};
 
@@ -18,7 +17,7 @@ fn generate(shell: Shell, script: &Script) -> Result<Vec<u8>> {
 }
 
 pub fn run(args: Completions) -> Result<()> {
-    let script = Script::read(&Source::File(args.file), Vec::new(), LogLevel::default())?;
+    let script = Script::read(&Source::File(args.file), Vec::new())?;
     let generated = generate(args.shell, &script)?;
     if let Some(path) = args.output {
         let temp = atomic_write::sibling(".rhaix-", &path)?;
@@ -42,7 +41,6 @@ mod tests {
             code: code.to_owned(),
             file: None,
             entry: Entry::Main(Vec::new()),
-            log_level: LogLevel::default(),
         }
     }
 
@@ -119,7 +117,7 @@ mod tests {
         "#,
         )
         .unwrap();
-        let script = Script::read(&Source::File(file), Vec::new(), LogLevel::default()).unwrap();
+        let script = Script::read(&Source::File(file), Vec::new()).unwrap();
         let generated = String::from_utf8(generate(Shell::Zsh, &script).unwrap()).unwrap();
         assert!(generated.starts_with("#compdef backup\n"));
         assert!(generated.contains("--verbose"));

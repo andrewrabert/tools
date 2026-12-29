@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use anyhow::{Context as _, Error, Result, anyhow, bail};
-use bertbox_rhai::{Exit, LogLevel, Stopped};
+use bertbox_rhai::{Exit, Stopped};
 use rhai::{AST, Array, Dynamic, Engine, EvalAltResult, Scope};
 
 use crate::source::Source;
@@ -46,7 +46,6 @@ fn run(args: cli::Run) -> Result<ExitCode> {
             code,
             file: None,
             entry: Entry::Code,
-            log_level: args.log_level,
         },
         (None, Source::Stdin) if io::stdin().is_terminal() => {
             bail!("a FILE or --code is required when stdin is a terminal");
@@ -58,7 +57,7 @@ fn run(args: cli::Run) -> Result<ExitCode> {
                         .map_err(|word| anyhow!("argument {} is not UTF-8", word.display()))
                 })
                 .collect::<Result<_>>()?;
-            Script::read(&source, arguments, args.log_level)?
+            Script::read(&source, arguments)?
         }
     };
     match script.run()? {
@@ -79,7 +78,6 @@ struct Script {
     /// Where the code was read from, which its imports are found from.
     file: Option<PathBuf>,
     entry: Entry,
-    log_level: LogLevel,
 }
 
 /// Where a script starts.
@@ -101,7 +99,7 @@ enum Ended {
 }
 
 impl Script {
-    fn read(source: &Source, arguments: Vec<String>, log_level: LogLevel) -> Result<Self> {
+    fn read(source: &Source, arguments: Vec<String>) -> Result<Self> {
         let mut code = String::new();
         let file = match source {
             Source::Stdin => None,
@@ -122,12 +120,11 @@ impl Script {
             code,
             file,
             entry: Entry::Main(arguments),
-            log_level,
         })
     }
 
     fn compile(&self) -> Result<(Engine, AST)> {
-        let engine = bertbox_rhai::engine(self.file.as_deref(), self.log_level);
+        let engine = bertbox_rhai::engine(self.file.as_deref());
         let mut ast = engine
             .compile(&self.code)
             .map_err(|error| anyhow!("{error}"))?;
@@ -209,7 +206,6 @@ mod tests {
             code: code.to_owned(),
             file: None,
             entry: Entry::Main(args.iter().map(ToString::to_string).collect()),
-            log_level: LogLevel::default(),
         }
         .run()
     }
@@ -224,7 +220,6 @@ mod tests {
             code: code.to_owned(),
             file: None,
             entry: Entry::Code,
-            log_level: LogLevel::default(),
         };
         assert_eq!(code("let x = 2; x * 21").run().unwrap(), value("42"));
         assert_eq!(code("let x = 2;").run().unwrap(), Ended::Unit);
@@ -283,7 +278,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let file = directory.path().join("script.rhai");
         std::fs::write(&file, "#!/usr/bin/env -S rhaix run\nthrow \"broken\";\n").unwrap();
-        let script = Script::read(&Source::File(file), Vec::new(), LogLevel::default()).unwrap();
+        let script = Script::read(&Source::File(file), Vec::new()).unwrap();
         let error = script.run().unwrap_err();
         assert!(error.to_string().contains("line 2"), "{error}");
     }
