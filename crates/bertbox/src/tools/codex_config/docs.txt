@@ -1,0 +1,143 @@
+A definition directory describes a user-level Codex setup. Start with:
+
+  bertbox codex-config export "$DOTFILES_PRIVATE/codex"
+  bertbox codex-config validate "$DOTFILES_PRIVATE/codex"
+  bertbox codex-config apply "$DOTFILES_PRIVATE/codex" --dry-run
+  bertbox codex-config apply "$DOTFILES_PRIVATE/codex"
+
+The destination is CODEX_HOME, or ~/.codex when CODEX_HOME is unset or empty.
+The source directory is always an explicit argument. Export reads the local
+configuration and the installed plugin inventory from `codex plugin list --json`;
+it needs Codex and access to the plugin catalog, including for --dry-run.
+
+codex-config.yaml (required)
+  settings: {}
+
+settings holds native Codex config.toml keys, in YAML. Native tables become
+mappings; arrays remain arrays. Unknown native keys are passed through, so this
+tool need not be upgraded for every Codex setting. Null is not representable in
+TOML and is rejected. Validation checks this tool's format, references and basic
+resource shapes; Codex remains responsible for native setting semantics.
+
+Resource files (optional; all *.yaml files in each directory are included):
+  mcp/<name>.yaml          A native mcp_servers.<name> mapping.
+  providers/<name>.yaml    A native model_providers.<name> mapping.
+  profiles/<name>.yaml     Native settings written to <name>.config.toml.
+  marketplaces/<name>.yaml A native marketplaces.<name> mapping.
+  plugins/<plugin>@<marketplace>.yaml A native plugins.<selector> mapping.
+  plugins/_default.yaml   Default plugin settings; not an install target.
+
+These sections cannot also appear under settings. Resource names are filenames
+without .yaml; they cannot start with a dot or contain slashes or control bytes.
+Unknown fields in codex-config.yaml or a host file are errors. Unknown native
+resource fields pass through. No shell expansion or environment substitution is
+performed; use native env_key, env_vars or bearer_token_env_var settings.
+
+MCP example (exactly one nonempty command or url is required):
+  command: example-server
+  args: [mcp]
+  enabled: true
+
+Provider example:
+  name: Local
+  base_url: http://localhost:1234/v1
+  wire_api: responses
+
+Marketplace example:
+  source_type: git
+  source: https://example.com/team/plugins.git
+  ref: main
+  sparse_paths: []
+
+source_type is git or local. A local source is an absolute path to a Codex
+marketplace directory. A Git ref may be a branch, tag or commit; use a commit
+for an immutable pin. Apply and update run `codex plugin marketplace upgrade
+NAME` for each managed Git marketplace using its configured ref and sparse paths.
+The filename's marketplace name must match the catalog's marketplace identity.
+
+Plugin example (plugins/example@catalog.yaml):
+  enabled: false
+
+Every named plugin is installed, including disabled plugins. Apply uses `codex
+plugin add PLUGIN@MARKETPLACE`, then restores the requested native settings.
+Deleting a previously managed plugin definition uninstalls that plugin. Other
+installed plugins are preserved. Marketplace removal removes managed config;
+Codex owns its caches. Update refreshes managed marketplaces and reinstalls
+managed plugins, respecting marketplace refs. Remote catalog versions and
+workspace-managed activation are controlled by Codex; this format does not
+invent version pins or bypass workspace policy. Authentication is handled by
+Codex and is never copied from its credential stores.
+
+Files copied into CODEX_HOME:
+  AGENTS.md                Shared instructions.
+  AGENTS.override.md       Optional native instruction override.
+  hooks.json               Optional native hooks JSON object.
+  skills/                  Local Codex skill directories and their resources.
+  agents/                  Native custom-agent TOML files and resources.
+  rules/                   Native .rules files.
+  hooks/                   Hook scripts and resources referenced by configuration.
+
+Skill directories are installed under CODEX_HOME/skills (the local Codex skill
+location); shared ~/.agents/skills and system skills are not owned by this tool.
+Bundle an external skill's files here or distribute it through a plugin.
+Custom-agent TOML files require nonempty name, description and
+developer_instructions strings. Hook definitions are native hooks.json or
+settings.hooks; scripts are not automatically registered. Hidden directories
+and files, including skills/.system and .git, are excluded from artifact trees.
+Owner executable bits are retained. Files are written owner-only. Relative
+paths inside native settings retain Codex's own path interpretation.
+
+hosts/<host>.yaml (optional)
+  settings: {}
+  mcp: {}
+  providers: {}
+  profiles: {}
+  marketplaces: {}
+  plugins: {}
+
+The host is --host, then HOST_DOTFILES, then the machine hostname. Missing host
+files mean shared configuration only. Each resource mapping is keyed by the
+resource name and can add resources or override their definitions. Mappings
+merge recursively; arrays and scalars replace. Disable an MCP server or plugin
+with enabled: false. Disable a skill with native settings.skills.config, for
+example [{name: reviewer, enabled: false}]. Other hosts are not validated.
+
+hosts/<host>/ may contain the same copied files and artifact trees. Host files
+replace shared files at the same path, except AGENTS.md: host instructions are
+appended to shared instructions with one blank line between them. Native
+AGENTS.override.md takes precedence over AGENTS.md when Codex loads instructions.
+
+Reconciliation
+  Apply records owned config leaves and resource files in
+  CODEX_HOME/codex-config-state.json. A repeated apply removes owned leaves and
+  files omitted from the new definition, then applies the new definition.
+  Settings and files that were never managed are preserved unless the definition
+  explicitly replaces them. Existing matching resources are adopted on apply.
+  A named MCP server, provider, marketplace or plugin is owned as a whole; its
+  definition replaces the existing entry rather than inheriting stale fields.
+  projects and hooks.state are machine-local and cannot be managed. Export omits
+  them. Login credentials, sessions, history, caches and databases are untouched.
+  Secrets explicitly embedded in settings or resource definitions are exported;
+  use environment-variable references for portable definitions.
+
+  All definitions and destination paths are checked before writing. Destination
+  symlinks and source symlinks escaping the source root are refused. Each file
+  replacement is atomic. A full apply, including external plugin installs, is
+  not transactional: on failure, earlier changes can remain. Ownership is saved
+  before changes, so rerunning apply can finish or reconcile a failed attempt.
+  Do not run concurrent apply/update/export operations on the same setup.
+
+  Apply --dry-run prints file operations and Codex commands without writing or
+  starting Codex. Validate reads only the definition. Update --dry-run prints
+  commands without running them.
+
+Export
+  Export writes a flattened definition, including all non-system local skills,
+  instructions, rules, hooks, custom agents, profiles and installed plugins.
+  It cannot reconstruct shared/host layering. Use a fresh directory; --force
+  replaces recognized definition files and removes obsolete recognized files.
+  Export refuses destinations with hosts/ and destinations overlapping CODEX_HOME.
+  Export --dry-run lists writes and removals without changing files.
+
+Use `codex-config new mcp|provider|profile|marketplace|plugin|host|agent` for
+templates. Errors return a nonzero status; invalid CLI arguments are clap errors.

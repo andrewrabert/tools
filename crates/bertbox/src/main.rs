@@ -106,6 +106,9 @@ tool_groups! {
         "cbcopy" => cb::Cbcopy,
         "cbpaste" => cb::Cbpaste,
     }
+    "Codex" {
+        "codex-config" => codex_config::CodexConfig,
+    }
     "Encoding" {
         "b64d" => b64::B64d,
         "b64e" => b64::B64e,

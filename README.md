@@ -28,6 +28,10 @@ Create and unpack archives
 - `cbcopy`: Copy stdin to the clipboard
 - `cbpaste`: Print the clipboard
 
+### Codex
+
+- `codex-config`: Manage Codex settings, instructions, skills, agents, hooks and plugins
+
 ### Encoding
 
 - `b64d`: Decode nested base64 from arguments, stdin, or the clipboard
