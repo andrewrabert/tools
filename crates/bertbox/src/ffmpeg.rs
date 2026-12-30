@@ -7,6 +7,7 @@ use std::str::FromStr;
 use std::time::Duration;
 
 use anyhow::{Context, Error, Result, anyhow, bail};
+use jiff::Timestamp;
 use serde::Deserialize;
 use tempfile::{Builder, TempPath};
 
@@ -100,6 +101,13 @@ struct Stream {
 #[derive(Deserialize)]
 struct Format {
     duration: Option<String>,
+    #[serde(default)]
+    tags: Tags,
+}
+
+#[derive(Default, Deserialize)]
+struct Tags {
+    creation_time: Option<Timestamp>,
 }
 
 /// The average frame rate of the first video stream in the media file at `path` that has one.
@@ -123,6 +131,15 @@ pub fn duration(path: &Path) -> Result<Duration> {
         .ok()
         .and_then(|seconds| Duration::try_from_secs_f64(seconds).ok())
         .with_context(|| format!("invalid duration {duration:?}"))
+}
+
+/// When the media file at `path` says it was created, if it does.
+pub fn creation_time(path: &Path) -> Result<Option<Timestamp>> {
+    Ok(
+        probe(path, &["-show_entries", "format_tags=creation_time"])?
+            .format
+            .and_then(|format| format.tags.creation_time),
+    )
 }
 
 fn probe(path: &Path, show: &[&str]) -> Result<Probe> {

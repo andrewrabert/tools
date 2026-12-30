@@ -102,6 +102,7 @@ Create and unpack archives
 ### Media
 
 - `audio-tag`: Dump and restore music tags to/from JSON
+- `camera-organize`: Move photos and videos into a library by the day they were taken
 - `cue-tool`: Check, format, print, and list cue sheets, merge or split their files, and extract their tracks
 - `ffmpeg-concat`: Join the videos under a directory, in path order, into one Matroska file
 - `ffmpeg-cropdetect`: Detect the crop that removes a video's black borders, as JSON
@@ -114,6 +115,7 @@ Create and unpack archives
 - `img-optim`: Losslessly shrink images in place
 - `img-size`: Print the width and height of images
 - `img-to-interpolated-video`: Render a video or directory of frames as a looping, interpolated animation
+- `itunes-cover-art-downloader`: Save Apple Music and Apple TV artwork found through bendodson.com
 - `mkv-convert`: Merge videos and their sidecar subtitles into Matroska files
 - `mkv-extract-languages`: Extract the English and undetermined tracks of a Matroska file
 - `mkv-find-lang`: List Matroska files by the languages of their audio and subtitle tracks
