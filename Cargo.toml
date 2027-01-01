@@ -41,9 +41,10 @@ webpki-root-certs = "1"
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 
 [profile.release]
-lto = true
+lto = "fat"
 codegen-units = 1
-strip = true
+strip = "symbols"
+panic = "abort"
 
 [profile.dev.package.zopfli]
 opt-level = 3
